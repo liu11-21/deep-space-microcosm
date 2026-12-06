@@ -37,6 +37,7 @@ import {
   SPACECRAFT_SCALE_DATA,
   MICRO_SCALE_DATA,
   COSMIC_HORIZON_DATA,
+  HUDF_DEEP_GALAXIES,
   LAYERS,
   MIN_EXP,
   MAX_EXP
@@ -181,6 +182,11 @@ test('NASA/ESO/CODATA datasets have valid orbital parameters, positive physics c
   }
 
   assert.ok(COSMIC_HORIZON_DATA.ageGyr > 13.7 && COSMIC_HORIZON_DATA.diameterGly > 90);
+  assert.ok(HUDF_DEEP_GALAXIES.length >= 3);
+  for (const h of HUDF_DEEP_GALAXIES) {
+    assert.ok(h.redshift > 0 && h.lightTravelGly > 10 && h.properDistGly > h.lightTravelGly, `${h.id} invalid cosmology`);
+    assert.ok(ASSET_PATHS[h.photoKey] || NASA_PHOTO_GALLERY[h.photoKey], `${h.id} missing photoKey`);
+  }
   assert.ok(SOLAR_SYSTEM_DATA.some((p) => p.key === 'pluto'), 'Pluto should be present in SOLAR_SYSTEM_DATA');
 
   const checkPhoto = (obj, label) => {

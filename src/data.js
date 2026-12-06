@@ -540,6 +540,54 @@ export const COSMIC_HORIZON_DATA = {
   criticalMassEstKg: 1.5e53
 };
 
+// Verified NASA HST / JWST JADES GOODS-South (Fornax) ultra-deep-field targets
+export const HUDF_DEEP_GALAXIES = [
+  {
+    id: 'hxdf_core',
+    name: 'Hubble XDF 總覽（5,500 座深空星系）',
+    type: '天爐座 2.3′ × 2.0′ 窄視場 • 200 萬秒曝光',
+    redshift: 2.5,
+    lightTravelGly: 13.2,
+    properDistGly: 29.0,
+    raStr: '03h 32m 38s',
+    decStr: '-27° 47′ 29″',
+    photoKey: 'hudf',
+    nodeColor: 0xfbbf24,
+    desc: '哈伯望遠鏡耗時 10 年（累計逾 200 萬秒曝光）於天爐座僅佔滿月直徑十分之一的極窄天區拍攝約 5,500 座星系；前景藍白螺旋星系為紅移 z ≈ 0.5–2，深處則為大爆炸後僅約 4–5 億年的紅移初期星系。',
+    metrics: { '視場跨度': '2.3′ × 2.0′ (全天 1/30,000,000)', '收錄星系': '~5,500 座深空星系', '極限視星等': '+31.2 AB (極微弱紅外)', '觀測計畫': 'NASA/ESA HST XDF' }
+  },
+  {
+    id: 'jades_z14_0',
+    name: 'JADES-GS-z14-0（已知最遙遠星系）',
+    type: 'JWST NIRSpec 確認 • 紅移 z = 14.18',
+    redshift: 14.18,
+    lightTravelGly: 13.428,
+    properDistGly: 33.844,
+    halfLightPc: 260,
+    raStr: '03h 32m 19.91s',
+    decStr: '-27° 51′ 20.3″',
+    photoKey: 'hudf',
+    nodeColor: 0xef4444,
+    desc: 'NASA/ESA/CSA 韋伯望遠鏡（JWST JADES + ALMA）於天爐座 GOODS-S/HUDF 天區光譜確認的已知最遙遠萊曼斷裂星系（紅移 z = 14.1793），發出光芒時宇宙僅誕生約 2.9–3.0 億年（大爆炸後 2% 年齡），光行距離 134.3 億光年，今日共動固有距離已擴張至 338.4 億光年。',
+    metrics: { '光譜紅移': 'z = 14.18 (JWST NIRSpec)', '光行距 / 固有距': '134.3 億 / 338.4 億光年', '半光半徑': '260 pc (~848 光年)', '天球座標': '03h32m20s, -27°51′' }
+  },
+  {
+    id: 'jades_z13_0',
+    name: 'JADES-GS-z13-0（天爐座原初星系）',
+    type: 'JWST GOODS-S / HUDF • 紅移 z = 13.20',
+    redshift: 13.20,
+    lightTravelGly: 13.40,
+    properDistGly: 33.60,
+    massSolar: 8.91e7,
+    raStr: '03h 32m 35.97s',
+    decStr: '-27° 46′ 35.4″',
+    photoKey: 'hudf',
+    nodeColor: 0xf97316,
+    desc: '位於天爐座哈伯超深空區 GOODS-South（RA 03h32m35.97s, Dec -27°46′35.4″），經 JWST NIRSpec 光譜驗證紅移 z = 13.20，恆星總質量約 8.91 × 10⁷ M☉，呈現宇宙誕生僅約 3.25 億年時緊湊劇烈造星的原初星系。',
+    metrics: { '光譜紅移': 'z = 13.20 (JWST 確認)', '光行距 / 固有距': '134.0 億 / 336.0 億光年', '恆星質量': '~8.91 × 10⁷ M☉', '天球座標': '03h32m36s, -27°47′' }
+  }
+];
+
 export const LOCAL_GROUP_GALAXIES = [
   { id: 'milky_way', shortName: '銀河系', name: '銀河系 (Milky Way • SBbc)', type: '本星系群 • 棒旋星系', ra: 17.76, dec: -29.0, distMly: 0.026, diamKly: 105.7, massSolar: 1.15e12, lumSolar: 2.0e10, velKms: 600, incDeg: 0, nodeColor: 0x38bdf8, desc: '太陽系所在的棒旋星系，恆星盤直徑約 10.57 萬光年、含逾 2,000 億顆恆星，總位力質量約 1.15×10¹² M☉，相對於 CMB 以 ~600 km/s 奔向巨引源。', metrics: { '直徑 / 形態': '10.57 萬光年 / SBbc', '總質量': '1.15 × 10¹² M☉', '相對亮度': '2.0 × 10¹⁰ L☉', 'CMB 速度': '~600 km/s' } },
   { id: 'm31', shortName: '仙女座 M31', name: '仙女座星系 M31 (Andromeda)', type: '本星系群最大星系 • SA(s)b', ra: 0.712, dec: 41.269, distMly: 2.537, diamKly: 152.0, massSolar: 1.25e12, lumSolar: 2.6e10, velKms: -110, incDeg: 77.0, nodeColor: 0xa78bfa, photoKey: 'm31', desc: '本星系群跨距與光度最高成員（直徑 15.2 萬光年，約 1 兆顆恆星），距地 253.7 萬光年，盤面傾角 77°，正以 -110 km/s 徑向接近銀河系。', metrics: { '距地球 / 座標': '253.7 萬光年 / 0.71h +41.3°', '直徑 / 傾角': '15.2 萬光年 / 77.0°', '質量 / 光度': '1.25×10¹² M☉ / 2.6×10¹⁰ L☉', '徑向速度': '-110 km/s (逼近中)' } },

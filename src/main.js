@@ -151,6 +151,9 @@ import {
   function isLayerSkipped(i) {
     const k = LAYERS[i].key;
     const fm = state.branch.focusMode || 'surface';
+    if (fm === 'hudf') {
+      return i > LAYER_IDX.cosmic_web;
+    }
     if (k === 'interstellar') {
       return !(isMilkyWayBranch(state) && state.branch.galCore === 0 && !isBlackHoleBranch(state));
     }
@@ -188,9 +191,10 @@ import {
   }
 
   function getMinExp() {
+    const fm = state.branch.focusMode || 'surface';
+    if (fm === 'hudf') return LAYERS[LAYER_IDX.cosmic_web].exp - 0.15;
     if (isBlackHoleBranch(state)) return LAYERS[LAYER_IDX.planet].exp;
     if (!isSolarSystemBranch(state)) return LAYERS[LAYER_IDX.surface].exp - 0.15;
-    const fm = state.branch.focusMode || 'surface';
     if (fm === 'solar_core') return MIN_EXP;
     if (fm === 'spacecraft_earth' || fm === 'spacecraft_solar') return LAYERS[LAYER_IDX.spacecraft].exp - 1.2;
     return LAYERS[LAYER_IDX.surface].exp - 0.15;
@@ -408,7 +412,7 @@ import {
     if (!dom.nasaBadge) return;
     const sc = getActiveSupercluster(state), bh = getBlackHoleType(state), key = LAYERS[state.activeLayerIdx].key;
     if (key === 'cmb') dom.nasaBadge.textContent = 'ESA/NASA PLANCK';
-    else if (key === 'cosmic_web') dom.nasaBadge.textContent = sc.badge;
+    else if (key === 'cosmic_web') dom.nasaBadge.textContent = state.branch.focusMode === 'hudf' ? 'HST / JWST HUDF' : sc.badge;
     else if (key === 'local_group') dom.nasaBadge.textContent = state.branch.sc === 1 ? 'NASA VIRGO NED' : 'LOCAL GROUP';
     else if (key === 'interstellar') dom.nasaBadge.textContent = 'GAIA / HST';
     else if (key === 'oort') dom.nasaBadge.textContent = 'JPL VOYAGER';
@@ -425,7 +429,8 @@ import {
 
   function getLayerSeed(layerIdx) {
     const b = state.branch;
-    return `${state.masterSeed}:${LAYERS[layerIdx].key}:${b.sc}-${b.localGal}-${b.galCore}-${b.star}-${b.planet}-${b.site}`;
+    const hudfTag = (layerIdx === LAYER_IDX.cosmic_web && b.focusMode === 'hudf') ? ':hudf' : '';
+    return `${state.masterSeed}:${LAYERS[layerIdx].key}:${b.sc}-${b.localGal}-${b.galCore}-${b.star}-${b.planet}-${b.site}${hudfTag}`;
   }
 
   function disposeLayerInstance(inst) {
@@ -462,7 +467,7 @@ import {
     const key = LAYERS[i].key;
     let built;
     if (key === 'cmb') built = buildL0CMB(state);
-    else if (key === 'cosmic_web') built = buildL1CosmicWeb(s);
+    else if (key === 'cosmic_web') built = buildL1CosmicWeb(s, state);
     else if (key === 'local_group') built = buildLocalGroup(s, state);
     else if (key === 'galaxy') built = buildL2Galaxy(s, state);
     else if (key === 'interstellar') built = buildInterstellar(s, state);
@@ -541,6 +546,11 @@ import {
         state.autoDive = false;
         updateAutoDiveUI();
         if (idx <= LAYER_IDX.cosmic_web) state.manualLockL1 = false;
+        if (idx === LAYER_IDX.cmb && state.branch.focusMode === 'hudf') {
+          state.branch.focusMode = 'surface';
+          markDirtyFromLayer(LAYER_IDX.cosmic_web);
+          refreshScaleTickStyles();
+        }
         state.targetExp = layer.exp;
         audio.playPing(440 + idx * 38, 0.48);
       });
@@ -561,13 +571,18 @@ import {
     dom.breadcrumb.innerHTML = '';
     const sc = getActiveSupercluster(state), localGal = getActiveLocalGalaxy(state), star = getActiveNearbyStar(state), solarP = getActiveSolarPlanet(state), earthSite = getActiveEarthSite(state), bh = getBlackHoleType(state);
     const fm = state.branch.focusMode || 'surface';
-    const items = [
+    const items = fm === 'hudf' ? [
+      { label: 'CMB', exp: LAYERS[LAYER_IDX.cmb].exp, active: state.activeLayerIdx === LAYER_IDX.cmb },
+      { label: '哈伯極深空場 (HUDF • z=14.18)', exp: LAYERS[LAYER_IDX.cosmic_web].exp, active: state.activeLayerIdx === LAYER_IDX.cosmic_web }
+    ] : [
       { label: 'CMB', exp: LAYERS[LAYER_IDX.cmb].exp, active: state.activeLayerIdx === LAYER_IDX.cmb },
       { label: sc.shortName, exp: LAYERS[LAYER_IDX.cosmic_web].exp, active: state.activeLayerIdx === LAYER_IDX.cosmic_web },
       { label: localGal ? localGal.shortName : sc.galaxyName.split(' ')[0], exp: LAYERS[LAYER_IDX.galaxy].exp, active: state.activeLayerIdx === LAYER_IDX.local_group || state.activeLayerIdx === LAYER_IDX.galaxy },
       { label: bh ? (bh === 'sgra' ? 'Sgr A*' : (bh === 'm87' ? 'M87*' : 'NGC 4889*')) : (isSolarSystemBranch(state) ? '太陽系' : (star ? star.shortName : '確認系外系')), exp: LAYERS[LAYER_IDX.solar_system].exp, active: state.activeLayerIdx >= LAYER_IDX.interstellar && state.activeLayerIdx <= LAYER_IDX.solar_system }
     ];
-    if (bh) {
+    if (fm === 'hudf') {
+      // keep 2-step HUDF breadcrumb clean
+    } else if (bh) {
       items.push({ label: '事件視界', exp: LAYERS[LAYER_IDX.planet].exp, active: state.activeLayerIdx === LAYER_IDX.planet });
     } else if (fm === 'solar_core' && isSolarSystemBranch(state)) {
       items.push({ label: '太陽核心 (L12 原子/質子)', exp: LAYERS[LAYER_IDX.micro].exp, active: state.activeLayerIdx === LAYER_IDX.micro });
@@ -595,8 +610,9 @@ import {
         state.autoDive = false;
         updateAutoDiveUI();
         if (idx <= 1) state.manualLockL1 = false;
-        if (it.exp > LAYERS[LAYER_IDX.solar_system].exp) {
+        if (it.exp > LAYERS[LAYER_IDX.solar_system].exp && !(fm === 'hudf' && idx === 1)) {
           state.branch.focusMode = 'surface';
+          markDirtyFromLayer(LAYER_IDX.cosmic_web);
           refreshScaleTickStyles();
         }
         state.targetExp = it.exp;
@@ -735,11 +751,15 @@ import {
             if (poi.focusBranch) {
               state.autoDive = false;
               updateAutoDiveUI();
-              const fmVal = poi.focusBranch === 'spacecraft'
-                ? (key === 'planet' ? 'spacecraft_earth' : 'spacecraft_solar')
-                : 'solar_core';
+              const fmVal = poi.focusBranch === 'hudf'
+                ? 'hudf'
+                : (poi.focusBranch === 'spacecraft'
+                  ? (key === 'planet' ? 'spacecraft_earth' : 'spacecraft_solar')
+                  : 'solar_core');
               state.branch.focusMode = fmVal;
-              const targetIdx = poi.focusBranch === 'spacecraft' ? LAYER_IDX.spacecraft : LAYER_IDX.micro;
+              const targetIdx = poi.focusBranch === 'hudf'
+                ? LAYER_IDX.cosmic_web
+                : (poi.focusBranch === 'spacecraft' ? LAYER_IDX.spacecraft : LAYER_IDX.micro);
               refreshScaleTickStyles();
               renderBreadcrumb();
               updateTopBadge();
@@ -751,9 +771,11 @@ import {
               updateScannerUI();
               state.targetExp = LAYERS[targetIdx].exp;
               audio.playPing(659.25, 0.55);
-              showToast(poi.focusBranch === 'solar_core'
-                ? '已進入太陽內部：即將下潛至氫原子 (1 Å) 與質子 p-p 核融合 (0.84 fm)'
-                : `已進入 1:1 航太載具實尺對比：${poi.name}`);
+              showToast(poi.focusBranch === 'hudf'
+                ? '已潛入哈伯極深空場 (Hubble XDF)：回溯至 134.3 億年前早期宇宙星系'
+                : (poi.focusBranch === 'solar_core'
+                  ? '已進入太陽內部：即將下潛至氫原子 (1 Å) 與質子 p-p 核融合 (0.84 fm)'
+                  : `已進入 1:1 航太載具實尺對比：${poi.name}`));
               return;
             }
             if (poi.isInfoOnly) {
@@ -923,6 +945,7 @@ import {
     state.zodiacFocusActive = false;
     const slot = LAYER_BRANCH_SLOT[key];
     if (slot) resetBranchFromSlot(slot, poi.index);
+    else if (key === 'cmb' && state.branch.focusMode === 'hudf') state.branch.focusMode = 'surface';
     if (key === 'cosmic_web') state.manualLockL1 = true;
     refreshScaleTickStyles();
     renderBreadcrumb();
@@ -1331,6 +1354,10 @@ import {
 
     if (bestIdx !== state.activeLayerIdx) {
       state.activeLayerIdx = bestIdx;
+      if (LAYERS[bestIdx].key === 'cmb' && state.branch.focusMode === 'hudf' && state.targetExp >= LAYERS[LAYER_IDX.cmb].exp - 0.1) {
+        state.branch.focusMode = 'surface';
+        markDirtyFromLayer(LAYER_IDX.cosmic_web);
+      }
       state.hoveredPoi = null;
       state.hoveredTerrainData = null;
       refreshScaleTickStyles();
@@ -1498,7 +1525,10 @@ import {
 
     const curL = LAYERS[state.activeLayerIdx], sc = getActiveSupercluster(state), localGal = getActiveLocalGalaxy(state), star = getActiveNearbyStar(state), earthSite = getActiveEarthSite(state), solarP = getActiveSolarPlanet(state), bh = getBlackHoleType(state);
     let dynTitle = curL.zh, dynEn = curL.en;
-    if (curL.key === 'local_group') {
+    if (curL.key === 'cosmic_web' && state.branch.focusMode === 'hudf') {
+      dynTitle = '哈伯極深空場 3D 觀測視場 (z = 14.18)';
+      dynEn = 'HUBBLE XDF / JADES';
+    } else if (curL.key === 'local_group') {
       dynTitle = sc.id === 1 ? '室女座星系團核心 • M87 / M49 / M86' : '本星系群 • 銀河系與仙女座 M31 / LMC';
       dynEn = sc.id === 1 ? 'VIRGO CLUSTER' : 'LOCAL GROUP (Mly)';
     } else if (curL.key === 'galaxy') {
@@ -1701,7 +1731,9 @@ import {
       const nextLayerIdx = nextActiveIdx(state.activeLayerIdx);
       if (nextLayerIdx < 0) {
         const curK = LAYERS[state.activeLayerIdx].key;
-        if (curK === 'surface') {
+        if (curK === 'cosmic_web' && state.branch.focusMode === 'hudf') {
+          showToast('已達哈伯極深空極限視場（z = 14.18，大爆炸後 ~3 億年）；點擊「▲ 拉遠宏觀」或「CMB」可返回視界並切換至超星系團');
+        } else if (curK === 'surface') {
           showToast('已達地表實景極限 (L10) — 若欲觀測 L11 太空載具或 L12 核融合，請於軌道/太陽系點選 ISS、探測器或太陽');
         } else if (curK === 'spacecraft') {
           showToast('已達太空載具 1:1 比例極限（ISS / JWST / Parker）');
@@ -1724,6 +1756,11 @@ import {
       const prevIdx = prevActiveIdx(state.activeLayerIdx);
       if (prevIdx < 0) return;
       if (prevIdx <= LAYER_IDX.cosmic_web) state.manualLockL1 = false;
+      if (prevIdx === LAYER_IDX.cmb && state.branch.focusMode === 'hudf') {
+        state.branch.focusMode = 'surface';
+        markDirtyFromLayer(LAYER_IDX.cosmic_web);
+        refreshScaleTickStyles();
+      }
       state.targetExp = LAYERS[prevIdx].exp;
       audio.playPing(392.0, 0.5);
     });

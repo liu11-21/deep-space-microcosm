@@ -20,6 +20,7 @@ import {
   EARTH_SITES,
   REAL_PLANET_ASSET_KEY,
   COSMIC_HORIZON_DATA,
+  HUDF_DEEP_GALAXIES,
   LOCAL_GROUP_GALAXIES,
   VIRGO_CLUSTER_GALAXIES,
   NEARBY_STARS_NEBULAE,
@@ -360,12 +361,12 @@ export function buildL0CMB(state) {
     {
       index: 1,
       name: '哈伯極深空場 (Hubble XDF • 天爐座)',
-      type: 'NASA/ESA HST • 132 億年前 ~5,500 座星系',
-      desc: '於天爐座 RA 03h32m Dec -27°47′ 微小窄視場累積 200 萬秒曝光，拍攝逾 5,500 座高紅移初期星系（遠端紅移 z > 10），揭示宇宙大爆炸後僅約 4–5 億年的星系誕生。點擊可轉向該深空視錐並檢視實拍影像。',
+      type: 'NASA/ESA HST • 點擊進入 3D 深空視場 (z=14.18)',
+      desc: '於天爐座 RA 03h32m Dec -27°47′ 微小窄視場累積 200 萬秒曝光，拍攝逾 5,500 座高紅移初期星系。點擊直接潛入 3D 深空視場觀測 JWST 確認最遙遠星系 JADES-GS-z14-0（z = 14.18）。',
       localPos: hudfPos,
-      isInfoOnly: true,
+      focusBranch: 'hudf',
       photoKey: 'hudf',
-      metrics: { '深空回溯': '132 億年前 (z > 10)', '星系數量': '~5,500 座 / 極窄視野', '曝光時間': '約 200 萬秒 (23 天)', '天球座標': '03h32m, -27.8°' }
+      metrics: { '深空回溯': '134.3 億年前 (z=14.18)', '星系數量': '~5,500 座 / 極窄視野', '曝光時間': '約 200 萬秒 (23 天)', '天球座標': '03h32m, -27.8°' }
     }
   ];
 
@@ -375,7 +376,7 @@ export function buildL0CMB(state) {
     materials: [cmbMat, wireMat, pMat, coreMat, hudfMat, hudfConeMat, dfMat],
     baseOpacities: [0.72, 0.14, 0.85, 0.9, 0.92, 0.55, 0.95],
     update(dt) {
-      group.rotation.y += dt * 0.008;
+      cmbSphere.rotation.y += dt * 0.006;
     }
   };
 }
@@ -547,7 +548,109 @@ export function buildLocalGroup(seedStr, state) {
   };
 }
 
-export function buildL1CosmicWeb(seedStr) {
+export function buildL1HubbleDeepField(seedStr) {
+  const group = new THREE.Group();
+  const rand = mulberry32(hashString(seedStr + ':HUDF-3D'));
+  const isMobile = window.innerWidth < 768;
+
+  // Pencil-beam FOV tunnel (2.3' x 2.0' Fornax GOODS-S lookback along Z: z=+16 foreground -> z=-24 extreme redshift)
+  const beamPts = [];
+  const zNear = 16.0, zFar = -24.0;
+  const nearHalf = 4.2, farHalf = 13.5;
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const nC = corners.map(([cx, cy]) => [cx * nearHalf, cy * nearHalf, zNear]);
+  const fC = corners.map(([cx, cy]) => [cx * farHalf, cy * farHalf, zFar]);
+  for (let c = 0; c < 4; c++) {
+    const nc = (c + 1) % 4;
+    beamPts.push(nC[c][0], nC[c][1], nC[c][2], fC[c][0], fC[c][1], fC[c][2]);
+    beamPts.push(nC[c][0], nC[c][1], nC[c][2], nC[nc][0], nC[nc][1], nC[nc][2]);
+    beamPts.push(fC[c][0], fC[c][1], fC[c][2], fC[nc][0], fC[nc][1], fC[nc][2]);
+  }
+  // Intermediate redshift depth frames (z ~ 1, z ~ 5, z ~ 10)
+  [0.25, 0.55, 0.80].forEach((f) => {
+    const zf = zNear + (zFar - zNear) * f;
+    const hf = nearHalf + (farHalf - nearHalf) * f;
+    for (let c = 0; c < 4; c++) {
+      const nc = (c + 1) % 4;
+      beamPts.push(corners[c][0] * hf, corners[c][1] * hf, zf, corners[nc][0] * hf, corners[nc][1] * hf, zf);
+    }
+  });
+  const frameMat = new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.36, depthWrite: false });
+  group.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(beamPts, 3)), frameMat));
+
+  // ~1,400 distant galaxies stratified by redshift lookback
+  const galCount = isMobile ? 750 : 1450;
+  const gPos = new Float32Array(galCount * 3);
+  const gCol = new Float32Array(galCount * 3);
+  const cBlue = new THREE.Color(0x60a5fa), cWhite = new THREE.Color(0xfef3c7), cOrange = new THREE.Color(0xf59e0b), cRed = new THREE.Color(0xef4444), col = new THREE.Color();
+  for (let i = 0; i < galCount; i++) {
+    const frac = Math.pow(rand(), 0.85); // 0 = foreground (z~0.5), 1 = extreme z>12
+    const gz = zNear + (zFar - zNear) * frac;
+    const half = (nearHalf + (farHalf - nearHalf) * frac) * 0.92;
+    gPos[i * 3] = (rand() - 0.5) * 2 * half;
+    gPos[i * 3 + 1] = (rand() - 0.5) * 2 * half;
+    gPos[i * 3 + 2] = gz;
+    if (frac < 0.35) col.lerpColors(cBlue, cWhite, frac / 0.35);
+    else if (frac < 0.72) col.lerpColors(cWhite, cOrange, (frac - 0.35) / 0.37);
+    else col.lerpColors(cOrange, cRed, (frac - 0.72) / 0.28);
+    gCol[i * 3] = col.r; gCol[i * 3 + 1] = col.g; gCol[i * 3 + 2] = col.b;
+  }
+  const gGeo = new THREE.BufferGeometry();
+  gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+  gGeo.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
+  const gMat = new THREE.PointsMaterial({ size: 0.55, map: GLOW_TEX, vertexColors: true, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false });
+  group.add(new THREE.Points(gGeo, gMat));
+
+  const extraMats = [];
+  const pois = [];
+  const markerPositions = [
+    new THREE.Vector3(0, 0, 2.5),
+    new THREE.Vector3(4.8, 3.2, -19.5),
+    new THREE.Vector3(-4.2, -2.6, -16.0)
+  ];
+
+  HUDF_DEEP_GALAXIES.forEach((gal, idx) => {
+    const pos = markerPositions[idx] || new THREE.Vector3(0, 0, 0);
+    const spMat = new THREE.SpriteMaterial({
+      map: idx === 0 ? WARM_GLOW_TEX : GLOW_TEX,
+      color: gal.nodeColor,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    extraMats.push(spMat);
+    const sp = new THREE.Sprite(spMat);
+    sp.position.copy(pos);
+    sp.scale.set(idx === 0 ? 5.2 : 3.6, idx === 0 ? 5.2 : 3.6, 1);
+    group.add(sp);
+    pois.push({
+      index: idx,
+      name: gal.name,
+      type: gal.type,
+      desc: gal.desc,
+      localPos: pos.clone(),
+      isInfoOnly: true,
+      photoKey: gal.photoKey,
+      metrics: gal.metrics
+    });
+  });
+
+  return {
+    group,
+    pois,
+    materials: [frameMat, gMat, ...extraMats],
+    baseOpacities: [0.36, 0.94, ...extraMats.map((m) => m.opacity)],
+    update(dt) {
+      group.rotation.z += dt * 0.015;
+    }
+  };
+}
+
+export function buildL1CosmicWeb(seedStr, state) {
+  if (state && state.branch && state.branch.focusMode === 'hudf') {
+    return buildL1HubbleDeepField(seedStr);
+  }
   const group = new THREE.Group();
   const rand = mulberry32(hashString(seedStr + ':L1'));
   const isMobile = window.innerWidth < 768;
