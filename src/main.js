@@ -219,6 +219,29 @@ import { createThreeLogoViewer } from './logo3d.js';
     }
   }
 
+  function exitFocusBranchIfAbove(targetIdx) {
+    const fm = state.branch.focusMode || 'surface';
+    if (fm === 'hudf' && targetIdx <= LAYER_IDX.cmb) {
+      state.branch.focusMode = 'surface';
+      markDirtyFromLayer(LAYER_IDX.cosmic_web);
+      refreshScaleTickStyles();
+      return true;
+    }
+    if ((fm === 'solar_core' || fm === 'spacecraft_solar') && targetIdx <= LAYER_IDX.solar_system) {
+      state.branch.focusMode = 'surface';
+      markDirtyFromLayer(LAYER_IDX.planet);
+      refreshScaleTickStyles();
+      return true;
+    }
+    if (fm === 'spacecraft_earth' && targetIdx <= LAYER_IDX.planet) {
+      state.branch.focusMode = 'surface';
+      markDirtyFromLayer(LAYER_IDX.surface);
+      refreshScaleTickStyles();
+      return true;
+    }
+    return false;
+  }
+
   function getBranchValForLayer(layerIdx) {
     const slot = LAYER_BRANCH_SLOT[LAYERS[layerIdx].key];
     return slot ? (state.branch[slot] || 0) : 0;
@@ -238,11 +261,12 @@ import { createThreeLogoViewer } from './logo3d.js';
   function jumpToEarthLandmark(siteIdx) {
     state.customEarthTarget = null;
     state.photoCardDismissed = false;
-    state.branch = { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: siteIdx };
+    state.branch = { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: siteIdx, focusMode: 'surface' };
     state.manualLockL1 = true;
     state.autoDive = false;
     updateAutoDiveUI();
-    markDirtyFromLayer(LAYER_IDX.planet + 1);
+    refreshScaleTickStyles();
+    markDirtyFromLayer(LAYER_IDX.local_group);
     ensureLayerBuilt(LAYER_IDX.surface);
     state.targetExp = LAYERS[LAYER_IDX.surface].exp;
     audio.playPing(659.25, 0.5);
@@ -430,8 +454,8 @@ import { createThreeLogoViewer } from './logo3d.js';
 
   function getLayerSeed(layerIdx) {
     const b = state.branch;
-    const hudfTag = (layerIdx === LAYER_IDX.cosmic_web && b.focusMode === 'hudf') ? ':hudf' : '';
-    return `${state.masterSeed}:${LAYERS[layerIdx].key}:${b.sc}-${b.localGal}-${b.galCore}-${b.star}-${b.planet}-${b.site}${hudfTag}`;
+    const modeTag = (layerIdx === LAYER_IDX.cosmic_web || layerIdx >= LAYER_IDX.spacecraft) ? `:${b.focusMode || 'surface'}` : '';
+    return `${state.masterSeed}:${LAYERS[layerIdx].key}:${b.sc}-${b.localGal}-${b.galCore}-${b.star}-${b.planet}-${b.site}${modeTag}`;
   }
 
   function disposeLayerInstance(inst) {
@@ -452,7 +476,10 @@ import { createThreeLogoViewer } from './logo3d.js';
   let activePoiElements = [], lastPoiLayerIdx = -1;
 
   function markDirtyFromLayer(startIdx) {
-    for (let i = startIdx; i < LAYERS.length; i++) layerDirty[i] = true;
+    for (let i = startIdx; i < LAYERS.length; i++) {
+      layerDirty[i] = true;
+      if (layerInstances[i] && layerInstances[i].group) layerInstances[i].group.visible = false;
+    }
     if (startIdx <= state.activeLayerIdx) lastPoiLayerIdx = -1;
     renderBreadcrumb();
     updateTopBadge();
@@ -547,11 +574,7 @@ import { createThreeLogoViewer } from './logo3d.js';
         state.autoDive = false;
         updateAutoDiveUI();
         if (idx <= LAYER_IDX.cosmic_web) state.manualLockL1 = false;
-        if (idx === LAYER_IDX.cmb && state.branch.focusMode === 'hudf') {
-          state.branch.focusMode = 'surface';
-          markDirtyFromLayer(LAYER_IDX.cosmic_web);
-          refreshScaleTickStyles();
-        }
+        exitFocusBranchIfAbove(idx);
         state.targetExp = layer.exp;
         audio.playPing(440 + idx * 38, 0.48);
       });
@@ -573,28 +596,28 @@ import { createThreeLogoViewer } from './logo3d.js';
     const sc = getActiveSupercluster(state), localGal = getActiveLocalGalaxy(state), star = getActiveNearbyStar(state), solarP = getActiveSolarPlanet(state), earthSite = getActiveEarthSite(state), bh = getBlackHoleType(state);
     const fm = state.branch.focusMode || 'surface';
     const items = fm === 'hudf' ? [
-      { label: 'CMB', exp: LAYERS[LAYER_IDX.cmb].exp, active: state.activeLayerIdx === LAYER_IDX.cmb },
-      { label: '哈伯極深空場 (HUDF • z=14.18)', exp: LAYERS[LAYER_IDX.cosmic_web].exp, active: state.activeLayerIdx === LAYER_IDX.cosmic_web }
+      { label: 'CMB', layerIdx: LAYER_IDX.cmb, exp: LAYERS[LAYER_IDX.cmb].exp, active: state.activeLayerIdx === LAYER_IDX.cmb },
+      { label: '哈伯極深空場 (HUDF • z=14.18)', layerIdx: LAYER_IDX.cosmic_web, exp: LAYERS[LAYER_IDX.cosmic_web].exp, active: state.activeLayerIdx === LAYER_IDX.cosmic_web }
     ] : [
-      { label: 'CMB', exp: LAYERS[LAYER_IDX.cmb].exp, active: state.activeLayerIdx === LAYER_IDX.cmb },
-      { label: sc.shortName, exp: LAYERS[LAYER_IDX.cosmic_web].exp, active: state.activeLayerIdx === LAYER_IDX.cosmic_web },
-      { label: localGal ? localGal.shortName : sc.galaxyName.split(' ')[0], exp: LAYERS[LAYER_IDX.galaxy].exp, active: state.activeLayerIdx === LAYER_IDX.local_group || state.activeLayerIdx === LAYER_IDX.galaxy },
-      { label: bh ? (bh === 'sgra' ? 'Sgr A*' : (bh === 'm87' ? 'M87*' : 'NGC 4889*')) : (isSolarSystemBranch(state) ? '太陽系' : (star ? star.shortName : '確認系外系')), exp: LAYERS[LAYER_IDX.solar_system].exp, active: state.activeLayerIdx >= LAYER_IDX.interstellar && state.activeLayerIdx <= LAYER_IDX.solar_system }
+      { label: 'CMB', layerIdx: LAYER_IDX.cmb, exp: LAYERS[LAYER_IDX.cmb].exp, active: state.activeLayerIdx === LAYER_IDX.cmb },
+      { label: sc.shortName, layerIdx: LAYER_IDX.cosmic_web, exp: LAYERS[LAYER_IDX.cosmic_web].exp, active: state.activeLayerIdx === LAYER_IDX.cosmic_web },
+      { label: localGal ? localGal.shortName : sc.galaxyName.split(' ')[0], layerIdx: LAYER_IDX.galaxy, exp: LAYERS[LAYER_IDX.galaxy].exp, active: state.activeLayerIdx === LAYER_IDX.local_group || state.activeLayerIdx === LAYER_IDX.galaxy },
+      { label: bh ? (bh === 'sgra' ? 'Sgr A*' : (bh === 'm87' ? 'M87*' : 'NGC 4889*')) : (isSolarSystemBranch(state) ? '太陽系' : (star ? star.shortName : '確認系外系')), layerIdx: LAYER_IDX.solar_system, exp: LAYERS[LAYER_IDX.solar_system].exp, active: state.activeLayerIdx >= LAYER_IDX.interstellar && state.activeLayerIdx <= LAYER_IDX.solar_system }
     ];
     if (fm === 'hudf') {
       // keep 2-step HUDF breadcrumb clean
     } else if (bh) {
-      items.push({ label: '事件視界', exp: LAYERS[LAYER_IDX.planet].exp, active: state.activeLayerIdx === LAYER_IDX.planet });
+      items.push({ label: '事件視界', layerIdx: LAYER_IDX.planet, exp: LAYERS[LAYER_IDX.planet].exp, active: state.activeLayerIdx === LAYER_IDX.planet });
     } else if (fm === 'solar_core' && isSolarSystemBranch(state)) {
-      items.push({ label: '太陽核心 (L12 原子/質子)', exp: LAYERS[LAYER_IDX.micro].exp, active: state.activeLayerIdx === LAYER_IDX.micro });
+      items.push({ label: '太陽核心 (L12 原子/質子)', layerIdx: LAYER_IDX.micro, exp: LAYERS[LAYER_IDX.micro].exp, active: state.activeLayerIdx === LAYER_IDX.micro });
     } else if (fm === 'spacecraft_solar' && isSolarSystemBranch(state)) {
-      items.push({ label: '太空載具 1:1', exp: LAYERS[LAYER_IDX.spacecraft].exp, active: state.activeLayerIdx === LAYER_IDX.spacecraft });
+      items.push({ label: '太空載具 1:1', layerIdx: LAYER_IDX.spacecraft, exp: LAYERS[LAYER_IDX.spacecraft].exp, active: state.activeLayerIdx === LAYER_IDX.spacecraft });
     } else {
-      items.push({ label: isRealEarthBranch(state) ? '地球' : (solarP ? solarP.shortName : '行星'), exp: LAYERS[LAYER_IDX.planet].exp, active: state.activeLayerIdx === LAYER_IDX.planet });
+      items.push({ label: isRealEarthBranch(state) ? '地球' : (solarP ? solarP.shortName : '行星'), layerIdx: LAYER_IDX.planet, exp: LAYERS[LAYER_IDX.planet].exp, active: state.activeLayerIdx === LAYER_IDX.planet });
       if (fm === 'spacecraft_earth' && isRealEarthBranch(state)) {
-        items.push({ label: 'ISS 載具 1:1', exp: LAYERS[LAYER_IDX.spacecraft].exp, active: state.activeLayerIdx === LAYER_IDX.spacecraft });
+        items.push({ label: 'ISS 載具 1:1', layerIdx: LAYER_IDX.spacecraft, exp: LAYERS[LAYER_IDX.spacecraft].exp, active: state.activeLayerIdx === LAYER_IDX.spacecraft });
       } else {
-        items.push({ label: earthSite ? earthSite.shortName : '地表', exp: LAYERS[LAYER_IDX.surface].exp, active: state.activeLayerIdx >= LAYER_IDX.orbital && state.activeLayerIdx <= LAYER_IDX.surface });
+        items.push({ label: earthSite ? earthSite.shortName : '地表', layerIdx: LAYER_IDX.surface, exp: LAYERS[LAYER_IDX.surface].exp, active: state.activeLayerIdx >= LAYER_IDX.orbital && state.activeLayerIdx <= LAYER_IDX.surface });
       }
     }
     items.forEach((it, idx) => {
@@ -611,11 +634,7 @@ import { createThreeLogoViewer } from './logo3d.js';
         state.autoDive = false;
         updateAutoDiveUI();
         if (idx <= 1) state.manualLockL1 = false;
-        if (it.exp > LAYERS[LAYER_IDX.solar_system].exp && !(fm === 'hudf' && idx === 1)) {
-          state.branch.focusMode = 'surface';
-          markDirtyFromLayer(LAYER_IDX.cosmic_web);
-          refreshScaleTickStyles();
-        }
+        exitFocusBranchIfAbove(it.layerIdx);
         state.targetExp = it.exp;
         audio.playPing(523.25, 0.45);
       });
@@ -731,8 +750,25 @@ import { createThreeLogoViewer } from './logo3d.js';
 
   function syncPoiMarkers() {
     const idx = state.activeLayerIdx, inst = layerInstances[idx], key = LAYERS[idx].key;
+    if (isLayerSkipped(idx) || layerDirty[idx]) {
+      if (activePoiElements.length > 0 || dom.poiLayer.childElementCount > 0) {
+        dom.poiLayer.innerHTML = '';
+        activePoiElements = [];
+        lastPoiLayerIdx = -1;
+      }
+      return;
+    }
     const lPlanetReadyForPois = key !== 'planet' || (inst && inst.group && inst.group.scale.x >= 0.58);
-    const hasPois = inst && inst.pois && inst.pois.length > 0 && lPlanetReadyForPois;
+    const hasPois = !!(inst && inst.pois && inst.pois.length > 0 && lPlanetReadyForPois);
+
+    if (!hasPois) {
+      if (activePoiElements.length > 0 || dom.poiLayer.childElementCount > 0) {
+        dom.poiLayer.innerHTML = '';
+        activePoiElements = [];
+      }
+      lastPoiLayerIdx = -1;
+      return;
+    }
 
     if (idx !== lastPoiLayerIdx) {
       dom.poiLayer.innerHTML = '';
@@ -840,7 +876,7 @@ import { createThreeLogoViewer } from './logo3d.js';
       }
       _poiWorldVec.project(camera);
       const visible = !occluded && _poiWorldVec.z < 1 && Math.abs(_poiWorldVec.x) < 0.96 && Math.abs(_poiWorldVec.y) < 0.92;
-      if (key === 'cosmic_web' && _poiWorldVec.z < 1) {
+      if (key === 'cosmic_web' && state.branch.focusMode !== 'hudf' && _poiWorldVec.z < 1) {
         const dCenter = Math.hypot(_poiWorldVec.x, _poiWorldVec.y);
         if (dCenter < closestScreenDist) { closestScreenDist = dCenter; closestScIdx = item.poi.index; }
       }
@@ -865,13 +901,14 @@ import { createThreeLogoViewer } from './logo3d.js';
           item.el.classList.toggle('flip-left', flipLeft);
           item.prevFlip = flipLeft;
         }
-        const isLocked = item.poi.index >= 0 && LAYER_BRANCH_SLOT[key] && getBranchValForLayer(idx) === item.poi.index;
+        const isHudfMode = key === 'cosmic_web' && state.branch.focusMode === 'hudf';
+        const isLocked = !isHudfMode && item.poi.index >= 0 && LAYER_BRANCH_SLOT[key] && getBranchValForLayer(idx) === item.poi.index;
         const isHov = state.hoveredPoi === item.poi;
         item.sx = px;
         item.sy = py;
         item.effLx = flipLeft ? (px - 10 - bw) : (px + 10);
         item.effBw = bw;
-        item.prio = isHov ? 1000 : (isLocked ? 500 : (item.poi.isInfoOnly ? 10 : 100));
+        item.prio = isHov ? 1000 : (isLocked ? 500 : (item.poi.focusBranch ? 200 : (item.poi.isInfoOnly ? 10 : 100)));
         visibleItems.push(item);
 
         const targetOp = (key === 'solar_system' && !isLocked && !isHov) ? '0.88' : '1';
@@ -880,6 +917,7 @@ import { createThreeLogoViewer } from './logo3d.js';
           if (item.labelEl) item.labelEl.style.pointerEvents = 'auto';
           item.prevVisible = true;
         }
+        item.el.style.zIndex = String(12 + Math.round(item.prio / 50));
         if (item.prevOp !== targetOp) { item.el.style.opacity = targetOp; item.prevOp = targetOp; }
         if (item.prevLocked !== isLocked) { item.el.classList.toggle('locked', isLocked); item.prevLocked = isLocked; }
       }
@@ -923,7 +961,7 @@ import { createThreeLogoViewer } from './logo3d.js';
       visibleItems[0].prevLabelDy = 0;
     }
 
-    if (key === 'cosmic_web' && !state.manualLockL1 && state.currentExp > 24.0 && closestScIdx !== state.branch.sc) {
+    if (key === 'cosmic_web' && state.branch.focusMode !== 'hudf' && !state.manualLockL1 && state.currentExp > 24.0 && closestScIdx !== state.branch.sc) {
       resetBranchFromSlot('sc', closestScIdx);
       state.aimedSuperclusterIdx = closestScIdx;
       markDirtyFromLayer(LAYER_IDX.cosmic_web + 1);
@@ -1087,11 +1125,12 @@ import { createThreeLogoViewer } from './logo3d.js';
     dom.btnBirthday.classList.add('active');
     setTimeMultiplier(0);
 
-    state.branch = { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0 };
+    state.branch = { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' };
     state.manualLockL1 = true;
     state.autoDive = false;
     updateAutoDiveUI();
-    markDirtyFromLayer(LAYER_IDX.solar_system);
+    refreshScaleTickStyles();
+    markDirtyFromLayer(LAYER_IDX.local_group);
     ensureLayerBuilt(LAYER_IDX.solar_system);
     if (targetLayerIdx === LAYER_IDX.planet) ensureLayerBuilt(LAYER_IDX.planet);
     state.targetExp = LAYERS[targetLayerIdx].exp;
@@ -1150,7 +1189,7 @@ import { createThreeLogoViewer } from './logo3d.js';
     _anchorTmp.set(0, 0, 0);
     if (parentIdx < 0 || parentIdx >= LAYER_IDX.orbital) return _anchorTmp;
     const pInst = layerInstances[parentIdx];
-    if (!pInst) return _anchorTmp;
+    if (!pInst || layerDirty[parentIdx]) return _anchorTmp;
     const pKey = LAYERS[parentIdx].key;
     if (pKey === 'planet' && isRealEarthBranch(state) && state.customEarthTarget && pInst.planetMesh) {
       const { lat, lon } = state.customEarthTarget;
@@ -1161,7 +1200,10 @@ import { createThreeLogoViewer } from './logo3d.js';
     }
     if (!pInst.pois || pInst.pois.length === 0) return _anchorTmp;
     const selIdx = getBranchValForLayer(parentIdx);
-    const poi = pInst.pois.find((p) => p.index === selIdx) || pInst.pois[0];
+    let poi = pInst.pois.find((p) => p.index === selIdx) || pInst.pois[0];
+    if (parentIdx === LAYER_IDX.cmb && state.branch.focusMode === 'hudf') {
+      poi = pInst.pois.find((p) => p.focusBranch === 'hudf') || poi;
+    }
     if (!poi || !poi.localPos) return _anchorTmp;
     _anchorTmp.copy(poi.localPos);
     if (poi.parentMesh) {
@@ -1354,10 +1396,10 @@ import { createThreeLogoViewer } from './logo3d.js';
     }
 
     if (bestIdx !== state.activeLayerIdx) {
+      const prevActive = state.activeLayerIdx;
       state.activeLayerIdx = bestIdx;
-      if (LAYERS[bestIdx].key === 'cmb' && state.branch.focusMode === 'hudf' && state.targetExp >= LAYERS[LAYER_IDX.cmb].exp - 0.1) {
-        state.branch.focusMode = 'surface';
-        markDirtyFromLayer(LAYER_IDX.cosmic_web);
+      if (bestIdx < prevActive && state.targetExp >= LAYERS[bestIdx].exp - 0.15) {
+        exitFocusBranchIfAbove(bestIdx);
       }
       state.hoveredPoi = null;
       state.hoveredTerrainData = null;
@@ -1398,7 +1440,11 @@ import { createThreeLogoViewer } from './logo3d.js';
         if (layerInstances[i]) layerInstances[i].group.visible = false;
         continue;
       }
-      if ((layerDirty[i] || !layerInstances[i]) && !builtThisFrame) {
+      if (layerDirty[i] || !layerInstances[i]) {
+        if (builtThisFrame) {
+          if (layerInstances[i] && layerInstances[i].group) layerInstances[i].group.visible = false;
+          continue;
+        }
         ensureLayerBuilt(i);
         builtThisFrame = true;
       }
@@ -1432,7 +1478,7 @@ import { createThreeLogoViewer } from './logo3d.js';
 
     // Lock solar_system <-> planet rotation, sun direction, and opacity crossfade
     const sysI = LAYER_IDX.solar_system, plI = LAYER_IDX.planet;
-    if (layerInstances[sysI] && layerInstances[sysI].planetObjs && layerInstances[plI] && layerInstances[plI].group.visible) {
+    if (!layerDirty[sysI] && !layerDirty[plI] && layerInstances[sysI] && layerInstances[sysI].planetObjs && layerInstances[plI] && layerInstances[plI].group.visible) {
       const selIdx = state.branch.planet || 0;
       const selP = layerInstances[sysI].planetObjs.find((p) => p.index === selIdx);
       const lPlanet = layerInstances[plI];
@@ -1757,11 +1803,7 @@ import { createThreeLogoViewer } from './logo3d.js';
       const prevIdx = prevActiveIdx(state.activeLayerIdx);
       if (prevIdx < 0) return;
       if (prevIdx <= LAYER_IDX.cosmic_web) state.manualLockL1 = false;
-      if (prevIdx === LAYER_IDX.cmb && state.branch.focusMode === 'hudf') {
-        state.branch.focusMode = 'surface';
-        markDirtyFromLayer(LAYER_IDX.cosmic_web);
-        refreshScaleTickStyles();
-      }
+      exitFocusBranchIfAbove(prevIdx);
       state.targetExp = LAYERS[prevIdx].exp;
       audio.playPing(392.0, 0.5);
     });
@@ -1782,11 +1824,12 @@ import { createThreeLogoViewer } from './logo3d.js';
         dom.btnSats.classList.toggle('active', state.showSatellites);
         audio.playPing(state.showSatellites ? 698.46 : 392.0, 0.42);
         if (state.showSatellites && !(state.activeLayerIdx === LAYER_IDX.planet && isRealEarthBranch(state))) {
-          state.branch = { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0 };
+          state.branch = { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' };
           state.manualLockL1 = true;
           state.autoDive = false;
           updateAutoDiveUI();
-          markDirtyFromLayer(LAYER_IDX.solar_system);
+          refreshScaleTickStyles();
+          markDirtyFromLayer(LAYER_IDX.local_group);
           ensureLayerBuilt(LAYER_IDX.planet);
           state.targetExp = LAYERS[LAYER_IDX.planet].exp;
           showToast('🛰 已飛往地球軌道並開啟 7 顆真實人造衛星 (ISS / 福衛五號 / 哈伯 / 向日葵九號)');
@@ -1854,7 +1897,9 @@ import { createThreeLogoViewer } from './logo3d.js';
     });
     document.getElementById('btn-bday-earth').addEventListener('click', () => {
       if (!state.birthdayInfo) return;
-      state.branch = { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0 };
+      state.branch = { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' };
+      refreshScaleTickStyles();
+      markDirtyFromLayer(LAYER_IDX.local_group);
       ensureLayerBuilt(LAYER_IDX.planet);
       state.targetExp = LAYERS[LAYER_IDX.planet].exp;
       audio.playPing(523.25, 0.45);
@@ -1865,10 +1910,11 @@ import { createThreeLogoViewer } from './logo3d.js';
       state.autoDive = false;
       updateAutoDiveUI();
       const curBh = getBlackHoleType(state);
-      if (curBh === 'sgra') { state.branch = { sc: 1, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0 }; showToast('已飛往室女座 M87* 黑洞 (65 億 M☉)'); }
-      else if (curBh === 'm87') { state.branch = { sc: 4, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0 }; showToast('已飛往后髮座 NGC 4889* 極端黑洞 (210 億 M☉)'); }
-      else { state.branch = { sc: 0, localGal: 0, galCore: 3, star: 0, planet: 0, site: 0 }; showToast('已飛往銀河核心人馬座 A* 黑洞 (429.7 萬 M☉)'); }
+      if (curBh === 'sgra') { state.branch = { sc: 1, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' }; showToast('已飛往室女座 M87* 黑洞 (65 億 M☉)'); }
+      else if (curBh === 'm87') { state.branch = { sc: 4, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' }; showToast('已飛往后髮座 NGC 4889* 極端黑洞 (210 億 M☉)'); }
+      else { state.branch = { sc: 0, localGal: 0, galCore: 3, star: 0, planet: 0, site: 0, focusMode: 'surface' }; showToast('已飛往銀河核心人馬座 A* 黑洞 (429.7 萬 M☉)'); }
       state.manualLockL1 = true;
+      refreshScaleTickStyles();
       markDirtyFromLayer(LAYER_IDX.local_group);
       ensureLayerBuilt(LAYER_IDX.solar_system);
       state.targetExp = LAYERS[LAYER_IDX.solar_system].exp;
