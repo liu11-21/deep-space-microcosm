@@ -90,6 +90,26 @@ node --test tests/astronomy.test.mjs
 
 ---
 
+## 版本歷程
+
+### `v2.1`（2026-12-06 • `e3ff322` → 最新）
+* **文件與版本紀錄**：新增完整專案說明文件 [README.md](README.md) 與版本歷程資訊。
+
+### `v2.0`（2026-12-06 • `1c4f683`）— 架構模組化與全面效能重構
+* **輕量化與按需載入**：抽離 32 筆內嵌 Base64 圖資至 `assets/`，首頁 `index.html` 由 1.81 MB 縮減至約 24 KB；改為依層級按需解碼貼圖，並對全球衛星空照與 SRTM DEM 加入 12 筆 LRU 快取及離線重試機制。
+* **靜態 CSS 與 ES Modules**：移除瀏覽器端 Tailwind Play CDN 執行期編譯，改用預編譯靜態 `styles/app.css`（23 KB）；將單檔 4,254 行拆分為 `src/` 下 8 個職責分離的 ES Modules，並新增 `tests/astronomy.test.mjs` 單元測試。
+* **渲染與互動效能優化**：POI 與黃道標籤改用 `transform: translate3d` 定位並移除每幀 `innerHTML` 重建；HUD 與視線頂點採 dirty-check 與零配置緩衝區；分頁隱藏與大圖燈箱開啟時自動暫停 WebGL 迴圈；無雲行星略過 `cloudMesh` 與 `fbm3` 雲影運算。
+* **物理與功能修正**：修正 L4 黑洞事件視界 `uRayTrace` 控制、GLSL `pow()` 底數歸零保護、生日模式加速時 L4 日照同步、L3 太陽系真實晝夜光比、動態今日日期與 CelesTrak 5 群組衛星同步。
+* **體驗提升**：新增行動端雙指捏合縮放、`Esc` 關閉視窗與燈箱，並開放說明文字與遙測數值選取複製。
+
+### `v1.1`（2026-12-06 • `0fd7f31`）— 完整多尺度與物理功能版
+* **完整 7 層級探索**：整合 L1–L7 無黑屏跨尺度縮放、五大超星系團分支、黑洞相對論透鏡與 S2 恆星軌道、12 黃道星座與生日星空、7 顆 NORAD 人造衛星、全球任意經緯度載入與四大世界奇景 3D 實景。
+
+### `v1.0`（2026-12-06 • `33f3a85`）— 初始發布
+* **初版上線**：發布單頁式深空微觀多尺度宇宙互動引擎基礎版本。
+
+---
+
 ## 資料與影像參考來源
 * **星系與超星系團**：NASA/IPAC Extragalactic Database (NED)、Chandra X-ray Observatory、Hubble Space Telescope (HST)、Event Horizon Telescope (EHT)
 * **行星與曆書參數**：NASA Planetary Fact Sheet / JPL J2000 曆書
