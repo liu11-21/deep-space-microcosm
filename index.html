@@ -100,9 +100,9 @@
   </header>
 
   <!-- RIGHT VERTICAL LOGARITHMIC SCALE BAR -->
-  <aside class="fixed right-2.5 top-[47%] -translate-y-1/2 z-20 hud-panel rounded-xl px-2 py-2 hidden md:flex flex-col items-end gap-1 pointer-events-auto">
+  <aside class="fixed right-2.5 top-[46%] -translate-y-1/2 z-20 hud-panel rounded-xl px-2 py-2 hidden md:flex flex-col items-end gap-0.5 pointer-events-auto max-h-[calc(100vh-140px)] overflow-y-auto">
     <div class="text-[9px] font-mono-tech text-sky-400/90 uppercase tracking-widest mb-0.5">LOG₁₀(m)</div>
-    <div class="relative flex flex-col gap-1.5 pr-2" id="scale-ticks">
+    <div class="relative flex flex-col gap-1 pr-2" id="scale-ticks">
       <div class="absolute right-[3px] top-1.5 bottom-1.5 w-[2px] bg-slate-700/70 rounded-full overflow-hidden">
         <div id="scale-progress-fill" class="w-full bg-gradient-to-b from-violet-400 via-sky-400 to-emerald-400" style="height: 0%"></div>
       </div>
@@ -110,7 +110,7 @@
   </aside>
 
   <!-- SLEEK COMPACT & COLLAPSIBLE BOTTOM-LEFT HUD -->
-  <section id="bottom-hud" class="fixed bottom-2.5 inset-x-2.5 sm:inset-x-auto sm:left-2.5 z-20 hud-panel rounded-xl p-2.5 sm:w-80 pointer-events-auto transition-all max-h-[72vh] overflow-y-auto">
+  <section id="bottom-hud" class="fixed bottom-2.5 inset-x-2.5 sm:inset-x-auto sm:left-2.5 z-20 hud-panel rounded-xl p-2.5 sm:w-72 lg:w-80 pointer-events-auto transition-all max-h-[72vh] overflow-y-auto">
     <div class="flex items-center justify-between gap-1.5">
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-1.5">
@@ -125,7 +125,7 @@
       <div class="flex items-center gap-1 shrink-0">
         <button id="btn-zoom-out-mini" class="hud-btn w-6 h-6 rounded-md text-[9.5px] flex items-center justify-center" title="上一層宏觀尺度">▲</button>
         <button id="btn-dive-next-mini" class="hud-btn w-6 h-6 rounded-md text-[9.5px] text-amber-300 border-amber-400/40 flex items-center justify-center" title="下一層微觀推進">▼</button>
-        <button id="btn-toggle-hud" class="hud-btn w-6 h-6 rounded-md text-[10px] flex items-center justify-center" title="收合或展開底部資訊面板">▾</button>
+        <button id="btn-toggle-hud" class="hud-btn w-6 h-6 rounded-md text-[11px] font-mono-tech flex items-center justify-center" title="收合或展開詳細遙測面板">－</button>
       </div>
     </div>
 
@@ -172,7 +172,7 @@
   </section>
 
   <!-- REAL NASA / GROUND PHOTOGRAPH CARD -->
-  <div id="wonder-photo-card" class="fixed left-2.5 right-2.5 bottom-[72px] sm:left-auto sm:right-2.5 md:right-[114px] sm:bottom-10 z-20 hud-panel rounded-xl p-2 sm:w-80 hidden pointer-events-auto border-amber-400/45 shadow-2xl">
+  <div id="wonder-photo-card" class="fixed left-2.5 right-2.5 bottom-[72px] sm:left-auto sm:right-2.5 md:right-[112px] sm:bottom-10 z-20 hud-panel rounded-xl p-2 sm:w-72 lg:w-80 max-h-[calc(100vh-140px)] overflow-y-auto hidden pointer-events-auto border-amber-400/45 shadow-2xl">
     <div class="flex items-center justify-between gap-1.5 mb-1.5">
       <div class="flex items-center gap-1.5 min-w-0">
         <span class="text-amber-300 text-xs">📷</span>
@@ -218,8 +218,8 @@
   </div>
 
   <!-- COMPACT BOTTOM-RIGHT HINT -->
-  <div class="fixed bottom-2.5 right-2.5 z-20 hidden sm:flex flex-col items-end pointer-events-none">
-    <div id="context-hint" class="hud-panel rounded-lg px-2.5 py-1 text-[10px] text-slate-300 pointer-events-auto">
+  <div class="fixed bottom-2.5 right-2.5 z-20 hidden lg:flex flex-col items-end pointer-events-none">
+    <div id="context-hint" class="hud-panel rounded-lg px-2.5 py-1 text-[10px] text-slate-300 pointer-events-auto max-w-[calc(100vw-355px)] truncate">
       滾輪縮放跨越 13 個尺度（10²⁷m 宇宙視界 → 10⁻¹⁵m 質子核反應）；點擊星球與 NASA 探測器可檢視真實觀測影像與天文參數
     </div>
   </div>

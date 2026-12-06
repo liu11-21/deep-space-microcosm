@@ -292,12 +292,60 @@ export function buildL0CMB(state) {
   coreSprite.scale.set(5.5, 5.5, 1);
   group.add(coreSprite);
 
+  const hudfPos = new THREE.Vector3(10.8, 5.4, 12.2);
+  const hudfDir = hudfPos.clone().normalize();
   const hudfMat = new THREE.SpriteMaterial({ map: WARM_GLOW_TEX, color: 0xf59e0b, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false });
   const hudfSprite = new THREE.Sprite(hudfMat);
-  const hudfPos = raDecToEclipticVec3(3.54, -27.79, 26.0);
   hudfSprite.position.copy(hudfPos);
-  hudfSprite.scale.set(4.2, 4.2, 1);
+  hudfSprite.scale.set(4.5, 4.5, 1);
   group.add(hudfSprite);
+
+  // 3D Hubble eXtreme Deep Field pencil-beam telescope FOV cone + ~320 high-redshift (z > 1..10) galaxies
+  const perpU = new THREE.Vector3(0, 1, 0).cross(hudfDir).normalize();
+  const perpV = hudfDir.clone().cross(perpU).normalize();
+  const conePts = [];
+  const nearD = 3.2, farD = 24.5, nearHalf = 0.28, farHalf = 2.65;
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const farCorners = corners.map(([cx, cy]) =>
+    hudfDir.clone().multiplyScalar(farD).addScaledVector(perpU, cx * farHalf).addScaledVector(perpV, cy * farHalf)
+  );
+  const nearCorners = corners.map(([cx, cy]) =>
+    hudfDir.clone().multiplyScalar(nearD).addScaledVector(perpU, cx * nearHalf).addScaledVector(perpV, cy * nearHalf)
+  );
+  for (let c = 0; c < 4; c++) {
+    const nc = (c + 1) % 4;
+    conePts.push(
+      nearCorners[c].x, nearCorners[c].y, nearCorners[c].z, farCorners[c].x, farCorners[c].y, farCorners[c].z,
+      farCorners[c].x, farCorners[c].y, farCorners[c].z, farCorners[nc].x, farCorners[nc].y, farCorners[nc].z
+    );
+  }
+  const hudfConeMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.55, depthWrite: false });
+  group.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(conePts, 3)), hudfConeMat));
+
+  const dfCount = 320;
+  const dfPos = new Float32Array(dfCount * 3);
+  const dfCol = new Float32Array(dfCount * 3);
+  const cRed = new THREE.Color(0xef4444), cAmber = new THREE.Color(0xfbbf24), cBlue = new THREE.Color(0x60a5fa), dCol = new THREE.Color();
+  for (let i = 0; i < dfCount; i++) {
+    const depth = 9.0 + rand() * 15.5; // galaxies stacked deep inside pencil beam
+    const spread = (depth / farD) * farHalf * 0.92;
+    const ux = (rand() - 0.5) * 2 * spread;
+    const vx = (rand() - 0.5) * 2 * spread;
+    const gx = hudfDir.x * depth + perpU.x * ux + perpV.x * vx;
+    const gy = hudfDir.y * depth + perpU.y * ux + perpV.y * vx;
+    const gz = hudfDir.z * depth + perpU.z * ux + perpV.z * vx;
+    dfPos[i * 3] = gx; dfPos[i * 3 + 1] = gy; dfPos[i * 3 + 2] = gz;
+    // Higher redshift farther galaxies appear redder/amber
+    const zFrac = Math.max(0, Math.min(1, (depth - 9.0) / 15.5));
+    if (zFrac > 0.6) dCol.lerpColors(cAmber, cRed, (zFrac - 0.6) / 0.4);
+    else dCol.lerpColors(cBlue, cAmber, zFrac / 0.6);
+    dfCol[i * 3] = dCol.r; dfCol[i * 3 + 1] = dCol.g; dfCol[i * 3 + 2] = dCol.b;
+  }
+  const dfGeo = new THREE.BufferGeometry();
+  dfGeo.setAttribute('position', new THREE.BufferAttribute(dfPos, 3));
+  dfGeo.setAttribute('color', new THREE.BufferAttribute(dfCol, 3));
+  const dfMat = new THREE.PointsMaterial({ size: 0.42, map: GLOW_TEX, vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+  group.add(new THREE.Points(dfGeo, dfMat));
 
   const pois = [
     {
@@ -312,8 +360,8 @@ export function buildL0CMB(state) {
     {
       index: 1,
       name: '哈伯極深空場 (Hubble XDF • 天爐座)',
-      type: 'NASA/ESA HST • 132 億年前初期星系',
-      desc: '於 RA 03h32m Dec -27°47′ 微小天區拍攝逾 5,500 座遙遠星系，揭示第一代星系在宇宙大爆炸後數億年迅速組裝形成。',
+      type: 'NASA/ESA HST • 132 億年前 ~5,500 座星系',
+      desc: '於天爐座 RA 03h32m Dec -27°47′ 微小窄視場累積 200 萬秒曝光，拍攝逾 5,500 座高紅移初期星系（遠端紅移 z > 10），揭示宇宙大爆炸後僅約 4–5 億年的星系誕生。點擊可轉向該深空視錐並檢視實拍影像。',
       localPos: hudfPos,
       isInfoOnly: true,
       photoKey: 'hudf',
@@ -324,8 +372,8 @@ export function buildL0CMB(state) {
   return {
     group,
     pois,
-    materials: [cmbMat, wireMat, pMat, coreMat, hudfMat],
-    baseOpacities: [0.72, 0.14, 0.85, 0.9, 0.92],
+    materials: [cmbMat, wireMat, pMat, coreMat, hudfMat, hudfConeMat, dfMat],
+    baseOpacities: [0.72, 0.14, 0.85, 0.9, 0.92, 0.55, 0.95],
     update(dt) {
       group.rotation.y += dt * 0.008;
     }
@@ -403,23 +451,69 @@ export function buildLocalGroup(seedStr, state) {
         }
       }
 
-      const glowMat = new THREE.SpriteMaterial({ map: GLOW_TEX, color: m.nodeColor, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false });
-      extraMats.push(glowMat);
-      const glow = new THREE.Sprite(glowMat);
-      const scaleSize = Math.max(4.2, Math.min(11.5, Math.sqrt(m.diamKly) * 0.85));
-      glow.position.copy(pos);
-      glow.scale.set(scaleSize, scaleSize, 1);
-      group.add(glow);
+      const galNode = new THREE.Group();
+      galNode.position.copy(pos);
+      const incRad = ((m.incDeg !== undefined ? m.incDeg : 28) * Math.PI) / 180;
+      galNode.rotation.set(incRad * 0.65, (i * 0.9) % (Math.PI * 2), incRad * 0.35);
 
-      if (m.photoKey) {
-        const photoTex = getAssetTexture(m.photoKey);
-        const plateMat = new THREE.SpriteMaterial({ map: photoTex, color: 0xffffff, transparent: true, opacity: 0.88, depthWrite: false });
-        extraMats.push(plateMat);
-        const plate = new THREE.Sprite(plateMat);
-        plate.position.copy(pos);
-        plate.scale.set(scaleSize * 0.68, scaleSize * 0.68, 1);
-        group.add(plate);
+      const radius = Math.max(2.6, Math.min(6.4, Math.sqrt(m.diamKly) * 0.46));
+      const isEllip = m.type.includes('E0') || m.type.includes('E2') || m.type.includes('E3') || m.type.includes('S0');
+      const isIrreg = m.id === 'lmc' || m.id === 'smc';
+      const starCount = window.innerWidth < 768 ? 160 : 280;
+      const gPos = new Float32Array(starCount * 3);
+      const gCol = new Float32Array(starCount * 3);
+      const cCore = new THREE.Color(0xfff1c9);
+      const cArm = new THREE.Color(m.nodeColor);
+      const gc = new THREE.Color();
+
+      for (let s = 0; s < starCount; s++) {
+        const t = rand();
+        let gx, gy, gz;
+        if (isEllip) {
+          const rr = Math.pow(t, 0.72) * radius;
+          const th = rand() * Math.PI * 2;
+          const ph = Math.acos(2 * rand() - 1);
+          gx = rr * Math.sin(ph) * Math.cos(th);
+          gy = rr * Math.cos(ph) * 0.74;
+          gz = rr * Math.sin(ph) * Math.sin(th) * 0.9;
+        } else if (isIrreg) {
+          const barLen = radius * (rand() - 0.5) * 1.45;
+          const clump = (rand() - 0.5) * radius * 0.65;
+          gx = barLen + Math.cos(rand() * 6.28) * radius * 0.25;
+          gy = (rand() - 0.5) * radius * 0.28;
+          gz = clump * 0.6 + (rand() - 0.5) * radius * 0.4;
+        } else {
+          const armIdx = s % 2;
+          const rr = (0.08 + Math.pow(t, 0.75) * 0.92) * radius;
+          const swirl = rr * 1.15 + armIdx * Math.PI + (rand() - 0.5) * (0.55 - 0.15 * t);
+          gx = Math.cos(swirl) * rr;
+          gy = (rand() - 0.5) * radius * 0.12 * (1 - t * 0.6);
+          gz = Math.sin(swirl) * rr;
+        }
+        gPos[s * 3] = gx; gPos[s * 3 + 1] = gy; gPos[s * 3 + 2] = gz;
+        gc.lerpColors(cCore, cArm, Math.min(1, Math.pow(t, 0.55)));
+        gCol[s * 3] = gc.r; gCol[s * 3 + 1] = gc.g; gCol[s * 3 + 2] = gc.b;
       }
+      const galGeo = new THREE.BufferGeometry();
+      galGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+      galGeo.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
+      const galPtsMat = new THREE.PointsMaterial({ size: 0.42, map: GLOW_TEX, vertexColors: true, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false });
+      extraMats.push(galPtsMat);
+      galNode.add(new THREE.Points(galGeo, galPtsMat));
+
+      const coreGlowMat = new THREE.SpriteMaterial({ map: WARM_GLOW_TEX, color: m.nodeColor, transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false });
+      extraMats.push(coreGlowMat);
+      const coreSp = new THREE.Sprite(coreGlowMat);
+      coreSp.scale.set(radius * 1.05, radius * 1.05, 1);
+      galNode.add(coreSp);
+
+      if (m.id === 'm87') {
+        // M87 5,000 ly relativistic optical/radio plasma jet along incDeg=17 deg
+        const jetMat = new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.88, depthWrite: false });
+        extraMats.push(jetMat);
+        galNode.add(new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, radius * 1.65, radius * 0.55, 0], 3)), jetMat));
+      }
+      group.add(galNode);
 
       // Draw infall / motion vector for M31 toward Milky Way
       if (m.id === 'm31') {
@@ -1031,10 +1125,11 @@ export function buildL3StarSystem(seedStr, state, camera) {
   pois.push({
     index: -1,
     name: isSolar ? '太陽 Sun (G2V)' : `${exoSys.sysCode} 主星 (${spectralClass})`,
-    type: isSolar ? '太陽系引力焦點 • 5,772 K' : `NASA 確認系外主星 • ${kelvin} K`,
-    desc: isSolar ? '太陽系核心的 G2V 黃矮星（NASA 實測直徑 1,392,700 km = 地球 109 倍、質量 1.9885×10³⁰ kg = 地球 332,950 倍、體積可容納 130 萬顆地球，佔全太陽系總質量 99.86%）。核心 1,500 萬 K 核融合每秒將 6 億噸氫聚變為氦，表面光球溫度 5,772 K、總輻射光度 3.828×10²⁶ W，赤道自轉週期 25.05 天。' : exoSys.starDesc,
+    type: isSolar ? '太陽核心與 p-p 核融合入口 (→ L12 原子/質子)' : `NASA 確認系外主星 • ${kelvin} K`,
+    desc: isSolar ? '太陽系核心的 G2V 黃矮星（NASA 實測直徑 1,392,700 km = 地球 109 倍、質量 1.9885×10³⁰ kg = 地球 332,950 倍、體積可容納 130 萬顆地球，佔全太陽系總質量 99.86%）。核心 1,500 萬 K 核融合每秒將 6 億噸氫聚變為氦，表面光球溫度 5,772 K。點擊即可從太陽內部進入 L12 氫原子與質子核融合微觀尺度。' : exoSys.starDesc,
     localPos: new THREE.Vector3(0, starRad + 0.5, 0),
     isInfoOnly: true,
+    focusBranch: isSolar ? 'solar_core' : null,
     photoKey: isSolar ? 'sun' : null,
     metrics: isSolar
       ? { '光譜分類': 'G2V 黃矮星', '表面溫度': '5,772 K', '絕對亮度': '1.00 L☉', '質量佔比': '99.86%' }
@@ -1136,9 +1231,9 @@ export function buildL3StarSystem(seedStr, state, camera) {
     pSprite.position.copy(pPos);
     group.add(pSprite);
     parkerObj = {
-      index: -50, isInfoOnly: true, mesh: pSprite, aVis: pVisA, e: pVisE, incR: pIncR, ascR: pAscR, periR: pPeriR,
+      index: -50, isInfoOnly: true, focusBranch: 'spacecraft', mesh: pSprite, aVis: pVisA, e: pVisE, incR: pIncR, ascR: pAscR, periR: pPeriR,
       meanAnomaly: pM, radPerSimDay: (Math.PI * 2) / pSpec.periodDays,
-      name: `🛰 ${pSpec.name}`, type: pSpec.type, desc: pSpec.desc, photoKey: pSpec.photoKey,
+      name: `🛰 ${pSpec.name}`, type: `${pSpec.type} • 點擊檢視 1:1 (L11)`, desc: pSpec.desc, photoKey: pSpec.photoKey,
       localPos: pPos.clone(), metrics: pSpec.metrics
     };
     pois.push(parkerObj);
@@ -1150,8 +1245,8 @@ export function buildL3StarSystem(seedStr, state, camera) {
     jSprite.scale.set(0.85, 0.85, 1);
     group.add(jSprite);
     jwstObj = {
-      index: -51, isInfoOnly: true, mesh: jSprite, haloPhase: 0, haloPeriodDays: jSpec.haloPeriodDays,
-      name: `🔭 ${jSpec.name}`, type: jSpec.type, desc: jSpec.desc, photoKey: jSpec.photoKey,
+      index: -51, isInfoOnly: true, focusBranch: 'spacecraft', mesh: jSprite, haloPhase: 0, haloPeriodDays: jSpec.haloPeriodDays,
+      name: `🔭 ${jSpec.name}`, type: `${jSpec.type} • 點擊檢視 1:1 (L11)`, desc: jSpec.desc, photoKey: jSpec.photoKey,
       localPos: new THREE.Vector3(), metrics: jSpec.metrics
     };
     pois.push(jwstObj);
@@ -1511,10 +1606,12 @@ export function buildL4Planet(seedStr, state, camera) {
       const satPoi = {
         index: -10 - sat.catnr,
         name: `🛰 ${sat.name}`,
-        type: `NORAD #${sat.catnr} • ${sat.altKm.toLocaleString()} km`,
+        type: sat.id === 'iss' ? `NORAD #${sat.catnr} • ${sat.altKm.toLocaleString()} km (→ 1:1 太空站 L11)` : `NORAD #${sat.catnr} • ${sat.altKm.toLocaleString()} km`,
         desc: sat.desc,
         localPos: initPos.clone().add(new THREE.Vector3(0, 0.35, 0)),
         isInfoOnly: true, isMoon: true, isSatellite: true, satId: sat.id, satData: sat,
+        focusBranch: sat.id === 'iss' ? 'spacecraft' : null,
+        photoKey: sat.id === 'iss' ? 'iss' : null,
         metrics: {
           'NORAD 編號': `#${sat.catnr}`,
           '軌道高度': `${sat.altKm.toLocaleString()} km (${sat.altKm > 30000 ? 'GEO' : (sat.altKm > 2000 ? 'MEO' : 'LEO')})`,
@@ -1997,13 +2094,30 @@ export function buildInterstellar(seedStr, state) {
     sp.scale.set(sz, sz, 1);
     starGroup.add(sp);
 
-    if (st.isNebula && st.photoKey) {
-      const pTex = getAssetTexture(st.photoKey);
-      const plateMat = new THREE.SpriteMaterial({ map: pTex, color: 0xffffff, transparent: true, opacity: 0.88, depthWrite: false });
-      extraMats.push(plateMat);
-      const plate = new THREE.Sprite(plateMat);
-      plate.scale.set(5.4, 5.4, 1);
-      starGroup.add(plate);
+    if (st.isNebula) {
+      const nRand = mulberry32(hashString('NEB-' + st.id));
+      const nPts = 140;
+      const nPos = new Float32Array(nPts * 3);
+      const nCol = new Float32Array(nPts * 3);
+      const cA = new THREE.Color(st.id === 'm42' ? 0xf472b6 : 0xf59e0b);
+      const cB = new THREE.Color(st.id === 'm42' ? 0x38bdf8 : 0x10b981);
+      const nc = new THREE.Color();
+      for (let k = 0; k < nPts; k++) {
+        const th = nRand() * Math.PI * 2;
+        const ph = Math.acos(2 * nRand() - 1);
+        const rr = 0.6 + Math.pow(nRand(), 0.7) * 4.2;
+        nPos[k * 3] = rr * Math.sin(ph) * Math.cos(th) * (st.id === 'm16' ? 0.65 : 1.15);
+        nPos[k * 3 + 1] = rr * Math.cos(ph) * (st.id === 'm16' ? 1.35 : 0.85);
+        nPos[k * 3 + 2] = rr * Math.sin(ph) * Math.sin(th);
+        nc.lerpColors(cA, cB, nRand());
+        nCol[k * 3] = nc.r; nCol[k * 3 + 1] = nc.g; nCol[k * 3 + 2] = nc.b;
+      }
+      const nGeo = new THREE.BufferGeometry();
+      nGeo.setAttribute('position', new THREE.BufferAttribute(nPos, 3));
+      nGeo.setAttribute('color', new THREE.BufferAttribute(nCol, 3));
+      const nMat = new THREE.PointsMaterial({ size: 0.92, map: GLOW_TEX, vertexColors: true, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false });
+      extraMats.push(nMat);
+      starGroup.add(new THREE.Points(nGeo, nMat));
     }
 
     // Binary companion orbit visualization for Alpha Centauri A/B and Sirius A/B
