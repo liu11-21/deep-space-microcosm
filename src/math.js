@@ -137,14 +137,29 @@ export function formatScaleReadable(exp) {
   if (ly >= 0.1) return ly.toFixed(2) + ' 光年';
   if (au >= 0.05) return au.toFixed(2) + ' AU';
   if (km >= 1e4) return (km / 1e4).toFixed(2) + ' 萬公里';
-  return Math.round(km).toLocaleString('zh-TW') + ' km';
+  if (km >= 10) return Math.round(km).toLocaleString('zh-TW') + ' km';
+  if (km >= 1.0) return km.toFixed(2) + ' km';
+  if (meters >= 1.0) return meters.toFixed(meters >= 10 ? 1 : 2) + ' m';
+  if (meters >= 1e-2) return (meters * 1e2).toFixed(1) + ' cm';
+  if (meters >= 1e-3) return (meters * 1e3).toFixed(1) + ' mm';
+  if (meters >= 1e-6) return (meters * 1e6).toFixed(1) + ' μm';
+  if (meters >= 1e-9) return (meters * 1e9).toFixed(2) + ' nm';
+  if (meters >= 1e-10) return (meters * 1e10).toFixed(2) + ' Å';
+  if (meters >= 1e-12) return (meters * 1e12).toFixed(1) + ' pm';
+  if (meters >= 1e-16) return (meters * 1e15).toFixed(2) + ' fm';
+  return (meters / 1.616255e-35).toExponential(1) + ' ℓₚ';
 }
 
 const SUP_MAP = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻' };
 
 export function formatSciNotation(exp) {
-  const floorE = Math.floor(exp);
-  const mantissa = Math.pow(10, exp - floorE).toFixed(2);
+  let floorE = Math.floor(exp);
+  let val = Math.pow(10, exp - floorE);
+  let mantissa = val.toFixed(2);
+  if (mantissa === '10.00') {
+    mantissa = '1.00';
+    floorE += 1;
+  }
   return `${mantissa} × 10${String(floorE).split('').map(c => SUP_MAP[c] || c).join('')} m`;
 }
 

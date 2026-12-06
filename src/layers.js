@@ -18,7 +18,18 @@ import {
   ZODIAC_CONSTELLATIONS,
   EARTH_SATELLITES_NORAD,
   EARTH_SITES,
-  REAL_PLANET_ASSET_KEY
+  REAL_PLANET_ASSET_KEY,
+  COSMIC_HORIZON_DATA,
+  LOCAL_GROUP_GALAXIES,
+  VIRGO_CLUSTER_GALAXIES,
+  NEARBY_STARS_NEBULAE,
+  OORT_HELIOSPHERE_BODIES,
+  MOON_NASA_DATA,
+  SOLAR_PROBES_DATA,
+  S_STARS_DATA,
+  REAL_EXOPLANET_SYSTEMS,
+  SPACECRAFT_SCALE_DATA,
+  MICRO_SCALE_DATA
 } from './data.js';
 import { computePlanetMeanAnomalyRad } from './ephemeris.js';
 import {
@@ -55,37 +66,49 @@ import {
 } from './shaders.js';
 
 export function getActiveSupercluster(state) {
-  return SUPERCLUSTERS[state.branchPath[0]] || SUPERCLUSTERS[0];
+  return SUPERCLUSTERS[state.branch.sc] || SUPERCLUSTERS[0];
 }
 export function isLaniakeaBranch(state) {
-  return state.branchPath[0] === 0;
+  return state.branch.sc === 0;
+}
+export function isMilkyWayBranch(state) {
+  return isLaniakeaBranch(state) && state.branch.localGal === 0;
+}
+export function getActiveLocalGalaxy(state) {
+  if (isLaniakeaBranch(state)) return LOCAL_GROUP_GALAXIES[state.branch.localGal] || LOCAL_GROUP_GALAXIES[0];
+  if (state.branch.sc === 1) return VIRGO_CLUSTER_GALAXIES[state.branch.localGal] || VIRGO_CLUSTER_GALAXIES[0];
+  return null;
 }
 export function getBlackHoleType(state) {
-  if (state.branchPath[0] === 0 && state.branchPath[1] === 3) return 'sgra';
-  if (state.branchPath[0] === 1 && state.branchPath[1] === 0) return 'm87';
-  if (state.branchPath[0] === 4 && state.branchPath[1] === 0) return 'ngc4889';
+  if (isMilkyWayBranch(state) && state.branch.galCore === 3) return 'sgra';
+  if (state.branch.sc === 1 && state.branch.localGal === 0 && state.branch.galCore === 0) return 'm87';
+  if (state.branch.sc === 4 && state.branch.galCore === 0) return 'ngc4889';
   return null;
 }
 export function isBlackHoleBranch(state) {
   return getBlackHoleType(state) !== null;
 }
+export function getActiveNearbyStar(state) {
+  if (!isMilkyWayBranch(state) || state.branch.galCore !== 0) return null;
+  return NEARBY_STARS_NEBULAE[state.branch.star] || NEARBY_STARS_NEBULAE[0];
+}
 export function isSolarSystemBranch(state) {
-  return isLaniakeaBranch(state) && state.branchPath[1] === 0;
+  return isMilkyWayBranch(state) && state.branch.galCore === 0 && state.branch.star === 0;
 }
 export function getActiveSolarPlanet(state) {
-  return isSolarSystemBranch(state) ? (SOLAR_SYSTEM_DATA[state.branchPath[2]] || SOLAR_SYSTEM_DATA[0]) : null;
+  return isSolarSystemBranch(state) ? (SOLAR_SYSTEM_DATA[state.branch.planet] || SOLAR_SYSTEM_DATA[0]) : null;
 }
 export function isRealEarthBranch(state) {
-  return isSolarSystemBranch(state) && state.branchPath[2] === 0;
+  return isSolarSystemBranch(state) && state.branch.planet === 0;
 }
 export function getActiveEarthSite(state) {
-  return isRealEarthBranch(state) ? (EARTH_SITES[state.branchPath[3]] || EARTH_SITES[0]) : null;
+  return isRealEarthBranch(state) ? (EARTH_SITES[state.branch.site] || EARTH_SITES[0]) : null;
 }
 export function isRealTaiwanBranch(state) {
-  return isRealEarthBranch(state) && state.branchPath[3] === 0;
+  return isRealEarthBranch(state) && state.branch.site === 0;
 }
 export function isWorldWonderBranch(state) {
-  return isRealEarthBranch(state) && state.branchPath[3] >= 1 && state.branchPath[3] < EARTH_SITES.length;
+  return isRealEarthBranch(state) && state.branch.site >= 1 && state.branch.site < EARTH_SITES.length;
 }
 
 export function buildDeepSpaceSkybox(state) {
@@ -213,6 +236,221 @@ export function buildDeepSpaceSkybox(state) {
   }
 
   return { group, mat, zodiacGroup, zodiacEntries, updateZodiacAppearance };
+}
+
+export function buildL0CMB(state) {
+  const group = new THREE.Group();
+  const rand = mulberry32(hashString('NASA-PLANCK-CMB-93GLY'));
+  const cmbTex = getAssetTexture('planck_cmb');
+
+  // Inner Planck Cosmic Microwave Background all-sky sphere (PIA16873)
+  const cmbGeo = new THREE.SphereGeometry(52, 64, 48);
+  const cmbMat = new THREE.MeshBasicMaterial({
+    map: cmbTex,
+    side: THREE.BackSide,
+    transparent: true,
+    opacity: 0.72,
+    depthWrite: false
+  });
+  const cmbSphere = new THREE.Mesh(cmbGeo, cmbMat);
+  group.add(cmbSphere);
+
+  // Observable Universe particle horizon grid sphere (r = 34 => 930 Gly diameter)
+  const wireGeo = new THREE.SphereGeometry(34, 24, 16);
+  const wireMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false
+  });
+  group.add(new THREE.Mesh(wireGeo, wireMat));
+
+  // Isotropic large-scale cosmic web seed envelope inside particle horizon
+  const nPts = window.innerWidth < 768 ? 1400 : 2800;
+  const pos = new Float32Array(nPts * 3);
+  const col = new Float32Array(nPts * 3);
+  const cWarm = new THREE.Color(0xfbbf24), cCool = new THREE.Color(0x38bdf8), tc = new THREE.Color();
+  for (let i = 0; i < nPts; i++) {
+    const r = Math.pow(rand(), 0.45) * 32.5;
+    const th = rand() * Math.PI * 2;
+    const ph = Math.acos(2 * rand() - 1);
+    pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    pos[i * 3 + 1] = r * Math.cos(ph);
+    pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+    tc.lerpColors(cWarm, cCool, rand());
+    col[i * 3] = tc.r; col[i * 3 + 1] = tc.g; col[i * 3 + 2] = tc.b;
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const pMat = new THREE.PointsMaterial({ size: 0.65, map: GLOW_TEX, vertexColors: true, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  group.add(new THREE.Points(pGeo, pMat));
+
+  const coreMat = new THREE.SpriteMaterial({ map: GLOW_TEX, color: 0x38bdf8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const coreSprite = new THREE.Sprite(coreMat);
+  coreSprite.scale.set(5.5, 5.5, 1);
+  group.add(coreSprite);
+
+  const hudfMat = new THREE.SpriteMaterial({ map: WARM_GLOW_TEX, color: 0xf59e0b, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false });
+  const hudfSprite = new THREE.Sprite(hudfMat);
+  const hudfPos = raDecToEclipticVec3(3.54, -27.79, 26.0);
+  hudfSprite.position.copy(hudfPos);
+  hudfSprite.scale.set(4.2, 4.2, 1);
+  group.add(hudfSprite);
+
+  const pois = [
+    {
+      index: 0,
+      name: '可觀測宇宙視界 (宇宙網核心入口)',
+      type: `直徑 ${COSMIC_HORIZON_DATA.diameterGly} 億光年 • 宇宙年齡 ${COSMIC_HORIZON_DATA.ageGyr} 億年`,
+      desc: `依據 NASA / ESA Planck 衛星實測：宇宙年齡 ${COSMIC_HORIZON_DATA.ageGyr} Gyr、哈伯常數 ${COSMIC_HORIZON_DATA.h0KmSMpc} km/s/Mpc，共動直徑約 ${COSMIC_HORIZON_DATA.diameterGly} 億光年（重子物質 ${COSMIC_HORIZON_DATA.ordinaryMatterPct}%、暗物質 ${COSMIC_HORIZON_DATA.darkMatterPct}%、暗能量 ${COSMIC_HORIZON_DATA.darkEnergyPct}%）。`,
+      localPos: new THREE.Vector3(0, 0, 0),
+      photoKey: 'planck_cmb',
+      metrics: { '共動直徑': '930 億光年 (8.8×10²⁶ m)', '估計重子質量': '~1.5 × 10⁵³ kg', 'CMB 均溫': '2.7255 K (±100 μK)', '能量組成': '4.9% 物 / 26.8% DM / 68.3% DE' }
+    },
+    {
+      index: 1,
+      name: '哈伯極深空場 (Hubble XDF • 天爐座)',
+      type: 'NASA/ESA HST • 132 億年前初期星系',
+      desc: '於 RA 03h32m Dec -27°47′ 微小天區拍攝逾 5,500 座遙遠星系，揭示第一代星系在宇宙大爆炸後數億年迅速組裝形成。',
+      localPos: hudfPos,
+      isInfoOnly: true,
+      photoKey: 'hudf',
+      metrics: { '深空回溯': '132 億年前 (z > 10)', '星系數量': '~5,500 座 / 極窄視野', '曝光時間': '約 200 萬秒 (23 天)', '天球座標': '03h32m, -27.8°' }
+    }
+  ];
+
+  return {
+    group,
+    pois,
+    materials: [cmbMat, wireMat, pMat, coreMat, hudfMat],
+    baseOpacities: [0.72, 0.14, 0.85, 0.9, 0.92],
+    update(dt) {
+      group.rotation.y += dt * 0.008;
+    }
+  };
+}
+
+export function buildLocalGroup(seedStr, state) {
+  const sc = getActiveSupercluster(state);
+  const group = new THREE.Group();
+  const isVirgo = sc.id === 1;
+  const members = isVirgo ? VIRGO_CLUSTER_GALAXIES : LOCAL_GROUP_GALAXIES;
+  const rand = mulberry32(hashString(seedStr + ':LOCAL_GROUP:' + sc.id));
+
+  // Background faint intergalactic dust / dwarf halo field
+  const bgCount = window.innerWidth < 768 ? 900 : 1800;
+  const bgPos = new Float32Array(bgCount * 3);
+  const bgCol = new Float32Array(bgCount * 3);
+  const c1 = new THREE.Color(isVirgo ? 0xf59e0b : 0x38bdf8), c2 = new THREE.Color(0x818cf8), tc = new THREE.Color();
+  for (let i = 0; i < bgCount; i++) {
+    const r = 3 + Math.pow(rand(), 0.72) * 30;
+    const th = rand() * Math.PI * 2;
+    const ph = Math.acos(2 * rand() - 1);
+    bgPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    bgPos[i * 3 + 1] = r * Math.cos(ph) * 0.58;
+    bgPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+    tc.lerpColors(c1, c2, rand()).multiplyScalar(0.55);
+    bgCol[i * 3] = tc.r; bgCol[i * 3 + 1] = tc.g; bgCol[i * 3 + 2] = tc.b;
+  }
+  const bgGeo = new THREE.BufferGeometry();
+  bgGeo.setAttribute('position', new THREE.BufferAttribute(bgPos, 3));
+  bgGeo.setAttribute('color', new THREE.BufferAttribute(bgCol, 3));
+  const bgMat = new THREE.PointsMaterial({ size: 0.45, map: GLOW_TEX, vertexColors: true, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false });
+  group.add(new THREE.Points(bgGeo, bgMat));
+
+  // Reference scale ring
+  const ringPts = [];
+  for (let s = 0; s < 96; s++) {
+    const a1 = (s / 96) * Math.PI * 2, a2 = ((s + 1) / 96) * Math.PI * 2;
+    ringPts.push(Math.cos(a1) * 18, 0, Math.sin(a1) * 18, Math.cos(a2) * 18, 0, Math.sin(a2) * 18);
+  }
+  const rGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(ringPts, 3));
+  const rMat = new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.28, depthWrite: false });
+  group.add(new THREE.LineSegments(rGeo, rMat));
+
+  const extraMats = [];
+  const pois = [];
+
+  if (!isLaniakeaBranch(state) && !isVirgo) {
+    const primaryCol = sc.nodeColor;
+    const cSpriteMat = new THREE.SpriteMaterial({ map: WARM_GLOW_TEX, color: primaryCol, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+    extraMats.push(cSpriteMat);
+    const sp = new THREE.Sprite(cSpriteMat);
+    sp.scale.set(12, 12, 1);
+    group.add(sp);
+    pois.push({
+      index: 0,
+      name: sc.galaxyName,
+      type: sc.type,
+      desc: sc.desc,
+      localPos: new THREE.Vector3(0, 0, 0),
+      metrics: sc.metrics
+    });
+  } else {
+    members.forEach((m, i) => {
+      let pos;
+      if (i === 0) {
+        pos = new THREE.Vector3(0, 0, 0);
+      } else {
+        const refMly = isVirgo ? 53.8 : 0.0;
+        const deltaDist = isVirgo ? Math.max(4.0, Math.abs(m.distMly - refMly) * 3.5 + 8.0) : (6.5 + Math.log10(1 + m.distMly * 12) * 14.5);
+        pos = raDecToEclipticVec3(m.ra, m.dec, deltaDist);
+        if (isVirgo) {
+          // Spread Virgo galaxies based on sky offset relative to M87
+          pos = new THREE.Vector3((m.ra - 12.514) * 120 + (i - 1.5) * 9, (m.dec - 12.391) * 3.2, (m.distMly - 53.8) * 3.5);
+        }
+      }
+
+      const glowMat = new THREE.SpriteMaterial({ map: GLOW_TEX, color: m.nodeColor, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false });
+      extraMats.push(glowMat);
+      const glow = new THREE.Sprite(glowMat);
+      const scaleSize = Math.max(4.2, Math.min(11.5, Math.sqrt(m.diamKly) * 0.85));
+      glow.position.copy(pos);
+      glow.scale.set(scaleSize, scaleSize, 1);
+      group.add(glow);
+
+      if (m.photoKey) {
+        const photoTex = getAssetTexture(m.photoKey);
+        const plateMat = new THREE.SpriteMaterial({ map: photoTex, color: 0xffffff, transparent: true, opacity: 0.88, depthWrite: false });
+        extraMats.push(plateMat);
+        const plate = new THREE.Sprite(plateMat);
+        plate.position.copy(pos);
+        plate.scale.set(scaleSize * 0.68, scaleSize * 0.68, 1);
+        group.add(plate);
+      }
+
+      // Draw infall / motion vector for M31 toward Milky Way
+      if (m.id === 'm31') {
+        const dirToMw = pos.clone().negate().normalize();
+        const arrowPts = [pos.x, pos.y, pos.z, pos.x + dirToMw.x * 8.0, pos.y + dirToMw.y * 8.0, pos.z + dirToMw.z * 8.0];
+        const aMat = new THREE.LineBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.7, depthWrite: false });
+        extraMats.push(aMat);
+        group.add(new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(arrowPts, 3)), aMat));
+      }
+
+      pois.push({
+        index: i,
+        name: m.name,
+        type: m.type,
+        desc: m.desc,
+        localPos: pos.clone(),
+        photoKey: m.photoKey || null,
+        metrics: m.metrics
+      });
+    });
+  }
+
+  return {
+    group,
+    pois,
+    materials: [bgMat, rMat, ...extraMats],
+    baseOpacities: [0.65, 0.28, ...extraMats.map((m) => m.opacity)],
+    update(dt) {
+      group.rotation.y += dt * 0.012;
+    }
+  };
 }
 
 export function buildL1CosmicWeb(seedStr) {
@@ -438,23 +676,55 @@ export function buildL2Galaxy(seedStr, state) {
   diskGroup.add(coreSprite);
   group.add(diskGroup);
 
+  const localGal = getActiveLocalGalaxy(state);
   const pois = [];
-  if (isLaniakeaBranch(state)) {
+  if (isMilkyWayBranch(state)) {
     [
-      { name: '獵戶次旋臂 (Orion Spur • 太陽系)', type: '太陽系所在 • 距銀心 2.6 萬光年', desc: '太陽系位於英仙臂與人馬臂之間的獵戶次旋臂，公轉一圈稱為「銀河年」（約 2.3 億年）。', r: 12.2, angOffset: barAngle + 0.55, metrics: { '距銀心距離': '2.6 萬光年', '銀河年週期': '約 2.3 億年', '軌道速度': '220 km/s', '分支路徑': '太陽系 / 地球' } },
-      { name: '英仙座主旋臂 (Perseus Arm)', type: '藍白超巨星與高溫星系區', desc: '銀河系主要高密度旋臂，孕育熾熱藍白 O/B 型大質量恆星與年輕系外行星。', r: 17.5, angOffset: barAngle + 1.75, metrics: { '結構地位': '主要恆星密度主臂', '距太陽系': '約 6,400 光年', '恆星光譜': 'B/A 型藍白主序星', '分支路徑': '獨立高溫星系' } },
-      { name: '盾牌-半人馬主旋臂 (Scutum-Centaurus)', type: '紅矮星緻密適居星系區', desc: '伴隨暗黑分子塵埃帶與大量古老紅矮星與超巨星團的恆星誕生帶。', r: 15.2, angOffset: barAngle + 3.85, metrics: { '結構地位': '主要恆星密度主臂', '塵埃特徵': '內緣暗黑塵埃帶', '恆星光譜': 'M/K 型長壽矮星', '分支路徑': '緻密紅矮星系' } },
-      { name: '銀河核心 • 人馬座 A* 黑洞', type: '中央棒狀核球 • 430 萬 M☉ (EHT)', desc: '銀河系中心超大質量黑洞人馬座 A*，點擊進入重力透鏡與 S2 恆星相對論軌道模擬。', r: 1.5, angOffset: barAngle, metrics: { '黑洞質量': '4.3 × 10⁶ M☉', '史瓦西半徑': '1,270 萬 km', 'S2 公轉週期': '16.05 年 (e=0.88)', '模式': '廣義相對論黑洞模擬' } }
+      { name: '獵戶次旋臂 (Orion Spur • 太陽與近鄰星)', type: '太陽系所在 • 距銀心 2.6 萬光年', desc: '太陽系位於英仙臂與人馬臂之間的獵戶次旋臂，周邊包含比鄰星、南門二雙星、天狼星、織女星、TRAPPIST-1 與獵戶座大星雲 M42。', r: 12.2, angOffset: barAngle + 0.55, metrics: { '距銀心距離': '2.6 萬光年', '銀河年週期': '約 2.25 億年', '軌道速度': '230 km/s', '分支路徑': '太陽與鄰近恆星' } },
+      { name: '英仙座主旋臂 (Kepler-186 宿主區)', type: '外旋臂真實系外行星區', desc: '銀河系外緣高密度主旋臂，孕育克卜勒太空望遠鏡確認的首顆宜居帶地球大小行星 Kepler-186 f 等系統。', r: 17.5, angOffset: barAngle + 1.75, metrics: { '結構地位': '主要恆星密度主臂', '距太陽系': '約 6,400 光年', '代表系統': 'Kepler-186 (b–f)', '資料來源': 'NASA Exoplanet Archive' } },
+      { name: '盾牌-半人馬主旋臂 (55 Cancri / 星雲區)', type: '內旋臂高金屬豐度星區', desc: '伴隨暗黑分子塵埃帶的高金屬豐度旋臂區，呈現 NASA 已確認之 55 Cancri 五行星多體系統。', r: 15.2, angOffset: barAngle + 3.85, metrics: { '結構地位': '主要恆星密度主臂', '塵埃特徵': '內緣暗黑塵埃帶', '代表系統': '55 Cancri (b–f)', '資料來源': 'NASA Exoplanet Archive' } },
+      { name: '銀河核心 • 人馬座 A* 黑洞', type: '中央棒狀核球 • 429.7 萬 M☉ (GRAVITY/EHT)', desc: '銀河系中心超大質量黑洞人馬座 A*，點擊進入廣義相對論重力透鏡與 S2/S38/S55/S14 恆星真實軌道模擬。', r: 1.5, angOffset: barAngle, metrics: { '黑洞質量': '4.297 × 10⁶ M☉', '史瓦西半徑': '1,270 萬 km', 'S2 公轉週期': '16.05 年 (e=0.885)', '模式': '廣義相對論黑洞模擬' } }
     ].forEach((gt, i) => {
       const ang = gt.angOffset + (gt.r > 3 ? Math.log(gt.r * 0.28) * spiralTwist : 0);
       pois.push({ index: i, name: gt.name, type: gt.type, desc: gt.desc, localPos: new THREE.Vector3(Math.cos(ang) * gt.r, (rand() - 0.5) * 0.3, Math.sin(ang) * gt.r), parentMesh: diskGroup, metrics: gt.metrics });
     });
+  } else if (isLaniakeaBranch(state) && localGal) {
+    pois.push({
+      index: 0,
+      name: `${localGal.name} • 星系核心與盤面`,
+      type: localGal.type,
+      desc: localGal.desc,
+      photoKey: localGal.photoKey || null,
+      localPos: new THREE.Vector3(0, 0.5, 0),
+      parentMesh: diskGroup,
+      metrics: localGal.metrics
+    });
+    pois.push({
+      index: 1,
+      name: `${localGal.shortName} • 外圍星協 (Kepler-186 類比盤區)`,
+      type: `距地球 ${(localGal.distMly * 100).toFixed(1)} 萬光年`,
+      desc: `${localGal.shortName} 恆星盤面結構（盤面傾角 ${localGal.incDeg}°、直徑 ${localGal.diamKly} 萬光年）。`,
+      photoKey: localGal.photoKey || null,
+      localPos: new THREE.Vector3(10.5, 0.2, 6.2),
+      parentMesh: diskGroup,
+      metrics: localGal.metrics
+    });
+  } else if (sc.id === 1 && localGal && state.branch.localGal > 0) {
+    pois.push({
+      index: 0,
+      name: localGal.name,
+      type: localGal.type,
+      desc: localGal.desc,
+      localPos: new THREE.Vector3(0, 1.2, 0),
+      parentMesh: diskGroup,
+      metrics: localGal.metrics
+    });
   } else if (sc.id === 1) {
     [
-      { name: 'M87* 超大質量黑洞 (65 億 M☉)', type: 'EHT 黑洞與 5,000 光年噴流', desc: '人類首張直接拍攝的黑洞 M87*，伴隨近光速相對論電漿噴流。', pos: new THREE.Vector3(0, 2.0, 0), metrics: { '黑洞質量': '6.5 × 10⁹ M☉', '史瓦西半徑': '190 億 km', '噴流長度': '5,000 光年', '模式': 'EHT 黑洞模擬' } },
-      { name: 'M87 球狀星團暈 (15,000 座)', type: '古老金屬貧乏橙矮星系', desc: 'M87 周圍環繞逾 15,000 座古老球狀星團（銀河系僅約 200 座），恆星年齡普遍逾百億年。', pos: new THREE.Vector3(12.5, 3.0, 6.2), metrics: { '球狀星團數': '~15,000 座', '典型星種': '古老 K 型橙矮星', '距地球': '5,500 萬光年', '星系分類': 'E0 巨橢圓' } },
-      { name: 'M87 噴流震波節點 HST-1', type: '高能超巨星與電漿星區', desc: '位於相對論噴流路徑上的高能震波區，受強烈同步輻射與磁場擾動。', pos: new THREE.Vector3(0.4, 15.2, 0.2), metrics: { '節點名稱': 'HST-1 震波節', '輻射機制': '同步加速輻射', '典型星種': '高溫 B 型藍巨星', '所屬星系': 'M87 (Virgo A)' } }
-    ].forEach((t, i) => pois.push({ index: i, name: t.name, type: t.type, desc: t.desc, localPos: t.pos, parentMesh: diskGroup, metrics: t.metrics }));
+      { name: 'M87* 超大質量黑洞 (65 億 M☉)', type: 'EHT 黑洞與 5,000 光年噴流', desc: '人類首張直接拍攝的黑洞 M87*，伴隨近光速相對論電漿噴流。', photoKey: 'm87', pos: new THREE.Vector3(0, 2.0, 0), metrics: { '黑洞質量': '6.5 × 10⁹ M☉', '史瓦西半徑': '190 億 km', '噴流長度': '5,000 光年', '模式': 'EHT 黑洞模擬' } },
+      { name: 'M87 球狀星團暈 (12,000 座)', type: '古老金屬貧乏橙矮星系', desc: 'M87 周圍環繞逾 12,000 座古老球狀星團（銀河系僅約 200 座），恆星年齡普遍逾百億年。', pos: new THREE.Vector3(12.5, 3.0, 6.2), metrics: { '球狀星團數': '~12,000 座', '代表系外系': 'TRAPPIST-1 觀測類比', '距地球': '5,380 萬光年', '星系分類': 'E0p 巨橢圓' } },
+      { name: 'M87 噴流震波節點 HST-1', type: '高能電漿噴流節點', desc: '位於相對論噴流路徑上的高能震波區，受強烈同步輻射與磁場擾動。', pos: new THREE.Vector3(0.4, 15.2, 0.2), metrics: { '節點名稱': 'HST-1 震波節', '輻射機制': '同步加速輻射', '所屬星系': 'M87 (Virgo A)' } }
+    ].forEach((t, i) => pois.push({ index: i, name: t.name, type: t.type, desc: t.desc, photoKey: t.photoKey || null, localPos: t.pos, parentMesh: diskGroup, metrics: t.metrics }));
   } else if (sc.id === 2) {
     [
       { name: 'ESO 444-46 核心 (cD 超巨橢圓)', type: 'Abell 3558 主導星系 • 45 萬光年', desc: '夏普力超星系團核心 Abell 3558 的中心超巨 cD 橢圓星系，直徑逾銀河系四倍，吞併過無數鄰近星系。', pos: new THREE.Vector3(0, 1.2, 0), metrics: { '星系類型': 'cD 超巨橢圓', '星系直徑': '~450,000 光年', '紅移 z': '0.0469', '距離': '6.52 億光年' } },
@@ -464,8 +734,8 @@ export function buildL2Galaxy(seedStr, state) {
   } else if (sc.id === 3) {
     [
       { name: 'NGC 1275 (Perseus A 核心)', type: '1.5 型西佛活躍星系核', desc: '英仙座星系團中心活躍星系，中心黑洞噴流在高溫 X 射線氣體中吹出巨型聲波氣泡。', pos: new THREE.Vector3(0, 1.0, 0), metrics: { '星系分類': 'Seyfert 1.5 / cD', '距離': '2.37 億光年', '紅移 z': '0.0176', '觀測衛星': 'Chandra / HST' } },
-      { name: 'NGC 1275 磁場細絲星暴帶', type: '冷氣體絲狀恆星誕生區', desc: '長達 2 萬光年的發光磁場氣體細絲，在千萬度熱暈中竟能孕育新生藍白星團。', pos: new THREE.Vector3(12.2, 2.2, 8.5), metrics: { '細絲尺度': '~20,000 光年', '維持機制': '星系磁場束縛', '典型星種': '新生 F/A 型恆星', '所屬星團': 'Abell 426' } },
-      { name: 'Abell 262 外圍星系區', type: '英仙-雙魚長城外緣星系', desc: '位於英仙-雙魚超星系團長城西段的富螺旋星系群。', pos: new THREE.Vector3(-14.5, -1.2, -9.2), metrics: { '星團編號': 'Abell 262', '所屬結構': '英仙-雙魚長城', '距離': '2.2 億光年', '恆星類型': '多元主序星系' } }
+      { name: 'NGC 1275 磁場細絲星暴帶', type: '冷氣體絲狀恆星誕生區', desc: '長達 2 萬光年的發光磁場氣體細絲，在千萬度熱暈中竟能孕育新生藍白星團。', pos: new THREE.Vector3(12.2, 2.2, 8.5), metrics: { '細絲尺度': '~20,000 光年', '維持機制': '星系磁場束縛', '所屬星團': 'Abell 426' } },
+      { name: 'Abell 262 外圍星系區', type: '英仙-雙魚長城外緣星系', desc: '位於英仙-雙魚超星系團長城西段的富螺旋星系群。', pos: new THREE.Vector3(-14.5, -1.2, -9.2), metrics: { '星團編號': 'Abell 262', '所屬結構': '英仙-雙魚長城', '距離': '2.2 億光年' } }
     ].forEach((t, i) => pois.push({ index: i, name: t.name, type: t.type, desc: t.desc, localPos: t.pos, parentMesh: diskGroup, metrics: t.metrics }));
   } else {
     [
@@ -476,7 +746,8 @@ export function buildL2Galaxy(seedStr, state) {
   }
 
   if (isLaniakeaBranch(state)) {
-    group.rotation.set(60.2 * (Math.PI / 180), 0, 0);
+    const tiltDeg = (localGal && localGal.incDeg > 0) ? localGal.incDeg : 60.2;
+    group.rotation.set(tiltDeg * (Math.PI / 180), 0, 0);
   } else {
     group.rotation.set((rand() - 0.5) * 1.4, 0, (rand() - 0.5) * 1.4);
   }
@@ -545,10 +816,28 @@ export function buildL3BlackHole(state, camera) {
     { name: 'M87* 事件視界與光子環', isCenter: true, desc: '質量 65 億倍太陽的超大質量黑洞，左側電漿因朝向觀測者高速旋轉產生都卜勒聚束增亮效應。', metrics: { '黑洞質量': bhMass, '史瓦西半徑': bhRs, '相對亮度': '左側都卜勒增亮 ~10×', 'EHT 成像': '2019 首張黑洞照片' } },
     { name: 'HST-1 相對論噴流結點 (真實觀測)', a: 18.0, e: 0.65, inc: 0.42, asc: 0.4, peri: 0.8, period: 24.0, col: 0x38bdf8, desc: '哈伯望遠鏡（HST）與錢卓拉 X 射線天文台實測的 M87 相對論噴流高能電漿結點（距黑洞約 260 光年），呈現視超光速運動（~6c）與劇烈同步輻射閃焰。', metrics: { '觀測望遠鏡': 'NASA HST / Chandra', '距黑洞中心': '約 260 光年', '視運動速度': '~6c (視超光速效應)', '物理機制': '相對論電漿噴流結點' } }
   ] : [
-    { name: '人馬座 A* 事件視界', isCenter: true, desc: '位於銀河系正中心的超大質量黑洞（430 萬倍太陽質量），周圍吸積盤呈現重力透鏡彎曲與都卜勒不對稱亮度分布。', metrics: { '黑洞質量': bhMass, '史瓦西半徑': bhRs, '相對亮度': '都卜勒聚束不對稱增亮', '距地球': '26,670 光年' } },
-    { name: 'S2 恆星 (S0-2 • 外部真實軌道)', a: 30.0, e: 0.8846, inc: 0.58, asc: 0.3, peri: 0.6, period: 16.05, col: 0xbae6fd, desc: '著名的 B 型主序星 S2，公轉週期 16.05 年、離心率 0.8846，近心點速度達 7,650 km/s（光速 2.55%），直接驗證愛因斯坦廣義相對論進動！', metrics: { '公轉週期': '16.05 年 (真實)', '離心率 e': '0.8846 (16.3× 速差)', '近心點速度': '~7,650 km/s', '相對亮度': 'B0V 藍巨星 (~10⁴ L☉)' } },
-    { name: 'S38 恆星 (S-Star 外部軌道)', a: 24.0, e: 0.82, inc: -0.62, asc: 2.2, peri: 1.9, period: 19.2, col: 0xfde68a, desc: '銀心 S 星團成員之一，於高傾角橢圓軌道上繞行黑洞人馬座 A*。', metrics: { '公轉週期': '19.2 年', '離心率 e': '0.82', '中心黑洞': 'Sgr A* (EHT)', '史瓦西半徑': '1,270 萬 km' } },
-    { name: 'S55 恆星 (外部短週期 S 星)', a: 15.0, e: 0.72, inc: 0.92, asc: 4.1, peri: 0.2, period: 12.8, col: 0xfca5a5, desc: '極近銀心黑洞的短週期恆星，展現明顯的克卜勒第二定律近心點加速現象。', metrics: { '公轉週期': '12.8 年', '離心率 e': '0.72', '物理效應': '重力紅移與史瓦西進動', '距地球': '26,670 光年' } }
+    { name: '人馬座 A* 事件視界', isCenter: true, desc: '位於銀河系正中心的超大質量黑洞（429.7 萬倍太陽質量，GRAVITY 實測），周圍吸積盤呈現重力透鏡彎曲與都卜勒不對稱亮度分布。', metrics: { '黑洞質量': bhMass, '史瓦西半徑': bhRs, '相對亮度': '都卜勒聚束不對稱增亮', '距地球': '26,670 光年' } },
+    ...S_STARS_DATA.map((ss, si) => {
+      const deg2r = Math.PI / 180;
+      const aScaled = ss.aAu * 0.025;
+      return {
+        name: `${ss.name} • 實測軌道`,
+        a: Math.min(34, Math.max(9.5, aScaled)),
+        e: ss.e,
+        inc: ss.incDeg * deg2r,
+        asc: ss.ascDeg * deg2r,
+        peri: ss.periDeg * deg2r,
+        period: ss.periodYr,
+        col: ss.color,
+        desc: ss.desc,
+        metrics: {
+          '半長軸 / 週期': `${ss.aAu.toLocaleString()} AU / ${ss.periodYr} 年`,
+          '軌道偏心率': `e = ${ss.e}`,
+          '軌道傾角': `i = ${ss.incDeg}° (Ω=${ss.ascDeg}°)`,
+          '近心點速度': `~${ss.peakVelKms.toLocaleString()} km/s`
+        }
+      };
+    })
   ]);
 
   const sStars = [], pois = [], tmpV = new THREE.Vector3();
@@ -598,55 +887,78 @@ export function buildL3BlackHole(state, camera) {
   };
 }
 
-function generateUniqueExoSystem(seedStr, sc, state) {
-  const rand = mulberry32(hashString(seedStr + ':EXO-GEN'));
-  const archetypes = [
-    { label: 'B5V 藍白超巨星', kMin: 13500, kMax: 18500, starRad: 3.3, count: 4, lumScale: 12.0, desc: '極端炙熱的年輕藍白大質量恆星系統，強烈紫外線輻射主導內軌岩質與外軌氣態巨星。' },
-    { label: 'M2V 緻密紅矮星系', kMin: 3100,  kMax: 3650,  starRad: 1.75, count: 6, lumScale: 0.12, desc: '類似 TRAPPIST-1 的長壽紅矮星緻密共面系統，多顆岩質行星緊密共振公轉於近距離適居帶。' },
-    { label: 'K1V 橙矮星多環系', kMin: 4600,  kMax: 5250,  starRad: 2.15, count: 5, lumScale: 0.55, desc: '穩定長壽的橙矮星系統，外圍擁有多顆雙環巨行星與富含液態海洋的超級地球。' },
-    { label: 'F4V 黃白巨行星系', kMin: 6400,  kMax: 7200,  starRad: 2.8,  count: 5, lumScale: 2.8,  desc: '高能黃白主序星系統，具有顯著離心率橢圓軌道、熱木星與外軌冰凍世界。' }
-  ];
-  const archIdx = (state.branchPath[0] * 3 + state.branchPath[1] + Math.floor(rand() * 2)) % archetypes.length;
-  const arch = archetypes[archIdx];
-  const kelvin = Math.round(arch.kMin + rand() * (arch.kMax - arch.kMin));
-  const sysCode = `${sc.badge.split(' ')[0]}-${100 + Math.floor(rand() * 899)}`;
-  const letters = ['b', 'c', 'd', 'e', 'f', 'g'];
-  const pTypes = [
-    { key: 'lava',      zh: '熔岩火山星',   desc: '緊鄰主星的高溫矽酸鹽熔岩世界，地表遍布熾熱岩漿裂谷。', rMin: 0.36, rMax: 0.52 },
-    { key: 'exo_terra', zh: '海洋超級地球', desc: '位於該星系適居帶的液態海洋超級地球，具備板塊造山帶與雲層。', rMin: 0.54, rMax: 0.72 },
-    { key: 'gas_exo',   zh: '系外氣態巨星', desc: '擁有高速彩色風暴帶的氣態巨行星，質量約木星數倍。', rMin: 0.95, rMax: 1.38 },
-    { key: 'ice_world', zh: '冰殼海洋星',   desc: '表面覆蓋數十公里裂隙冰殼、地下藏有全球液態海洋的冰凍世界。', rMin: 0.48, rMax: 0.68 }
-  ];
-
-  const list = [];
-  let curA = 5.4 + rand() * 1.4;
-  for (let i = 0; i < arch.count; i++) {
-    const pt = i === 0 && rand() < 0.65 ? pTypes[0] : (i === 1 ? pTypes[1] : pTypes[1 + Math.floor(rand() * 3)]);
-    const au = Number((0.18 * Math.pow(1.95 + rand() * 0.45, i)).toFixed(2));
-    const relFlux = Number((arch.lumScale / Math.max(0.04, au * au)).toFixed(au > 5 ? 4 : 2));
-    const periodDays = Math.round(365.25 * Math.pow(au, 1.5) / Math.sqrt(Math.max(0.25, arch.lumScale * 0.4 + 0.5)));
-    const hasRing = (pt.key === 'gas_exo' && rand() < 0.75) || (pt.key === 'ice_world' && rand() < 0.35);
-    const hue = Math.floor(rand() * 360);
-    const visB = Math.min(2.1, Math.max(0.22, Math.pow(Math.max(0.002, relFlux), 0.25)));
-    const e = Number((0.02 + rand() * 0.21).toFixed(3));
-    const inc = Number((0.5 + rand() * 8.5).toFixed(2));
-    const obliq = Number((2 + rand() * 48).toFixed(1));
-    list.push({
-      poiIdx: i, key: pt.key, customSeed: `${seedStr}-P${i}`,
-      name: `${sysCode} ${letters[i]} • ${pt.zh}`,
-      shortName: `${sysCode} ${letters[i]}`,
-      type: `${pt.zh} • 相對亮度 ${relFlux}×`,
-      desc: `位於${sc.shortName}的${pt.desc} 軌道離心率 ${e}、傾角 ${inc}°，公轉週期 ${periodDays.toLocaleString()} 天。`,
-      au, aVis: curA, e, inc, asc: rand() * 360, peri: rand() * 360, obliq,
-      periodDays: Math.max(12, periodDays),
-      rad: pt.rMin + rand() * (pt.rMax - pt.rMin),
-      ring: hasRing ? 'exo_ring' : false, ringHue: hue,
-      relFlux, fluxWm2: `${Math.round(relFlux * 1361).toLocaleString()} W/m²`, visBrightness: visB,
-      metrics: { '公轉週期': `${periodDays.toLocaleString()} 天`, '相對亮度': `${relFlux}×`, '傾角 / 離心': `${inc}° / ${e}`, '主星光譜': arch.label }
-    });
-    curA += 3.6 + rand() * 2.4;
+function getRealExoSystemSpec(seedStr, sc, state) {
+  const star = getActiveNearbyStar(state);
+  let sysKey = 'TRAPPIST-1';
+  if (star && star.exoSystemId && REAL_EXOPLANET_SYSTEMS[star.exoSystemId]) {
+    sysKey = star.exoSystemId;
+  } else if (state.branch.galCore === 1) {
+    sysKey = 'Kepler-186';
+  } else if (state.branch.galCore === 2) {
+    sysKey = '55 Cnc';
+  } else if (star && star.id === 'proxima') {
+    sysKey = 'Proxima Cen';
+  } else {
+    const keys = Object.keys(REAL_EXOPLANET_SYSTEMS);
+    sysKey = keys[(state.branch.sc + state.branch.localGal + state.branch.galCore) % keys.length];
   }
-  return { kelvin, spectralClass: arch.label, starRad: arch.starRad, sysCode, starDesc: arch.desc, planetsList: list };
+
+  const sys = REAL_EXOPLANET_SYSTEMS[sysKey] || REAL_EXOPLANET_SYSTEMS['TRAPPIST-1'];
+  const list = sys.planets.map((pl, idx) => {
+    const orbVelKms = Number(((2 * Math.PI * pl.au * 149597870.7) / (pl.periodDays * 86400)).toFixed(2));
+    const volEarth = Number(Math.pow(pl.radEarth, 3).toFixed(2));
+    const diamKm = Math.round(pl.radEarth * 12756);
+    const visB = Math.min(2.1, Math.max(0.22, Math.pow(Math.max(0.005, pl.insol), 0.25)));
+    const aVis = 5.2 + idx * 3.8;
+    const isGas = pl.radEarth > 3.5;
+    const isLava = pl.teqK > 420;
+    const isIce = pl.teqK < 210 && !isGas;
+    const pStyle = isGas ? 'gas_exo' : (isLava ? 'lava' : (isIce ? 'ice_world' : 'exo_terra'));
+    // Relative edge-on tilt variation around 89.7 deg shown smoothly in 3D view
+    const relInc = Number((pl.inc > 80 ? (pl.inc - 88.5) : (pl.inc % 18)).toFixed(2));
+    return {
+      poiIdx: idx,
+      key: pStyle,
+      customSeed: `${sys.id}-${pl.key}`,
+      name: pl.name,
+      shortName: pl.shortName,
+      type: pl.type,
+      desc: `${pl.desc}（NASA Exoplanet Archive 實證：直徑 ${diamKm.toLocaleString()} km、質量 ${pl.massEarth} M⊕、體積 ${volEarth} V⊕、公轉 ${orbVelKms} km/s）。`,
+      au: pl.au,
+      aVis,
+      e: pl.e,
+      inc: relInc,
+      realIncDeg: pl.inc,
+      asc: (idx * 37) % 360,
+      peri: (idx * 53) % 360,
+      obliq: isGas ? 12.0 : 2.5,
+      periodDays: pl.periodDays,
+      massEarth: pl.massEarth,
+      volEarth,
+      diamKm,
+      orbVelKms,
+      rad: isGas ? Math.min(1.35, 0.85 + pl.radEarth * 0.03) : Math.max(0.32, Math.min(0.75, 0.45 * pl.radEarth)),
+      ring: false,
+      relFlux: pl.insol,
+      fluxWm2: `${Math.round(pl.insol * 1361).toLocaleString()} W/m²`,
+      visBrightness: visB,
+      metrics: {
+        '質量 / 體積': `${pl.massEarth} M⊕ / ${volEarth} V⊕`,
+        '半長軸 / 速度': `${pl.au} AU / ${orbVelKms} km/s`,
+        '公轉 / 傾角': `${pl.periodDays.toFixed(2)} 天 / i=${pl.inc}°`,
+        '相對亮度': `${pl.insol}× (Teq ${pl.teqK} K)`
+      }
+    };
+  });
+
+  return {
+    kelvin: sys.starTeffK,
+    spectralClass: sys.starName,
+    starRad: Math.max(1.4, Math.min(2.8, 1.5 + Math.pow(sys.starRadSolar, 0.4) * 1.1)),
+    sysCode: sys.id,
+    starDesc: `NASA Exoplanet Archive 已確認真實行星系統（距地 ${sys.distLy} 光年）：主星質量 ${sys.starMassSolar} M☉、半徑 ${sys.starRadSolar} R☉、光度 ${sys.starLumSolar} L☉。`,
+    planetsList: list
+  };
 }
 
 export function buildL3StarSystem(seedStr, state, camera) {
@@ -659,11 +971,11 @@ export function buildL3StarSystem(seedStr, state, camera) {
   if (isSolar) preloadSolarTextures();
   const ownedTextures = [];
 
-  const exoSys = isSolar ? null : generateUniqueExoSystem(seedStr, sc, state);
+  const exoSys = isSolar ? null : getRealExoSystemSpec(seedStr, sc, state);
   if (!isSolar) {
     group.rotation.set((rand() - 0.5) * 2.1, 0, (rand() - 0.5) * 2.1);
   }
-  const kelvin = isSolar ? 5778 : exoSys.kelvin;
+  const kelvin = isSolar ? 5772 : exoSys.kelvin;
   const spectralClass = isSolar ? 'G2V 黃矮星 (太陽)' : exoSys.spectralClass;
   const starColor = blackbodyColor(kelvin);
   const starRad = isSolar ? 2.5 : exoSys.starRad;
@@ -685,7 +997,7 @@ export function buildL3StarSystem(seedStr, state, camera) {
 
   const orbitMats = [];
   const eclipticPts = [];
-  for (let r = 8; r <= 28; r += 5) {
+  for (let r = 8; r <= 32; r += 6) {
     for (let s = 0; s < 64; s++) {
       const a1 = (s / 64) * Math.PI * 2, a2 = ((s + 1) / 64) * Math.PI * 2;
       eclipticPts.push(Math.cos(a1) * r, 0, Math.sin(a1) * r, Math.cos(a2) * r, 0, Math.sin(a2) * r);
@@ -719,20 +1031,21 @@ export function buildL3StarSystem(seedStr, state, camera) {
   pois.push({
     index: -1,
     name: isSolar ? '太陽 Sun (G2V)' : `${exoSys.sysCode} 主星 (${spectralClass})`,
-    type: isSolar ? '太陽系引力焦點 • 5,778 K' : `系外主星 • ${kelvin} K`,
-    desc: isSolar ? '太陽系核心的 G2V 黃矮星（NASA 實測直徑 1,392,700 km = 地球 109 倍、質量 1.9885×10³⁰ kg = 地球 332,950 倍、體積可容納 130 萬顆地球，佔全太陽系總質量 99.86%）。核心 1,500 萬 K 核融合每秒將 6 億噸氫聚變為氦，表面光球溫度 5,778 K、總輻射光度 3.828×10²⁶ W，赤道自轉週期 25.05 天。' : exoSys.starDesc,
+    type: isSolar ? '太陽系引力焦點 • 5,772 K' : `NASA 確認系外主星 • ${kelvin} K`,
+    desc: isSolar ? '太陽系核心的 G2V 黃矮星（NASA 實測直徑 1,392,700 km = 地球 109 倍、質量 1.9885×10³⁰ kg = 地球 332,950 倍、體積可容納 130 萬顆地球，佔全太陽系總質量 99.86%）。核心 1,500 萬 K 核融合每秒將 6 億噸氫聚變為氦，表面光球溫度 5,772 K、總輻射光度 3.828×10²⁶ W，赤道自轉週期 25.05 天。' : exoSys.starDesc,
     localPos: new THREE.Vector3(0, starRad + 0.5, 0),
     isInfoOnly: true,
+    photoKey: isSolar ? 'sun' : null,
     metrics: isSolar
-      ? { '光譜分類': 'G2V 黃矮星', '表面溫度': '5,778 K', '絕對亮度': '1.00 L☉', '質量佔比': '99.86%' }
-      : { '光譜分類': spectralClass, '表面溫度': `${kelvin} K`, '行星數量': `${planetsList.length} 顆`, '所屬超團': sc.shortName }
+      ? { '光譜分類': 'G2V 黃矮星', '表面溫度': '5,772 K', '絕對亮度': '1.00 L☉', '質量佔比': '99.86%' }
+      : { '光譜分類': spectralClass, '表面溫度': `${kelvin} K`, '確認行星數': `${planetsList.length} 顆`, '資料來源': 'NASA Exoplanet Archive' }
   });
 
   planetsList.forEach((sp, i) => {
     const incR = sp.inc * deg2rad, ascR = sp.asc * deg2rad, periR = sp.peri * deg2rad;
     const pts = [];
     for (let seg = 0; seg <= 128; seg++) pts.push(keplerPosition3D(sp.aVis, sp.e, (seg / 128) * Math.PI * 2, incR, ascR, periR, new THREE.Vector3()));
-    const isHighlight = sp.poiIdx === state.branchPath[2];
+    const isHighlight = sp.poiIdx === state.branch.planet;
     const orbitMat = new THREE.LineBasicMaterial({ color: isHighlight ? sc.nodeColor : 0x64748b, transparent: true, opacity: isHighlight ? 0.72 : 0.30 });
     orbitMats.push(orbitMat);
     group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), orbitMat));
@@ -794,6 +1107,7 @@ export function buildL3StarSystem(seedStr, state, camera) {
     const radPerSimSecSpin = (Math.PI * 2) / (Math.abs(rotHrs) * 3600) * Math.sign(rotHrs);
     const obj = {
       index: sp.poiIdx, key: sp.key, rad: sp.rad, name: sp.name, type: sp.type, desc: sp.desc,
+      photoKey: sp.photoKey || null,
       localPos: pGroup.position.clone(), mesh: pGroup, spinMesh: pMesh, planetMat: pMat,
       aVis: sp.aVis, e: sp.e, incR, ascR, periR, meanAnomaly: startM, radPerSimDay, radPerSimSecSpin,
       periodDays: sp.periodDays, rotHours: rotHrs, metrics: sp.metrics
@@ -801,6 +1115,59 @@ export function buildL3StarSystem(seedStr, state, camera) {
     planetObjs.push(obj);
     pois.push(obj);
   });
+
+  // NASA Deep Space Probes inside Solar System (Parker Solar Probe & JWST at Sun-Earth L2)
+  let parkerObj = null, jwstObj = null;
+  if (isSolar) {
+    const pSpec = SOLAR_PROBES_DATA[0];
+    const pIncR = pSpec.incDeg * deg2rad, pAscR = pSpec.ascDeg * deg2rad, pPeriR = pSpec.periDeg * deg2rad;
+    const pVisA = 6.2, pVisE = 0.54;
+    const pPts = [];
+    for (let s = 0; s <= 128; s++) pPts.push(keplerPosition3D(pVisA, pVisE, (s / 128) * Math.PI * 2, pIncR, pAscR, pPeriR, new THREE.Vector3()));
+    const pOrbitMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.45 });
+    orbitMats.push(pOrbitMat);
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pPts), pOrbitMat));
+    const pGlowMat = new THREE.SpriteMaterial({ map: GLOW_TEX, color: 0xfb923c, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+    orbitMats.push(pGlowMat);
+    const pSprite = new THREE.Sprite(pGlowMat);
+    pSprite.scale.set(0.85, 0.85, 1);
+    const pM = ((state.epochJ2000Days + state.simSolarDays) / pSpec.periodDays * Math.PI * 2) % (Math.PI * 2);
+    const pPos = keplerPosition3D(pVisA, pVisE, solveKeplerE(pM, pVisE), pIncR, pAscR, pPeriR, new THREE.Vector3());
+    pSprite.position.copy(pPos);
+    group.add(pSprite);
+    parkerObj = {
+      index: -50, isInfoOnly: true, mesh: pSprite, aVis: pVisA, e: pVisE, incR: pIncR, ascR: pAscR, periR: pPeriR,
+      meanAnomaly: pM, radPerSimDay: (Math.PI * 2) / pSpec.periodDays,
+      name: `🛰 ${pSpec.name}`, type: pSpec.type, desc: pSpec.desc, photoKey: pSpec.photoKey,
+      localPos: pPos.clone(), metrics: pSpec.metrics
+    };
+    pois.push(parkerObj);
+
+    const jSpec = SOLAR_PROBES_DATA[1];
+    const jGlowMat = new THREE.SpriteMaterial({ map: GLOW_TEX, color: 0xfacc15, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+    orbitMats.push(jGlowMat);
+    const jSprite = new THREE.Sprite(jGlowMat);
+    jSprite.scale.set(0.85, 0.85, 1);
+    group.add(jSprite);
+    jwstObj = {
+      index: -51, isInfoOnly: true, mesh: jSprite, haloPhase: 0, haloPeriodDays: jSpec.haloPeriodDays,
+      name: `🔭 ${jSpec.name}`, type: jSpec.type, desc: jSpec.desc, photoKey: jSpec.photoKey,
+      localPos: new THREE.Vector3(), metrics: jSpec.metrics
+    };
+    pois.push(jwstObj);
+  }
+
+  function syncJWSTL2(days) {
+    if (!jwstObj || !planetObjs[0]) return;
+    const ePos = planetObjs[0].localPos;
+    const radDir = _dirTmp.copy(ePos).normalize();
+    const hAng = (days / jwstObj.haloPeriodDays) * Math.PI * 2;
+    const jPos = ePos.clone().addScaledVector(radDir, 1.35);
+    jPos.y += Math.sin(hAng) * 0.42;
+    jPos.x += Math.cos(hAng) * 0.35;
+    jwstObj.mesh.position.copy(jPos);
+    jwstObj.localPos.copy(jPos);
+  }
 
   // Zero-allocation pre-allocated sightline buffers
   let sunSightLine = null, nightSightLine = null, sunSightArr = null, nightSightArr = null;
@@ -823,6 +1190,7 @@ export function buildL3StarSystem(seedStr, state, camera) {
     orbitMats.push(sunSightMat, nightSightMat);
     group.add(sunSightLine, nightSightLine);
   }
+  syncJWSTL2(state.epochJ2000Days + state.simSolarDays);
 
   function syncBirthdaySightlines(force = false) {
     if (!isSolar || !sunSightLine || !nightSightLine) return;
@@ -860,6 +1228,13 @@ export function buildL3StarSystem(seedStr, state, camera) {
         p.localPos.copy(tmpPos);
       }
     }
+    if (parkerObj) {
+      parkerObj.meanAnomaly = (j2000Days * parkerObj.radPerSimDay) % (Math.PI * 2);
+      keplerPosition3D(parkerObj.aVis, parkerObj.e, solveKeplerE(parkerObj.meanAnomaly, parkerObj.e), parkerObj.incR, parkerObj.ascR, parkerObj.periR, tmpPos);
+      parkerObj.mesh.position.copy(tmpPos);
+      parkerObj.localPos.copy(tmpPos);
+    }
+    syncJWSTL2(j2000Days);
     syncBirthdaySightlines(true);
   }
 
@@ -886,6 +1261,13 @@ export function buildL3StarSystem(seedStr, state, camera) {
           p.localPos.copy(tmpPos);
           p.spinMesh.rotation.y += simSecDelta * p.radPerSimSecSpin;
         }
+        if (parkerObj) {
+          parkerObj.meanAnomaly = (parkerObj.meanAnomaly + simDaysDelta * parkerObj.radPerSimDay) % (Math.PI * 2);
+          keplerPosition3D(parkerObj.aVis, parkerObj.e, solveKeplerE(parkerObj.meanAnomaly, parkerObj.e), parkerObj.incR, parkerObj.ascR, parkerObj.periR, tmpPos);
+          parkerObj.mesh.position.copy(tmpPos);
+          parkerObj.localPos.copy(tmpPos);
+        }
+        syncJWSTL2(state.epochJ2000Days + state.simSolarDays);
         syncBirthdaySightlines();
       }
     }
@@ -967,9 +1349,15 @@ export function buildL4Planet(seedStr, state, camera) {
 
   const dummyTex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat);
   dummyTex.needsUpdate = true;
+  const ownedTextures = [];
   const solarAssetKey = solarP ? REAL_PLANET_ASSET_KEY[solarP.key] : null;
-  const useRealPlanetMap = !!solarAssetKey;
-  const dayTexInit = useRealPlanetMap ? getAssetTexture(solarAssetKey) : dummyTex;
+  let dayTexInit = solarAssetKey ? getAssetTexture(solarAssetKey) : dummyTex;
+  let useRealPlanetMap = !!solarAssetKey;
+  if (solarP && solarP.key === 'pluto' && !solarAssetKey) {
+    dayTexInit = createPlanetSurfaceTex('pluto', 'pluto');
+    ownedTextures.push(dayTexInit);
+    useRealPlanetMap = true;
+  }
   const nightTexInit = isRealEarth ? getAssetTexture('earth_night') : dummyTex;
   const bumpTexInit = isRealEarth ? getAssetTexture('earth_bump') : (useRealPlanetMap ? dayTexInit : dummyTex);
   const waterTexInit = isRealEarth ? getAssetTexture('earth_water') : dummyTex;
@@ -1013,7 +1401,7 @@ export function buildL4Planet(seedStr, state, camera) {
     baseOpacities.push(1.0);
   }
 
-  const atmoBaseOpacity = (solarP && solarP.key === 'mercury') ? 0.08 : 0.94;
+  const atmoBaseOpacity = (solarP && (solarP.key === 'mercury' || solarP.key === 'pluto')) ? 0.14 : 0.94;
   const atmoMat = new THREE.ShaderMaterial({
     vertexShader: EARTH_VERTEX_SHADER,
     fragmentShader: EARTH_ATMO_FRAGMENT_SHADER,
@@ -1024,8 +1412,8 @@ export function buildL4Planet(seedStr, state, camera) {
   materials.push(atmoMat);
   baseOpacities.push(atmoBaseOpacity);
 
-  const extraMats = [], ownedTextures = [];
-  if ((solarP && solarP.ring === 'saturn') || (!isRealEarth && !solarP && (state.branchPath[2] === 2 || sc.id === 4))) {
+  const extraMats = [];
+  if ((solarP && solarP.ring === 'saturn') || (!isRealEarth && !solarP && (state.branch.planet === 2 || sc.id === 4))) {
     const rTex = createSaturnRingTex();
     ownedTextures.push(rTex);
     const ringGeo = new THREE.RingGeometry(9.4, 15.2, 72);
@@ -1038,8 +1426,8 @@ export function buildL4Planet(seedStr, state, camera) {
     extraMats.push(ringMat);
   }
 
-  const moonInc = 5.14 * (Math.PI / 180), moonPts = [];
-  for (let s = 0; s <= 96; s++) moonPts.push(keplerPosition3D(15.2, 0.0549, (s / 96) * Math.PI * 2, moonInc, 0.2, 0.4, new THREE.Vector3()));
+  const moonInc = MOON_NASA_DATA.incDeg * (Math.PI / 180), moonPts = [];
+  for (let s = 0; s <= 96; s++) moonPts.push(keplerPosition3D(15.2, MOON_NASA_DATA.e, (s / 96) * Math.PI * 2, moonInc, 0.2, 0.4, new THREE.Vector3()));
   const moonOrbitMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.28 });
   extraMats.push(moonOrbitMat);
   group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(moonPts), moonOrbitMat));
@@ -1063,23 +1451,26 @@ export function buildL4Planet(seedStr, state, camera) {
     return new THREE.Vector3(-radius * Math.sin(phi) * Math.cos(theta), radius * Math.cos(phi), radius * Math.sin(phi) * Math.sin(theta));
   }
 
-  const pName = solarP ? solarP.shortName : sc.shortName;
+  const realExoSys = (!isSolarSystemBranch(state) && !isBlackHoleBranch(state)) ? getRealExoSystemSpec(seedStr, sc, state) : null;
+  const realExoPl = realExoSys ? (realExoSys.planetsList[state.branch.planet] || realExoSys.planetsList[0]) : null;
+  const pName = solarP ? solarP.shortName : (realExoPl ? realExoPl.name : sc.shortName);
   const exoSites = [
-    { name: `${pName} • 造山高原區 A`, type: '高空探測著陸點', lat: 18.0, lon: 115.0, desc: `位於${pName}的劇烈構造隆起高原區，可下降檢視 400km 尺度地表地貌。`, metrics: { '相對亮度': solarP ? `${solarP.relFlux}× (${solarP.fluxWm2})` : '獨立恆星照度', '公轉週期': solarP ? solarP.metrics['公轉 / 速度'] : '系外軌道', '軸傾角': solarP ? `${solarP.obliq}°` : '21.5°', '目標': pName } },
-    { name: `${pName} • 赤道峽谷帶 B`, type: '構造斷層探測區', lat: -12.0, lon: 155.0, desc: `沿${pName}赤道延伸的大型裂谷與盆地構造。`, metrics: { '相對亮度': solarP ? `${solarP.relFlux}×` : '系外照度', '公轉週期': solarP ? solarP.metrics['公轉 / 速度'] : '系外軌道', '緯度帶': '南緯 12°', '目標': pName } }
+    { name: `${pName} • 造山高原區 A`, type: realExoPl ? realExoPl.type : '高空探測著陸點', lat: 18.0, lon: 115.0, desc: realExoPl ? `${realExoPl.desc} 可下潛檢視地表地形模擬。` : `位於${pName}的劇烈構造隆起高原區，可下降檢視 400km 尺度地表地貌。`, metrics: realExoPl ? realExoPl.metrics : (solarP ? solarP.metrics : { '目標': pName }) },
+    { name: `${pName} • 赤道峽谷帶 B`, type: '構造斷層探測區', lat: -12.0, lon: 155.0, desc: `沿${pName}赤道延伸的大型裂谷與盆地構造。`, metrics: realExoPl ? realExoPl.metrics : { '相對亮度': solarP ? `${solarP.relFlux}×` : '系外照度', '緯度帶': '南緯 12°', '目標': pName } }
   ];
 
   const activeSites = isRealEarth ? EARTH_SITES : exoSites;
-  const pois = activeSites.map((site, i) => ({ index: i, name: site.name, type: site.type, desc: site.desc, localPos: latLonToVec3(site.lat, site.lon, 7.38), parentMesh: planetMesh, metrics: site.metrics }));
+  const pois = activeSites.map((site, i) => ({ index: i, name: site.name, type: site.type, desc: site.desc, photoKey: (solarP && solarP.photoKey) ? solarP.photoKey : null, localPos: latLonToVec3(site.lat, site.lon, 7.38), parentMesh: planetMesh, metrics: site.metrics }));
   const moonPoi = {
     index: -1,
-    name: isRealEarth ? '月球 Moon (天然衛星)' : `${pName} 主衛星`,
-    type: isRealEarth ? '恆星月 27.32 天 • 5.14°' : '潮汐鎖定天然衛星',
-    desc: isRealEarth ? '地球唯一的天然衛星，距地 384,400 km，軌道傾角 5.14° 且呈潮汐鎖定；恆星月 27.32 天、朔望月 29.53 天。' : `繞行${pName}的潮汐鎖定岩質天然衛星。`,
+    name: isRealEarth ? MOON_NASA_DATA.name : `${pName} 主衛星`,
+    type: isRealEarth ? MOON_NASA_DATA.type : '潮汐鎖定天然衛星',
+    desc: isRealEarth ? MOON_NASA_DATA.desc : `繞行${pName}的潮汐鎖定岩質天然衛星。`,
+    photoKey: isRealEarth ? MOON_NASA_DATA.photoKey : null,
     localPos: new THREE.Vector3(),
     isInfoOnly: true,
     isMoon: true,
-    metrics: isRealEarth ? { '恆星月': '27.32 天', '朔望月': '29.53 天', '傾角 / 離心': '5.14° / 0.055', '平均距離': '384,400 km' } : { '衛星性質': '潮汐鎖定', '軌道傾角': '5.14°', '離心率': '0.055', '宿主行星': pName }
+    metrics: isRealEarth ? MOON_NASA_DATA.metrics : { '衛星性質': '潮汐鎖定', '軌道傾角': '5.145°', '離心率': '0.0549', '宿主行星': pName }
   };
   pois.push(moonPoi);
 
@@ -1536,3 +1927,494 @@ export function buildL7Surface(seedStr, state, onLiveStatusChange) {
     }
   };
 }
+
+export function buildInterstellar(seedStr, state) {
+  const group = new THREE.Group();
+  const rand = mulberry32(hashString(seedStr + ':INTERSTELLAR'));
+
+  // Local Bubble faint ionized gas dust shell (~300 ly radius surrounding Sol)
+  const dustCount = window.innerWidth < 768 ? 900 : 1800;
+  const dPos = new Float32Array(dustCount * 3);
+  const dCol = new Float32Array(dustCount * 3);
+  const c1 = new THREE.Color(0x38bdf8), c2 = new THREE.Color(0xc084fc), tc = new THREE.Color();
+  for (let i = 0; i < dustCount; i++) {
+    const r = 3.0 + Math.pow(rand(), 0.72) * 32.0;
+    const th = rand() * Math.PI * 2;
+    const ph = Math.acos(2 * rand() - 1);
+    dPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    dPos[i * 3 + 1] = r * Math.cos(ph) * 0.72;
+    dPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+    tc.lerpColors(c1, c2, rand()).multiplyScalar(0.5);
+    dCol[i * 3] = tc.r; dCol[i * 3 + 1] = tc.g; dCol[i * 3 + 2] = tc.b;
+  }
+  const dGeo = new THREE.BufferGeometry();
+  dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
+  dGeo.setAttribute('color', new THREE.BufferAttribute(dCol, 3));
+  const dMat = new THREE.PointsMaterial({ size: 0.35, map: GLOW_TEX, vertexColors: true, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+  group.add(new THREE.Points(dGeo, dMat));
+
+  // Parsec reference rings (10 ly & 40 ly)
+  const ringPts = [];
+  [10.0, 24.0].forEach((rad) => {
+    for (let s = 0; s < 96; s++) {
+      const a1 = (s / 96) * Math.PI * 2, a2 = ((s + 1) / 96) * Math.PI * 2;
+      ringPts.push(Math.cos(a1) * rad, 0, Math.sin(a1) * rad, Math.cos(a2) * rad, 0, Math.sin(a2) * rad);
+    }
+  });
+  const rMat = new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.3, depthWrite: false });
+  group.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(ringPts, 3)), rMat));
+
+  const extraMats = [];
+  const pois = [];
+  let alphaAB = null, siriusAB = null;
+
+  NEARBY_STARS_NEBULAE.forEach((st, i) => {
+    let pos;
+    if (st.distLy === 0) {
+      pos = new THREE.Vector3(0, 0, 0);
+    } else if (st.isNebula) {
+      pos = raDecToEclipticVec3(st.ra, st.dec, st.distLy > 3000 ? 31.0 : 27.5);
+    } else {
+      const visR = 5.5 + Math.log10(1 + st.distLy) * 11.2;
+      pos = raDecToEclipticVec3(st.ra, st.dec, visR);
+    }
+
+    const starGroup = new THREE.Group();
+    starGroup.position.copy(pos);
+    group.add(starGroup);
+
+    const glowMat = new THREE.SpriteMaterial({
+      map: st.isNebula ? WARM_GLOW_TEX : GLOW_TEX,
+      color: st.nodeColor,
+      transparent: true,
+      opacity: st.isNebula ? 0.85 : 0.96,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    extraMats.push(glowMat);
+    const sp = new THREE.Sprite(glowMat);
+    const sz = st.isNebula ? 6.5 : Math.max(1.8, Math.min(4.8, 1.8 + Math.pow(Math.max(0.01, st.lumSolar), 0.16) * 1.4));
+    sp.scale.set(sz, sz, 1);
+    starGroup.add(sp);
+
+    if (st.isNebula && st.photoKey) {
+      const pTex = getAssetTexture(st.photoKey);
+      const plateMat = new THREE.SpriteMaterial({ map: pTex, color: 0xffffff, transparent: true, opacity: 0.88, depthWrite: false });
+      extraMats.push(plateMat);
+      const plate = new THREE.Sprite(plateMat);
+      plate.scale.set(5.4, 5.4, 1);
+      starGroup.add(plate);
+    }
+
+    // Binary companion orbit visualization for Alpha Centauri A/B and Sirius A/B
+    if (st.id === 'alpha_cen' || st.id === 'sirius') {
+      const compMat = new THREE.SpriteMaterial({ map: GLOW_TEX, color: st.id === 'sirius' ? 0xe0f2fe : 0xfb923c, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+      extraMats.push(compMat);
+      const comp = new THREE.Sprite(compMat);
+      comp.scale.set(1.35, 1.35, 1);
+      starGroup.add(comp);
+      const binState = { mesh: comp, angle: i * 1.1, periodYr: st.binPeriodYr, incR: (st.binIncDeg || 60) * Math.PI / 180, ecc: st.binEcc || 0.5, a: 2.2 };
+      if (st.id === 'alpha_cen') alphaAB = binState;
+      else siriusAB = binState;
+    }
+
+    if (st.distLy > 0 && !st.isNebula) {
+      const rayMat = new THREE.LineBasicMaterial({ color: st.nodeColor, transparent: true, opacity: 0.22, depthWrite: false });
+      extraMats.push(rayMat);
+      group.add(new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, pos.x, pos.y, pos.z], 3)), rayMat));
+    }
+
+    pois.push({
+      index: i,
+      name: st.name,
+      type: st.type,
+      desc: st.desc,
+      photoKey: st.photoKey || null,
+      localPos: pos.clone(),
+      isInfoOnly: !!st.isNebula || (st.id !== 'sol' && !st.exoSystemId),
+      metrics: st.metrics
+    });
+  });
+
+  const tmpBin = new THREE.Vector3();
+  return {
+    group,
+    pois,
+    materials: [dMat, rMat, ...extraMats],
+    baseOpacities: [0.55, 0.3, ...extraMats.map((m) => m.opacity)],
+    update(dt) {
+      const yrDelta = (dt * Math.max(1e6, state.timeMultiplier)) / 31557600;
+      for (const bin of [alphaAB, siriusAB]) {
+        if (!bin) continue;
+        bin.angle = (bin.angle + (yrDelta / bin.periodYr) * Math.PI * 2 * 0.25) % (Math.PI * 2);
+        keplerPosition3D(bin.a, bin.ecc, solveKeplerE(bin.angle, bin.ecc), bin.incR, 0.3, 0.7, tmpBin);
+        bin.mesh.position.copy(tmpBin);
+      }
+    }
+  };
+}
+
+export function buildOortHeliosphere(seedStr, state) {
+  const group = new THREE.Group();
+  const rand = mulberry32(hashString(seedStr + ':OORT'));
+
+  // Outer icy spherical Oort Cloud shell (~1,800 cometary nuclei)
+  const oortCount = window.innerWidth < 768 ? 1000 : 2000;
+  const oPos = new Float32Array(oortCount * 3);
+  const oCol = new Float32Array(oortCount * 3);
+  const cIce = new THREE.Color(0x93c5fd), cDust = new THREE.Color(0x64748b), tc = new THREE.Color();
+  for (let i = 0; i < oortCount; i++) {
+    const r = i < oortCount * 0.28 ? (5.0 + rand() * 3.5) : (16.0 + Math.pow(rand(), 0.55) * 19.0);
+    const th = rand() * Math.PI * 2;
+    const ph = i < oortCount * 0.28 ? (Math.PI * 0.5 + (rand() - 0.5) * 0.42) : Math.acos(2 * rand() - 1);
+    oPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    oPos[i * 3 + 1] = r * Math.cos(ph);
+    oPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+    tc.lerpColors(cDust, cIce, rand());
+    oCol[i * 3] = tc.r; oCol[i * 3 + 1] = tc.g; oCol[i * 3 + 2] = tc.b;
+  }
+  const oGeo = new THREE.BufferGeometry();
+  oGeo.setAttribute('position', new THREE.BufferAttribute(oPos, 3));
+  oGeo.setAttribute('color', new THREE.BufferAttribute(oCol, 3));
+  const oMat = new THREE.PointsMaterial({ size: 0.38, map: GLOW_TEX, vertexColors: true, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
+  group.add(new THREE.Points(oGeo, oMat));
+
+  // Reference shells: Kuiper Belt (39.5 AU -> r=6.5), Termination Shock (90 AU -> r=10.2), Heliopause (121 AU -> r=12.8)
+  const extraMats = [];
+  [
+    { r: 6.5, col: 0x94a3b8, op: 0.34 },
+    { r: 10.2, col: 0x38bdf8, op: 0.38 },
+    { r: 12.8, col: 0x60a5fa, op: 0.45 }
+  ].forEach((ringSpec) => {
+    const pts = [];
+    for (let s = 0; s < 96; s++) {
+      const a1 = (s / 96) * Math.PI * 2, a2 = ((s + 1) / 96) * Math.PI * 2;
+      pts.push(Math.cos(a1) * ringSpec.r, 0, Math.sin(a1) * ringSpec.r, Math.cos(a2) * ringSpec.r, 0, Math.sin(a2) * ringSpec.r);
+    }
+    const rMat = new THREE.LineBasicMaterial({ color: ringSpec.col, transparent: true, opacity: ringSpec.op, depthWrite: false });
+    extraMats.push(rMat);
+    group.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), rMat));
+  });
+
+  // Heliopause nose ellipsoid tint
+  const hpMat = new THREE.MeshBasicMaterial({ color: 0x0284c7, wireframe: true, transparent: true, opacity: 0.14, depthWrite: false });
+  extraMats.push(hpMat);
+  const hpMesh = new THREE.Mesh(new THREE.SphereGeometry(12.8, 22, 14), hpMat);
+  hpMesh.scale.set(1.12, 0.92, 1.35);
+  group.add(hpMesh);
+
+  // Inner Solar Sun beacon
+  const sunGlowMat = new THREE.SpriteMaterial({ map: WARM_GLOW_TEX, color: 0xfef08a, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthWrite: false });
+  extraMats.push(sunGlowMat);
+  const sunSp = new THREE.Sprite(sunGlowMat);
+  sunSp.scale.set(4.5, 4.5, 1);
+  group.add(sunSp);
+
+  const pois = [
+    {
+      index: 0,
+      name: '內太陽系與古柏帶入口 (→ 211 AU)',
+      type: '進入太陽系八大行星與探測器軌道',
+      desc: '自日球層外圍俯瞰內太陽系，中央為 1.00 L☉ 太陽及海王星（30 AU）、古柏帶冥王星（39.5 AU，傾角 17.14°）所在黃道面。',
+      localPos: new THREE.Vector3(0, 0, 0),
+      photoKey: 'sun',
+      metrics: { '日球層頂': '~121 AU (Heliopause)', '古柏帶主帶': '30–50 AU (含冥王星)', '太陽系佔質': '太陽 99.86%' }
+    }
+  ];
+
+  // Voyager 1 & Voyager 2 trajectories (+35 deg North / -48 deg South)
+  const vTraj = [];
+  OORT_HELIOSPHERE_BODIES.forEach((b, idx) => {
+    let pos;
+    if (b.id === 'voyager1' || b.id === 'voyager2') {
+      const deg2r = Math.PI / 180;
+      const distR = b.id === 'voyager1' ? 16.4 : 14.5;
+      const raR = (b.raDeg || 260) * deg2r;
+      const incR = b.incDeg * deg2r;
+      pos = new THREE.Vector3(
+        Math.cos(raR) * Math.cos(incR) * distR,
+        Math.sin(incR) * distR,
+        Math.sin(raR) * Math.cos(incR) * distR
+      );
+      const rayPts = [0, 0, 0, pos.x * 1.15, pos.y * 1.15, pos.z * 1.15];
+      const vLineMat = new THREE.LineBasicMaterial({ color: b.id === 'voyager1' ? 0x38bdf8 : 0x34d399, transparent: true, opacity: 0.72, depthWrite: false });
+      extraMats.push(vLineMat);
+      group.add(new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(rayPts, 3)), vLineMat));
+
+      const spMat = new THREE.SpriteMaterial({ map: GLOW_TEX, color: b.id === 'voyager1' ? 0x7dd3fc : 0x6ee7b7, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+      extraMats.push(spMat);
+      const sp = new THREE.Sprite(spMat);
+      sp.position.copy(pos);
+      sp.scale.set(2.2, 2.2, 1);
+      group.add(sp);
+      vTraj.push({ sprite: sp, basePos: pos.clone(), dir: pos.clone().normalize() });
+    } else if (b.id === 'heliopause') {
+      pos = new THREE.Vector3(12.8, 1.2, 0);
+    } else {
+      pos = new THREE.Vector3(-21.0, 9.5, 11.0);
+    }
+    pois.push({
+      index: idx + 1,
+      name: b.name,
+      type: b.type,
+      desc: b.desc,
+      photoKey: b.photoKey || null,
+      localPos: pos.clone(),
+      isInfoOnly: true,
+      metrics: b.metrics
+    });
+  });
+
+  // Pluto marker inside Kuiper Belt
+  const plutoPos = keplerPosition3D(6.5, 0.2488, 0.9, 17.14 * Math.PI / 180, 110.3 * Math.PI / 180, 113.8 * Math.PI / 180, new THREE.Vector3());
+  const plMat = new THREE.SpriteMaterial({ map: GLOW_TEX, color: 0xfde68a, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false });
+  extraMats.push(plMat);
+  const plSp = new THREE.Sprite(plMat);
+  plSp.position.copy(plutoPos);
+  plSp.scale.set(1.6, 1.6, 1);
+  group.add(plSp);
+  pois.push({
+    index: 99,
+    name: '冥王星 Pluto (古柏帶矮行星)',
+    type: '39.48 AU • 傾角 17.14° / e=0.2488',
+    desc: SOLAR_SYSTEM_DATA[8].desc,
+    photoKey: 'pluto',
+    localPos: plutoPos.clone(),
+    isInfoOnly: true,
+    metrics: SOLAR_SYSTEM_DATA[8].metrics
+  });
+
+  return {
+    group,
+    pois,
+    materials: [oMat, ...extraMats],
+    baseOpacities: [0.72, ...extraMats.map((m) => m.opacity)],
+    update(dt, elapsed) {
+      group.rotation.y += dt * 0.009;
+      vTraj.forEach((v, idx) => {
+        const pulse = Math.sin(elapsed * 1.4 + idx) * 0.28;
+        v.sprite.position.copy(v.basePos).addScaledVector(v.dir, pulse);
+      });
+    }
+  };
+}
+
+export function buildSpacecraftScale(state) {
+  const group = new THREE.Group();
+  // 10-meter calibration floor grid (1 unit = 4 meters -> ISS 109m = 27.25 units, JWST 21.2m = 5.3 units, Parker 3m = 0.75 units)
+  const scaleFactor = 0.25;
+  const gridPts = [];
+  const half = 15, step = 2.5; // step = 10m
+  for (let i = -half; i <= half; i += step) {
+    gridPts.push(i, -2.5, -half, i, -2.5, half);
+    gridPts.push(-half, -2.5, i, half, -2.5, i);
+  }
+  const gMat = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.45, depthWrite: false });
+  group.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gridPts, 3)), gMat));
+
+  const extraMats = [];
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.65, roughness: 0.28, transparent: true, opacity: 1.0 });
+  const solarMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x0f172a, metalness: 0.4, roughness: 0.35, transparent: true, opacity: 1.0 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x78350f, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.2, transparent: true, opacity: 1.0 });
+  const shieldMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.25, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
+  extraMats.push(metalMat, solarMat, goldMat, shieldMat);
+
+  group.add(new THREE.DirectionalLight(0xffffff, 2.2));
+  const dl = new THREE.DirectionalLight(0xffffff, 2.2);
+  dl.position.set(12, 18, 10);
+  group.add(dl);
+  group.add(new THREE.AmbientLight(0x94a3b8, 1.1));
+
+  // 1) ISS (109 m x 73 m -> 27.25 x 18.25 units) at x = -2.5
+  const issGroup = new THREE.Group();
+  issGroup.position.set(-2.5, 2.2, 0);
+  const truss = new THREE.Mesh(new THREE.BoxGeometry(109 * scaleFactor * 0.9, 0.32, 0.42), metalMat);
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.55, 58 * scaleFactor * 0.72), metalMat);
+  issGroup.add(truss, spine);
+  [-11.2, -8.8, 8.8, 11.2].forEach((px) => {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.06, 73 * scaleFactor * 0.46), solarMat);
+    wing.position.set(px, 0.1, 4.8);
+    const wing2 = wing.clone();
+    wing2.position.set(px, 0.1, -4.8);
+    issGroup.add(wing, wing2);
+  });
+  group.add(issGroup);
+
+  // 2) JWST (21.2 m x 14.2 m sunshield, 6.5 m gold primary mirror) at x = 8.5, z = 8.5
+  const jwstGroup = new THREE.Group();
+  jwstGroup.position.set(8.5, 2.2, 7.5);
+  const shieldGeo = new THREE.PlaneGeometry(21.2 * scaleFactor, 14.2 * scaleFactor);
+  const shield = new THREE.Mesh(shieldGeo, shieldMat);
+  shield.rotation.x = -Math.PI / 2;
+  const mirror = new THREE.Mesh(new THREE.CylinderGeometry(6.5 * scaleFactor * 0.5, 6.5 * scaleFactor * 0.5, 0.25, 6), goldMat);
+  mirror.rotation.x = Math.PI * 0.42;
+  mirror.position.set(0, 1.25, 0);
+  jwstGroup.add(shield, mirror);
+  group.add(jwstGroup);
+
+  // 3) Parker Solar Probe (3.0 m x 2.3 m) at x = -7.0, z = 8.8
+  const pspGroup = new THREE.Group();
+  pspGroup.position.set(-7.0, 2.2, 8.8);
+  const tps = new THREE.Mesh(new THREE.CylinderGeometry(2.3 * scaleFactor * 0.5, 2.3 * scaleFactor * 0.5, 0.12, 6), new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.98 }));
+  tps.rotation.z = Math.PI * 0.5;
+  const pspBody = new THREE.Mesh(new THREE.BoxGeometry(3.0 * scaleFactor, 0.35, 0.35), goldMat);
+  pspGroup.add(tps, pspBody);
+  const pspBeaconMat = new THREE.SpriteMaterial({ map: GLOW_TEX, color: 0xfb923c, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  extraMats.push(pspBeaconMat);
+  const pspGlow = new THREE.Sprite(pspBeaconMat);
+  pspGlow.scale.set(2.4, 2.4, 1);
+  pspGroup.add(pspGlow);
+  group.add(pspGroup);
+
+  const pois = [
+    {
+      index: 0,
+      name: SPACECRAFT_SCALE_DATA[0].name,
+      type: '全長 109 m × 寬 73 m • 質量 ~420 噸',
+      desc: SPACECRAFT_SCALE_DATA[0].desc + '（底部方格網每格 = 10 公尺真實比例對照）',
+      photoKey: 'iss',
+      localPos: issGroup.position.clone().add(new THREE.Vector3(0, 1.8, 0)),
+      metrics: { '尺寸 (長×寬)': '109 m × 73 m', '質量': '~420,000 kg', '軌道速度': '7.66 km/s (51.6°)', '比例尺': '網格每格 10 m' }
+    },
+    {
+      index: 1,
+      name: SPACECRAFT_SCALE_DATA[1].name,
+      type: '遮陽板 21.2 × 14.2 m • 6.5 m 主鏡',
+      desc: SPACECRAFT_SCALE_DATA[1].desc,
+      photoKey: 'jwst',
+      localPos: jwstGroup.position.clone().add(new THREE.Vector3(0, 1.6, 0)),
+      metrics: { '遮陽板尺寸': '21.2 × 14.2 m', '主鏡口徑': '6.5 m (18 片鍍金鈹)', '質量': '~6,161 kg', 'L2 位置': '距地 150 萬 km' }
+    },
+    {
+      index: 2,
+      name: SPACECRAFT_SCALE_DATA[2].name,
+      type: '全長 ~3.0 m • 685 kg • 最高 192 km/s',
+      desc: SPACECRAFT_SCALE_DATA[2].desc,
+      photoKey: 'parker',
+      localPos: pspGroup.position.clone().add(new THREE.Vector3(0, 1.2, 0)),
+      metrics: { '尺寸 / 隔熱盾': '~3.0 m × 2.3 m', '發射質量': '685 kg', '峰值速度': '192 km/s (NASA 最快)', '近日點': '0.046 AU' }
+    }
+  ];
+
+  return {
+    group,
+    pois,
+    materials: [gMat, ...extraMats, tps.material],
+    baseOpacities: [0.45, ...extraMats.map((m) => m.opacity), 0.98],
+    update(dt, elapsed) {
+      issGroup.rotation.y = Math.sin(elapsed * 0.15) * 0.08;
+      jwstGroup.rotation.y += dt * 0.12;
+      pspGroup.rotation.y -= dt * 0.25;
+    }
+  };
+}
+
+export function buildMicroScale(state) {
+  const group = new THREE.Group();
+  const rand = mulberry32(hashString('QUANTUM-HYDROGEN-PROTON-MODEL'));
+
+  // 1) Hydrogen 1s Quantum Electron Probability Cloud (10^-10 m scale -> Bohr diameter ~1.06 Å)
+  const cloudCount = window.innerWidth < 768 ? 1600 : 3200;
+  const cPos = new Float32Array(cloudCount * 3);
+  const cCol = new Float32Array(cloudCount * 3);
+  const cCyan = new THREE.Color(0x38bdf8), cViolet = new THREE.Color(0xa855f7), tc = new THREE.Color();
+  for (let i = 0; i < cloudCount; i++) {
+    // 1s exponential radial distribution P(r) ~ r^2 e^(-2r/a0) approximated via Gamma(3) = sum of 3 exp variates
+    const u1 = Math.max(1e-5, rand()), u2 = Math.max(1e-5, rand()), u3 = Math.max(1e-5, rand());
+    const r = (-Math.log(u1 * u2 * u3)) * 3.8;
+    const th = rand() * Math.PI * 2;
+    const ph = Math.acos(2 * rand() - 1);
+    cPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    cPos[i * 3 + 1] = r * Math.cos(ph);
+    cPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+    tc.lerpColors(cCyan, cViolet, Math.min(1, r / 18.0));
+    cCol[i * 3] = tc.r; cCol[i * 3 + 1] = tc.g; cCol[i * 3 + 2] = tc.b;
+  }
+  const cloudGeo = new THREE.BufferGeometry();
+  cloudGeo.setAttribute('position', new THREE.BufferAttribute(cPos, 3));
+  cloudGeo.setAttribute('color', new THREE.BufferAttribute(cCol, 3));
+  const cloudMat = new THREE.PointsMaterial({ size: 0.42, map: GLOW_TEX, vertexColors: true, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false });
+  const cloudPts = new THREE.Points(cloudGeo, cloudMat);
+  group.add(cloudPts);
+
+  // Bohr orbit reference ring (a0 = 0.529 Å -> r=8)
+  const bohrPts = [];
+  for (let s = 0; s < 96; s++) {
+    const a1 = (s / 96) * Math.PI * 2, a2 = ((s + 1) / 96) * Math.PI * 2;
+    bohrPts.push(Math.cos(a1) * 8, 0, Math.sin(a1) * 8, Math.cos(a2) * 8, 0, Math.sin(a2) * 8);
+  }
+  const bohrMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, depthWrite: false });
+  group.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(bohrPts, 3)), bohrMat));
+
+  // 2) Proton Quark-Gluon Core (10^-15 m scale, Revealed cleanly below exp -12.5)
+  const nucGroup = new THREE.Group();
+  const quarkSpecs = [
+    { col: 0xf43f5e, phase: 0, name: 'u' },
+    { col: 0x38bdf8, phase: (Math.PI * 2) / 3, name: 'u' },
+    { col: 0x10b981, phase: (Math.PI * 4) / 3, name: 'd' }
+  ];
+  const nucMats = [];
+  const quarkSprites = [];
+  quarkSpecs.forEach((q) => {
+    const qm = new THREE.SpriteMaterial({ map: GLOW_TEX, color: q.col, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+    nucMats.push(qm);
+    const sp = new THREE.Sprite(qm);
+    sp.scale.set(2.2, 2.2, 1);
+    nucGroup.add(sp);
+    quarkSprites.push({ sp, phase: q.phase });
+  });
+  const gluonPts = [];
+  for (let s = 0; s < 96; s++) {
+    const a1 = (s / 96) * Math.PI * 2, a2 = ((s + 1) / 96) * Math.PI * 2;
+    gluonPts.push(Math.cos(a1) * 2.1, Math.sin(a1 * 3) * 0.4, Math.sin(a1) * 2.1, Math.cos(a2) * 2.1, Math.sin(a2 * 3) * 0.4, Math.sin(a2) * 2.1);
+  }
+  const gluonMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.55, depthWrite: false });
+  nucMats.push(gluonMat);
+  nucGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gluonPts, 3)), gluonMat));
+  group.add(nucGroup);
+
+  const pois = [
+    {
+      index: 0,
+      name: MICRO_SCALE_DATA.atom.name,
+      type: '量子物理模型 (非光學影像) • 10⁻¹⁰ m (1.06 Å)',
+      desc: MICRO_SCALE_DATA.atom.desc,
+      localPos: new THREE.Vector3(0, 7.8, 0),
+      isInfoOnly: true,
+      metrics: { '波耳直徑': '1.058 Å (1.06×10⁻¹⁰ m)', '原子質量': '1.6736 × 10⁻²⁷ kg', '21 cm 譜線': '1420.41 MHz', '成像性質': '機率波函數理論模擬' }
+    },
+    {
+      index: 1,
+      name: MICRO_SCALE_DATA.nucleus.name,
+      type: '核物理模型 (非光學影像) • 10⁻¹⁵ m (0.84 fm)',
+      desc: MICRO_SCALE_DATA.nucleus.desc,
+      localPos: new THREE.Vector3(0, 0, 0),
+      isInfoOnly: true,
+      metrics: { '質子半徑': '0.8414 fm (8.4×10⁻¹⁶ m)', '太陽 p-p 融合': '6.0 × 10⁸ 噸/秒', '普朗克下限': '1.62 × 10⁻³⁵ m (10⁻²⁰×)', '夸克組成': '2 上夸克 + 1 下夸克' }
+    }
+  ];
+
+  return {
+    group,
+    pois,
+    materials: [cloudMat, bohrMat, ...nucMats],
+    baseOpacities: [0.82, 0.45, ...nucMats.map((m) => m.opacity)],
+    update(dt, elapsed) {
+      cloudPts.rotation.y += dt * 0.08;
+      cloudPts.rotation.x += dt * 0.03;
+      const isDeepNuc = state.currentExp < -12.6;
+      const nucBlend = Math.max(0.2, Math.min(1.0, (-12.0 - state.currentExp) / 2.8));
+      const scaleN = isDeepNuc ? (1.0 + Math.max(0, -13.5 - state.currentExp) * 0.9) : 0.35;
+      nucGroup.scale.setScalar(scaleN);
+      quarkSprites.forEach((q, idx) => {
+        const a = elapsed * 2.4 + q.phase;
+        q.sp.position.set(Math.cos(a) * 1.15, Math.sin(elapsed * 3.1 + idx) * 0.65, Math.sin(a) * 1.15);
+      });
+      if (state.currentExp < -13.2) {
+        cloudMat.opacity = Math.max(0.05, (1.0 - nucBlend) * 0.82);
+        bohrMat.opacity = Math.max(0.05, (1.0 - nucBlend) * 0.45);
+      }
+    }
+  };
+}
+

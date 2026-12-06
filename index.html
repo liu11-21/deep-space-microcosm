@@ -44,7 +44,7 @@
           </h1>
         </div>
         <div class="flex items-center gap-1">
-          <span id="nasa-badge" class="font-mono-tech text-[9.5px] text-amber-300/90 bg-amber-950/60 border border-amber-500/30 px-1.5 py-0.5 rounded">COSMIC WEB</span>
+          <span id="nasa-badge" class="font-mono-tech text-[9.5px] text-amber-300/90 bg-amber-950/60 border border-amber-500/30 px-1.5 py-0.5 rounded">COSMIC HORIZON</span>
           <span id="orbit-badge" class="font-mono-tech text-[9.5px] text-sky-300/90 bg-sky-950/60 border border-sky-500/30 px-1.5 py-0.5 rounded">360°</span>
           <span id="fps-badge" class="font-mono-tech text-[9.5px] text-emerald-400/90 bg-emerald-950/60 border border-emerald-500/30 px-1.5 py-0.5 rounded">60 FPS</span>
         </div>
@@ -102,7 +102,7 @@
   <!-- RIGHT VERTICAL LOGARITHMIC SCALE BAR -->
   <aside class="fixed right-2.5 top-1/2 -translate-y-1/2 z-20 hud-panel rounded-xl px-2 py-2.5 hidden md:flex flex-col items-end gap-1 pointer-events-auto">
     <div class="text-[9px] font-mono-tech text-sky-400/90 uppercase tracking-widest mb-0.5">LOG₁₀(m)</div>
-    <div class="relative flex flex-col gap-2.5 pr-2" id="scale-ticks">
+    <div class="relative flex flex-col gap-1.5 pr-2" id="scale-ticks">
       <div class="absolute right-[3px] top-1.5 bottom-1.5 w-[2px] bg-slate-700/70 rounded-full overflow-hidden">
         <div id="scale-progress-fill" class="w-full bg-gradient-to-b from-violet-400 via-sky-400 to-emerald-400" style="height: 0%"></div>
       </div>
@@ -114,13 +114,13 @@
     <div class="flex items-center justify-between gap-1.5">
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-1.5">
-          <span id="layer-badge" class="text-[9.5px] font-mono-tech uppercase tracking-wider text-sky-400 truncate">L1 • COSMIC WEB</span>
+          <span id="layer-badge" class="text-[9.5px] font-mono-tech uppercase tracking-wider text-sky-400 truncate">L0 • COSMIC HORIZON & CMB</span>
         </div>
-        <div id="layer-title" class="text-xs font-semibold text-white truncate">可觀測宇宙與獨立超星系團</div>
+        <div id="layer-title" class="text-xs font-semibold text-white truncate">可觀測宇宙視界與宇宙微波背景</div>
       </div>
       <div class="text-right shrink-0">
-        <div id="scale-readable" class="font-mono-tech text-xs font-semibold text-amber-300">105.7 億光年</div>
-        <div id="scale-exponent" class="font-mono-tech text-[9.5px] text-slate-400">1.00 × 10²⁶ m</div>
+        <div id="scale-readable" class="font-mono-tech text-xs font-semibold text-amber-300">930 億光年</div>
+        <div id="scale-exponent" class="font-mono-tech text-[9.5px] text-slate-400">8.91 × 10²⁶ m</div>
       </div>
       <button id="btn-toggle-hud" class="hud-btn w-6 h-6 rounded-md text-[10px] flex items-center justify-center shrink-0" title="收合或展開底部資訊面板">▾</button>
     </div>
@@ -198,7 +198,7 @@
         <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-transparent p-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div id="lb-badge" class="text-[10px] font-mono-tech text-amber-300 uppercase tracking-wider">GROUND-LEVEL REAL PHOTOGRAPH • WIKIMEDIA COMMONS</div>
+              <div id="lb-badge" class="text-[10px] font-mono-tech text-amber-300 uppercase tracking-wider">REAL ASTRONOMICAL &amp; GROUND PHOTOGRAPHY • NASA / ESA / COMMONS</div>
               <h3 id="lb-title" class="text-lg font-semibold text-white mt-0.5">泰姬瑪哈陵</h3>
             </div>
             <span id="lb-coords" class="font-mono-tech text-xs text-sky-300 bg-slate-900/80 border border-sky-500/35 px-2.5 py-1 rounded-lg">27.18°N, 78.04°E</span>
@@ -208,7 +208,7 @@
       </div>
       <div class="p-3 bg-slate-950/90 flex flex-wrap items-center justify-between gap-2 border-t border-sky-500/20">
         <div id="lb-switcher" class="flex flex-wrap gap-1.5"></div>
-        <button id="btn-lb-back" class="hud-btn active px-3 py-1 rounded-lg text-xs">返回衛星俯瞰</button>
+        <button id="btn-lb-back" class="hud-btn active px-3 py-1 rounded-lg text-xs">返回 3D 探索</button>
       </div>
     </div>
   </div>
@@ -216,7 +216,7 @@
   <!-- COMPACT BOTTOM-RIGHT HINT -->
   <div class="fixed bottom-2.5 right-2.5 z-20 hidden sm:flex flex-col items-end pointer-events-none">
     <div id="context-hint" class="hud-panel rounded-lg px-2.5 py-1 text-[10px] text-slate-300 pointer-events-auto">
-      拖曳 360° 探索宇宙；進入 L4 地球可直接點擊全球任意地點載入真實衛星地形
+      滾輪縮放跨越 13 個尺度（10²⁷m 宇宙視界 → 10⁻¹⁵m 質子核反應）；點擊星球與 NASA 探測器可檢視真實觀測影像與天文參數
     </div>
   </div>
 
@@ -296,10 +296,10 @@
         <button id="btn-close-help" class="hud-btn w-7 h-7 rounded-lg text-xs">✕</button>
       </div>
       <ul class="space-y-2 text-xs text-slate-300 leading-relaxed">
-        <li><strong class="text-sky-300">真實超星系團與多樣化獨立星系：</strong>依據 NASA / Chandra / HST 數據校正五大超星系團（拉尼亞凱亞銀河系、室女座 M87*、夏普力 Abell 3558 巨橢圓星系 ESO 444-46、英仙-雙魚 NGC 1275 活躍星系、后髮座 NGC 4889 210 億倍太陽質量黑洞），每個星系內的不同區域皆會生成截然不同的恆星類型與行星系統。</li>
-        <li><strong class="text-sky-300">無黑屏連續縮放與沉浸 HUD：</strong>跨尺度採用 85% 重疊淡入淡出與背景預建置，消除縮放中途黑屏；支援滑鼠滾輪、鍵盤方向鍵與行動端雙指捏合縮放；左下角 HUD 支援一鍵「▾」收合。</li>
-        <li><strong class="text-sky-300">真實克卜勒物理與相對亮度：</strong>太陽系全部星體皆具備名稱介紹、即時公轉時鐘與平方反比（1/r²）相對亮度。</li>
-        <li><strong class="text-amber-300">12 黃道星座與生日星空：</strong>點擊右上「✦ 生日星空」輸入任一日期，即可依據 NASA JPL J2000 曆書重現當日八大行星排列、真實月相、金色高亮太陽星座與青色高亮當夜中天星空；點擊天球上任一星座標籤即可轉向觀測其亮星與介紹。</li>
+        <li><strong class="text-sky-300">13 個連續天文與微觀尺度（10²⁷m → 10⁻¹⁵m）：</strong>涵蓋宇宙微波背景視界（Planck）、宇宙網與超星系團、本星系群（M31/M33/LMC）、銀河系與 M87*、鄰近恆星與星雲（半人馬座α/M42/M16）、歐特雲與太陽圈（航海家一號/二號）、太陽系與真實 NASA Exoplanet Archive 系外行星（TRAPPIST-1、Kepler-186、Proxima Cen、55 Cnc）、地月系統、國際太空站、太空船 1:1 尺度至氫原子波耳半徑（1 Å）與質子夸克強作用核（0.84 fm）。</li>
+        <li><strong class="text-sky-300">真實數據校對與天文實拍影像：</strong>全部確認存在之天體、探測器（Parker Solar Probe、JWST、Voyager 1/2、冥王星）、銀心 S 恆星軌道（S2/S38/S55/S14）及體積、質量、相對亮度、速度、J2000 座標、軌道傾角與偏心率均對照 NASA / ESA / JPL / CODATA 實測參數，點擊天體即可檢視真實望遠鏡實拍影像。</li>
+        <li><strong class="text-sky-300">理論量子與核反應視覺化說明：</strong>10⁻¹⁰ m 至 10⁻¹⁵ m 屬於次原子量子波函數與太陽質子-質子融合核反應尺度，因高於光學成像極限，畫面採物理機率雲與理論粒子結構模型標示。</li>
+        <li><strong class="text-amber-300">12 黃道星座與生日星空：</strong>點擊右上「✦ 生日星空」輸入任一日期，即可依據 NASA JPL J2000 曆書重現當日太陽系排列、真實月相與天球星座分布。</li>
       </ul>
       <div class="mt-4 flex justify-end">
         <button id="btn-help-ok" class="hud-btn active px-4 py-1.5 rounded-lg text-xs font-medium">開始探索</button>

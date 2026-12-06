@@ -155,6 +155,26 @@ export function createPlanetSurfaceTex(planetKey, customSeedStr = '') {
     ctx.fillStyle = 'rgba(205,232,255,0.35)';
     ctx.fillRect(40, 44, 90, 3);
     ctx.fillRect(130, 86, 75, 2.5);
+  } else if (planetKey === 'pluto') {
+    const grad = ctx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0, '#c7b29c'); grad.addColorStop(0.5, '#b69076'); grad.addColorStop(1, '#c4ad98');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.fillStyle = '#4e271d';
+    ctx.beginPath();
+    ctx.ellipse(92, 74, 48, 18, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#eee3d3';
+    ctx.beginPath();
+    ctx.ellipse(158, 66, 26, 20, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(174, 64, 16, 14, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = `rgba(90,55,40,${0.12 + rand() * 0.16})`;
+      ctx.beginPath();
+      ctx.arc(rand() * 256, rand() * 128, 2 + rand() * 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else if (planetKey === 'lava') {
     ctx.fillStyle = '#261412';
     ctx.fillRect(0, 0, 256, 128);

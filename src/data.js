@@ -3,16 +3,29 @@
 // ============================================================================
 
 export const ASSET_PATHS = {
+  alpha_centauri: 'assets/alpha_centauri.jpg',
   earth_bump: 'assets/earth_bump.jpg',
   earth_day: 'assets/earth_day.jpg',
   earth_night: 'assets/earth_night.jpg',
   earth_water: 'assets/earth_water.jpg',
+  hudf: 'assets/hudf.jpg',
+  iss: 'assets/iss.jpg',
+  jwst: 'assets/jwst.jpg',
+  lmc: 'assets/lmc.jpg',
+  m16_eagle: 'assets/m16_eagle.jpg',
+  m31: 'assets/m31.jpg',
+  m33: 'assets/m33.jpg',
+  m42_orion: 'assets/m42_orion.jpg',
+  m87: 'assets/m87.jpg',
   machu_dem: 'assets/machu_dem.png',
+  moon_real: 'assets/moon_real.jpg',
+  parker: 'assets/parker.jpg',
   photo_colosseum: 'assets/photo_colosseum.jpg',
   photo_giza: 'assets/photo_giza.jpg',
   photo_machu: 'assets/photo_machu.jpg',
   photo_taiwan: 'assets/photo_taiwan.jpg',
   photo_taj: 'assets/photo_taj.jpg',
+  planck_cmb: 'assets/planck_cmb.jpg',
   planet_jupiter: 'assets/planet_jupiter.jpg',
   planet_mars: 'assets/planet_mars.jpg',
   planet_mercury: 'assets/planet_mercury.jpg',
@@ -21,6 +34,7 @@ export const ASSET_PATHS = {
   planet_saturn: 'assets/planet_saturn.jpg',
   planet_uranus: 'assets/planet_uranus.jpg',
   planet_venus: 'assets/planet_venus.jpg',
+  pluto: 'assets/pluto.jpg',
   sat_photo_f5: 'assets/sat_photo_f5.jpg',
   sat_photo_f7: 'assets/sat_photo_f7.jpg',
   sat_photo_gps3: 'assets/sat_photo_gps3.jpg',
@@ -28,9 +42,12 @@ export const ASSET_PATHS = {
   sat_photo_hubble: 'assets/sat_photo_hubble.jpg',
   sat_photo_iss: 'assets/sat_photo_iss.jpg',
   sat_photo_tiangong: 'assets/sat_photo_tiangong.jpg',
+  sun_sdo: 'assets/sun_sdo.jpg',
   taiwan_dem: 'assets/taiwan_dem.png',
   taiwan_orbital: 'assets/taiwan_orbital.jpg',
   taiwan_sat: 'assets/taiwan_sat.jpg',
+  voyager1: 'assets/voyager1.jpg',
+  voyager2: 'assets/voyager2.jpg',
   wonder_colosseum: 'assets/wonder_colosseum.jpg',
   wonder_giza: 'assets/wonder_giza.jpg',
   wonder_machu: 'assets/wonder_machu.jpg',
@@ -65,6 +82,111 @@ export const SAT_PHOTO_KEY = {
   f7: 'sat_photo_f7',
   gps3: 'sat_photo_gps3',
   himawari9: 'sat_photo_himawari9'
+};
+
+export const NASA_PHOTO_GALLERY = {
+  planck_cmb: {
+    assetKey: 'planck_cmb',
+    title: 'Planck 宇宙微波背景輻射全天圖 (PIA16873)',
+    tag: 'ESA / NASA PLANCK • 38 萬年餘暉',
+    desc: '普朗克衛星於 2013 年發布的全天宇宙微波背景（CMB）溫度漲落圖（均溫 2.7255 K，漲落 ±100 μK），記錄大爆炸後約 38 萬年原初電漿最後散射面的密度種子。'
+  },
+  hudf: {
+    assetKey: 'hudf',
+    title: '哈伯極深空場 Hubble eXtreme Deep Field',
+    tag: 'NASA / ESA HST • 132 億光年深空',
+    desc: '哈伯太空望遠鏡累積 200 萬秒曝光影像，僅在天爐座微小天區即揭露約 5,500 座可追溯至宇宙誕生初期（紅移 z > 10）的遠古星系。'
+  },
+  m31: {
+    assetKey: 'm31',
+    title: '仙女座星系 Messier 31 (GALEX PIA04921)',
+    tag: 'NASA GALEX • 距離 253.7 萬光年',
+    desc: '本星系群質量與直徑最大成員（15.2 萬光年，約 1 兆太陽質量），正以 -110 km/s 徑向速度逼近銀河系，將於約 45 億年後交會合併。'
+  },
+  m33: {
+    assetKey: 'm33',
+    title: '三角座星系 Messier 33 (WISE PIA11970)',
+    tag: 'NASA WISE • 距離 288 萬光年',
+    desc: '本星系群第三大成員（SAcd 無棒螺旋星系，直徑 6.11 萬光年），盤面恆星形成率極高，包含巨型電離氫區 NGC 604。'
+  },
+  lmc: {
+    assetKey: 'lmc',
+    title: '大麥哲倫星系 Large Magellanic Cloud (ISS071E418742)',
+    tag: 'NASA ISS 軌道攝影 • 距離 16.3 萬光年',
+    desc: '銀河系最大衛星星系（總質量約 1.38×10¹¹ M☉），盤面傾角 34.7°，著名的蜘蛛星雲恆星育嬰室及 1987A 超新星皆位於此。'
+  },
+  m87: {
+    assetKey: 'm87',
+    title: '室女座 A 星系 M87 (Spitzer / NASA PIA23122)',
+    tag: 'NASA SPITZER • 距離 5,380 萬光年',
+    desc: '室女座星系團中央的巨型橢圓星系（直徑約 12 萬光年），中心擁有 65 億倍太陽質量的超大質量黑洞 M87* 並噴發 5,000 光年相對論噴流。'
+  },
+  alpha_centauri: {
+    assetKey: 'alpha_centauri',
+    title: '南門二雙星 Alpha Centauri A & B (Hubble WFPC2)',
+    tag: 'NASA / ESA HST • 距離 4.366 光年',
+    desc: '距離太陽最近的恆星雙星系統，A 星（1.08 M☉，G2V）與 B 星（0.91 M☉，K1V）以偏心率 0.5179、傾角 79.2° 互繞（週期 79.91 年）。'
+  },
+  m42: {
+    assetKey: 'm42_orion',
+    title: '獵戶座大星雲 Messier 42 (Hubble PIA01322)',
+    tag: 'NASA / ESA HST • 距離 1,344 光年',
+    desc: '距離地球最近的巨型恆星誕生區（跨距 24 光年，質量 ~2,000 M☉），核心四合星群強烈紫外輻射照亮氫氣雲與原行星盤。'
+  },
+  m16: {
+    assetKey: 'm16_eagle',
+    title: '鷹狀星雲「創生之柱」M16 (JWST NIRCam PIA25433)',
+    tag: 'NASA / ESA JWST • 距離 ~5,700 光年',
+    desc: '韋伯太空望遠鏡近紅外相機穿透塵埃拍攝高約 4–5 光年的分子雲柱，內部正在誕生數十顆高質量年輕原恆星。'
+  },
+  sun: {
+    assetKey: 'sun_sdo',
+    title: '太陽極紫外日冕觀測 Solar Dynamics Observatory',
+    tag: 'NASA SDO • 1.00 M☉ / 1.00 L☉',
+    desc: '太陽動力學天文台實拍太陽磁場日冕環與日珥活動；表面溫度 5,772 K、質量 1.9885×10³⁰ kg 佔太陽系總質量 99.86%。'
+  },
+  pluto: {
+    assetKey: 'pluto',
+    title: '冥王星全球真彩影像 New Horizons (PIA19952)',
+    tag: 'NASA / JHUAPL • 古柏帶 39.48 AU',
+    desc: '新視野號於 2015 年飛掠傳回實拍圖，顯現由固態氮冰覆蓋的史普尼克平原「冥王星之心」（直徑 2,377 km，傾角 17.14°）。'
+  },
+  voyager1: {
+    assetKey: 'voyager1',
+    title: '航海家一號星際探測器 Voyager 1',
+    tag: 'NASA JPL • ~173 AU (星際介質)',
+    desc: '人類飛得最遠的探測器，以 17.0 km/s 朝黃道面北側 +35.0° 航行（1977 年發射，乾重 721.9 kg），距地已逾 1 光日（259 億公里）。'
+  },
+  voyager2: {
+    assetKey: 'voyager2',
+    title: '航海家二號與遠日飛掠 Voyager 2 (PIA22915)',
+    tag: 'NASA JPL • ~143 AU (星際介質)',
+    desc: '唯一造訪木、土、天、海四大巨行星的探測器，現以 15.34 km/s 朝黃道面南側 -48.0° 深入星際空間。'
+  },
+  parker: {
+    assetKey: 'parker',
+    title: '帕克太陽探測器 Parker Solar Probe',
+    tag: 'NASA / JHUAPL • 近日點 0.046 AU',
+    desc: '配備 11.4 cm 碳複合隔熱盾的人類最快飛行器，軌道半長軸 0.388 AU、傾角 3.4°，近日點速度達 192 km/s（約每秒從台北到高雄）。'
+  },
+  jwst: {
+    assetKey: 'jwst',
+    title: '詹姆斯・韋伯太空望遠鏡 JWST 主鏡測試',
+    tag: 'NASA / ESA / CSA • 日地 L2 點',
+    desc: '由 18 片鍍金鈹六角鏡構成的 6.5 公尺主鏡與 21.2×14.2 公尺五層遮陽板（發射重約 6,161 kg），常駐距地 150 萬公里 L2 光暈軌道。'
+  },
+  iss: {
+    assetKey: 'iss',
+    title: '國際太空站 International Space Station (ISS056E201248)',
+    tag: 'NASA / ISS • 全長 109 m / ~420 噸',
+    desc: '低地球軌道（約 420 km、傾角 51.6°）最大載人實驗室，長 109 m × 寬 73 m，以 7.66 km/s 每 92.9 分鐘繞行地球一圈。'
+  },
+  moon: {
+    assetKey: 'moon_real',
+    title: '月球實拍與近正面測繪 Galileo / LRO (PIA00405)',
+    tag: 'NASA MOON FACT SHEET • 384,400 km',
+    desc: '直徑 3,474.8 km（0.272 D⊕），質量 0.0123 M⊕、體積 0.0203 V⊕；軌道偏心率 0.0549、相對黃道傾角 5.145°，公轉均速 1.022 km/s。'
+  }
 };
 
 export const SUPERCLUSTERS = [
@@ -187,6 +309,15 @@ export const SOLAR_SYSTEM_DATA = [
     relFlux: 0.0011, fluxWm2: '1.51 W/m²', visBrightness: 0.20,
     l4Palette: { oceanDeep: [0.06, 0.16, 0.44], oceanMid: [0.12, 0.28, 0.68], shallow: [0.24, 0.46, 0.88], landA: [0.18, 0.36, 0.78], landB: [0.44, 0.64, 0.94], atmo: [0.32, 0.58, 1.0] },
     metrics: { '質量 / 體積': '17.1 M⊕ / 57.7 V⊕', '直徑 / 逃逸': '49,528 km / 23.5 km/s', '公轉 / 速度': '164.8 年 / 5.43 km/s', '相對亮度': '0.0011× (1.51 W/m²)' }
+  },
+  {
+    poiIdx: 8, key: 'pluto', name: '冥王星 Pluto', shortName: '冥王星', type: '古柏帶矮行星 • 傾角 17.14°',
+    desc: '古柏帶已知體積最大矮行星（NASA New Horizons 2015 年飛掠實測直徑 2,377 km、質量 1.303×10²² kg = 0.00218 M⊕、體積 0.0065 V⊕）。軌道高度橢圓且傾斜（a = 39.482 AU、e = 0.2488、傾角 17.14°），247.94 年公轉一圈，均速 4.67 km/s；擁有最大衛星凱倫（直徑逾冥王星一半）與史普尼克平原氮冰「心形」盆地，39.5 AU 處日照僅地球 0.064%（0.87 W/m²）。',
+    au: 39.482, aVis: 31.2, e: 0.2488, inc: 17.14, asc: 110.30, peri: 113.83, L0: 238.929, varpi: 224.067, obliq: 122.53, periodDays: 90560.0, rotHours: -153.29, rad: 0.26,
+    massEarth: 0.00218, volEarth: 0.0065, diamKm: 2377, orbVelKms: 4.67, escVelKms: 1.21,
+    relFlux: 0.00064, fluxWm2: '0.87 W/m²', visBrightness: 0.16, photoKey: 'pluto',
+    l4Palette: { oceanDeep: [0.36, 0.26, 0.22], oceanMid: [0.58, 0.44, 0.36], shallow: [0.80, 0.68, 0.56], landA: [0.64, 0.46, 0.36], landB: [0.92, 0.86, 0.78], atmo: [0.58, 0.76, 0.96] },
+    metrics: { '質量 / 體積': '0.0022 M⊕ / 0.0065 V⊕', '直徑 / 傾角': '2,377 km / 17.14°', '公轉 / 速度': '247.9 年 / 4.67 km/s', '相對亮度': '0.00064× (0.87 W/m²)' }
   }
 ];
 
@@ -397,18 +528,240 @@ export const EARTH_SITES = [
   { id: 'colosseum', shortName: '羅馬競技場', name: '羅馬競技場 • 世界奇景', type: '義大利羅馬 • 3D 實景重建', lat: 41.8903, lon: 12.4922, desc: '建於西元 70–80 年的世界最大古代圓形劇場，四層洞石拱廊外牆高 48 公尺，橢圓長短軸 188×156 公尺。', metrics: { '地理座標': '41.89°N, 12.49°E', '外牆高度': '48 m (四層拱廊)', '橢圓尺寸': '188 m × 156 m', '建造年代': '西元 70–80 年' } }
 ];
 
-export const LAYERS = [
-  { id: 0, code: 'L1', exp: 26.0, en: 'COSMIC WEB',        zh: '可觀測宇宙與獨立超星系團', desc: '五大超星系團彼此完全獨立（~105 億光年尺度）。拖曳 360° 瞄準或點擊任一超星系團，滾輪無縫推進。' },
-  { id: 1, code: 'L2', exp: 21.0, en: 'GALAXY CORE',       zh: '主星系結構與暗塵埃帶',     desc: '銀河系直徑約 10.5 萬光年（10²¹ m），依據 NASA / HST / Chandra 數據呈現真實星系形態。' },
-  { id: 2, code: 'L3', exp: 13.5, en: 'KEPLERIAN SYSTEM',  zh: '太陽系 / 黑洞外部軌道',    desc: '約 211 AU 尺度（涵蓋海王星 30 AU 與古柏帶，或 Sgr A* 外部 S2 恆星軌道），呈現克卜勒定律與相對照度。' },
-  { id: 3, code: 'L4', exp: 8.5,  en: 'PLANETARY ORBIT',   zh: '地月系統 / 行星軌道視角',  desc: '約 31.6 萬公里（地月距離 38.4 萬公里尺度），呈現 NASA 晝夜地球、流動雲層、5.14° 月球與世界奇景。' },
-  { id: 4, code: 'L5', exp: 7.0,  en: 'ORBITAL HORIZON',   zh: '近地軌道與大陸板塊帶',     desc: '1 萬公里尺度俯瞰行星曲率、雲系鋒面與地殼板塊斷層交界。' },
-  { id: 5, code: 'L6', exp: 6.2,  en: 'REGIONAL BASIN',    zh: '低空區域海域與地表',       desc: '約 1,580 公里尺度穿過平流層雲幕，即將抵達鎖定的地表目標或世界奇景。' },
-  { id: 6, code: 'L7', exp: 5.6,  en: 'SURFACE / WONDER',  zh: '終局：地表地形 / 世界奇景', desc: '約 400 公里島嶼尺度或世界奇景 3D 實景，支援 360° 環景檢視與雷射掃描。' }
+export const COSMIC_HORIZON_DATA = {
+  diameterGly: 930,
+  radiusGly: 465,
+  ageGyr: 13.797,
+  cmbTempK: 2.7255,
+  h0KmSMpc: 67.4,
+  ordinaryMatterPct: 4.9,
+  darkMatterPct: 26.8,
+  darkEnergyPct: 68.3,
+  criticalMassEstKg: 1.5e53
+};
+
+export const LOCAL_GROUP_GALAXIES = [
+  { id: 'milky_way', shortName: '銀河系', name: '銀河系 (Milky Way • SBbc)', type: '本星系群 • 棒旋星系', ra: 17.76, dec: -29.0, distMly: 0.026, diamKly: 105.7, massSolar: 1.15e12, lumSolar: 2.0e10, velKms: 600, incDeg: 0, nodeColor: 0x38bdf8, desc: '太陽系所在的棒旋星系，恆星盤直徑約 10.57 萬光年、含逾 2,000 億顆恆星，總位力質量約 1.15×10¹² M☉，相對於 CMB 以 ~600 km/s 奔向巨引源。', metrics: { '直徑 / 形態': '10.57 萬光年 / SBbc', '總質量': '1.15 × 10¹² M☉', '相對亮度': '2.0 × 10¹⁰ L☉', 'CMB 速度': '~600 km/s' } },
+  { id: 'm31', shortName: '仙女座 M31', name: '仙女座星系 M31 (Andromeda)', type: '本星系群最大星系 • SA(s)b', ra: 0.712, dec: 41.269, distMly: 2.537, diamKly: 152.0, massSolar: 1.25e12, lumSolar: 2.6e10, velKms: -110, incDeg: 77.0, nodeColor: 0xa78bfa, photoKey: 'm31', desc: '本星系群跨距與光度最高成員（直徑 15.2 萬光年，約 1 兆顆恆星），距地 253.7 萬光年，盤面傾角 77°，正以 -110 km/s 徑向接近銀河系。', metrics: { '距地球 / 座標': '253.7 萬光年 / 0.71h +41.3°', '直徑 / 傾角': '15.2 萬光年 / 77.0°', '質量 / 光度': '1.25×10¹² M☉ / 2.6×10¹⁰ L☉', '徑向速度': '-110 km/s (逼近中)' } },
+  { id: 'm33', shortName: '三角座 M33', name: '三角座星系 M33 (Triangulum)', type: '本星系群第三大 • SA(s)cd', ra: 1.564, dec: 30.660, distMly: 2.88, diamKly: 61.1, massSolar: 5.0e10, lumSolar: 4.3e9, velKms: -179, incDeg: 54.0, nodeColor: 0x34d399, photoKey: 'm33', desc: '本星系群第三大螺旋星系，距地 288 萬光年、直徑 6.11 萬光年，傾角 54°；缺乏中央核球卻富含高速造星的 H II 區（NGC 604）。', metrics: { '距地球 / 座標': '288 萬光年 / 1.56h +30.7°', '直徑 / 傾角': '6.11 萬光年 / 54.0°', '質量 / 光度': '5.0×10¹⁰ M☉ / 4.3×10⁹ L☉', '徑向速度': '-179 km/s' } },
+  { id: 'lmc', shortName: '大麥哲倫 LMC', name: '大麥哲倫星系 LMC', type: '銀河系最大衛星星系 • SB(s)m', ra: 5.393, dec: -69.756, distMly: 0.163, diamKly: 32.2, massSolar: 1.38e11, lumSolar: 3.0e9, velKms: 321, incDeg: 34.7, nodeColor: 0xfbbf24, photoKey: 'lmc', desc: '距地僅 16.3 萬光年（50 kpc）的矮棒旋衛星星系，軌道速度 321 km/s、盤面傾角 34.7°，內含銀河系近鄰最劇烈造星區蜘蛛星雲。', metrics: { '距地球 / 座標': '16.3 萬光年 / 5.39h -69.8°', '直徑 / 傾角': '3.22 萬光年 / 34.7°', '質量 / 光度': '1.38×10¹¹ M☉ / 3.0×10⁹ L☉', '軌道速度': '321 km/s' } },
+  { id: 'smc', shortName: '小麥哲倫 SMC', name: '小麥哲倫星系 SMC', type: '銀河系衛星星系 • SB(s)m pec', ra: 0.879, dec: -72.829, distMly: 0.203, diamKly: 18.9, massSolar: 6.5e9, lumSolar: 4.0e8, velKms: 145, incDeg: 45.0, nodeColor: 0x60a5fa, desc: '距地 20.3 萬光年的不規則矮星系，與大麥哲倫星系受銀河潮汐牽引形成麥哲倫氣體流。', metrics: { '距地球': '20.3 萬光年', '直徑': '1.89 萬光年', '質量 / 光度': '6.5×10⁹ M☉ / 4.0×10⁸ L☉', '退行速度': '145 km/s' } }
 ];
 
-export const MIN_EXP = 5.48;
-export const MAX_EXP = 26.0;
+export const VIRGO_CLUSTER_GALAXIES = [
+  { id: 'm87', shortName: 'M87 (Virgo A)', name: '室女座 A 巨橢圓星系 (M87)', type: 'Virgo 核心 cD 星系 • E0p', ra: 12.514, dec: 12.391, distMly: 53.8, diamKly: 132.0, massSolar: 2.4e12, lumSolar: 8.5e10, velKms: 1284, incDeg: 17.0, nodeColor: 0xf59e0b, photoKey: 'm87', desc: '室女座星系團引力中心巨橢圓星系（直徑約 13.2 萬光年），中心黑洞 M87* 質量 65 億 M☉，擁有約 12,000 個球狀星團。', metrics: { '距地球': '5,380 萬光年 (16.5 Mpc)', '核心黑洞': '6.5 × 10⁹ M☉', '星系質量': '2.4 × 10¹² M☉', '退行速度': '1,284 km/s' } },
+  { id: 'm49', shortName: 'M49', name: '室女座最亮星系 M49 (NGC 4472)', type: '橢圓星系 • E2', ra: 12.496, dec: 8.000, distMly: 55.9, diamKly: 157.0, massSolar: 1.8e12, lumSolar: 9.0e10, velKms: 981, incDeg: 0, nodeColor: 0xfbbf24, desc: '視星等 +8.4 為室女座星系團最亮成員，核心黑洞質量約 24 億 M☉。', metrics: { '距地球': '5,590 萬光年', '直徑': '15.7 萬光年', '退行速度': '981 km/s' } },
+  { id: 'm86', shortName: 'M86', name: 'M86 透鏡/橢圓星系 (NGC 4406)', type: '高速貫穿成員 • E3/S0', ra: 12.437, dec: 12.946, distMly: 52.0, diamKly: 135.0, massSolar: 9.5e11, lumSolar: 4.5e10, velKms: -224, incDeg: 0, nodeColor: 0x38bdf8, desc: '正以相對星系團逾 1,500 km/s 的高速從遠側迎向太陽系墜入室女座核心，形成藍移特徵（-224 km/s）。', metrics: { '距地球': '5,200 萬光年', '徑向速度': '-224 km/s (高速藍移)', '直徑': '13.5 萬光年' } }
+];
+
+export const NEARBY_STARS_NEBULAE = [
+  { id: 'sol', shortName: '太陽系 Sol', name: '太陽與日球層 (Sol • G2V)', type: '主序黃矮星 • 基準光度 1.00 L☉', ra: 0.0, dec: 0.0, distLy: 0.0, massSolar: 1.000, radSolar: 1.000, lumSolar: 1.000, teffK: 5772, velKms: 230.0, nodeColor: 0xfde047, photoKey: 'sun', isSolarBranch: true, desc: '太陽系中心恆星（光譜 G2V，表面 5,772 K），佔全太陽系總質量 99.86%；直徑 139.2 萬公里（109 倍地球）、體積 130 萬倍地球，繞銀心以約 230 km/s 公轉。', metrics: { '質量 / 半徑': '1.00 M☉ / 1.00 R☉', '相對亮度': '1.00 L☉ (G2V)', '銀心速度': '230 km/s (2.25 億年)', '表面溫度': '5,772 K' } },
+  { id: 'proxima', shortName: '比鄰星', name: '比鄰星 Proxima Centauri (M5.5Ve)', type: '距太陽最近恆星 • 4.244 光年', ra: 14.495, dec: -62.679, distLy: 4.244, massSolar: 0.1221, radSolar: 0.1542, lumSolar: 0.0017, teffK: 3042, velKms: -22.2, nodeColor: 0xf87171, exoSystemId: 'Proxima Cen', desc: '距離太陽最近的恆星（NASA/Gaia: 4.244 光年），質量僅太陽 12.2%、光度僅 0.17% L☉（可見光僅 0.005% L☉），擁有兩顆已確認系外行星 Proxima b（宜居帶）與 d。', metrics: { '距地球 / 座標': '4.244 光年 / 14.5h -62.7°', '質量 / 半徑': '0.122 M☉ / 0.154 R☉', '相對亮度': '0.0017 L☉ (3,042 K)', '徑向速度': '-22.2 km/s' } },
+  { id: 'alpha_cen', shortName: '南門二 A/B', name: '南門二雙星 Alpha Centauri A & B', type: '4.366 光年 • 互繞雙星 (i=79.2°)', ra: 14.660, dec: -60.834, distLy: 4.366, massSolar: 1.988, radSolar: 1.2175, lumSolar: 2.004, teffK: 5804, velKms: -21.4, binPeriodYr: 79.91, binEcc: 0.5179, binIncDeg: 79.2, nodeColor: 0xfbbf24, photoKey: 'alpha_centauri', desc: '半人馬座 α 雙星主系統，A 星（1.079 M☉, 1.506 L☉）與 B 星（0.909 M☉, 0.498 L☉）以偏心率 0.5179、傾角 79.2° 互繞（週期 79.91 年，平均距 23.4 AU）。', metrics: { '距地球': '4.366 光年 (1.339 pc)', 'A/B 總質': '1.08 + 0.91 M☉', '相對亮度': '1.51 + 0.50 L☉', '雙星軌道': '79.91 年 / i=79.2°' } },
+  { id: 'sirius', shortName: '天狼星 A/B', name: '天狼星 Sirius A & B (大犬座 α)', type: '8.60 光年 • 夜空最亮恆星', ra: 6.752, dec: -16.716, distLy: 8.60, massSolar: 2.998, radSolar: 1.711, lumSolar: 25.4, teffK: 9940, velKms: -5.5, binPeriodYr: 50.09, binEcc: 0.5914, binIncDeg: 136.3, nodeColor: 0x93c5fd, desc: '全天視星等最亮恆星（-1.46 等），由藍白主序星 A（2.02 M☉、光度 25.4 L☉）與白矮星伴星 B（0.978 M☉、半徑僅 0.0084 R☉ 如地球大小、25,200 K）互繞（週期 50.09 年、傾角 136.3°）。', metrics: { '距地球': '8.60 光年 (2.64 pc)', 'A/B 質量': '2.02 + 0.98 M☉', '相對亮度': '25.4 L☉ + 0.026 L☉', '雙星軌道': '50.09 年 / i=136.3°' } },
+  { id: 'vega', shortName: '織女星', name: '織女星 Vega (天琴座 α • A0Va)', type: '25.04 光年 • 光度基準星', ra: 18.616, dec: 38.784, distLy: 25.04, massSolar: 2.15, radSolar: 2.726, lumSolar: 40.1, teffK: 9600, velKms: -13.9, nodeColor: 0xbfdbfe, desc: '天文學視星等零點基準星之一（距地 25.04 光年，質量 2.15 M☉，光度 40.1 L☉），自轉僅 ~16 小時使赤道半徑（2.726 R☉）顯著大於極半徑（2.418 R☉），外圍環繞冷塵埃岩屑盤。', metrics: { '距地球': '25.04 光年 (7.68 pc)', '質量 / 扁率': '2.15 M☉ / 16h 自轉', '相對亮度': '40.1 L☉ (9,600 K)', '徑向速度': '-13.9 km/s' } },
+  { id: 'trappist1', shortName: 'TRAPPIST-1', name: 'TRAPPIST-1 七顆系外行星系統', type: '40.66 光年 • NASA 實證 7 顆類地行星', ra: 23.108, dec: -5.043, distLy: 40.66, massSolar: 0.0898, radSolar: 0.1192, lumSolar: 0.00055, teffK: 2566, velKms: -51.7, nodeColor: 0xfb7185, exoSystemId: 'TRAPPIST-1', desc: '距地 40.66 光年寶瓶座的超冷紅矮星（M8V，2,566 K，半徑略大於木星、光度僅太陽 0.055%），擁有 NASA 迄今確認最多共面類地行星系統（b–h 七顆，軌道傾角約 89.7°–89.9° 近共面共振）。', metrics: { '距地球': '40.66 光年 (12.43 pc)', '質量 / 半徑': '0.0898 M☉ / 0.119 R☉', '相對亮度': '0.00055 L☉ (2,566 K)', '確認行星': 'b–h 共 7 顆類地星' } },
+  { id: 'm42', shortName: '獵戶座大星雲', name: '獵戶座大星雲 Messier 42', type: '1,344 光年 • 24 光年分子造星區', ra: 5.588, dec: -5.391, distLy: 1344, spanLy: 24, massSolar: 2000, radSolar: 1, lumSolar: 2e5, teffK: 39000, velKms: 22.0, nodeColor: 0xf472b6, photoKey: 'm42', isNebula: true, desc: '距地 1,344 光年肉眼可見最亮彌漫星雲，直徑約 24 光年、總質量 ~2,000 M☉，由中心 O 型大質量四合星群驅動發光與行星盤誕生。', metrics: { '距地球 / 跨距': '1,344 光年 / ~24 光年', '估計質量': '~2,000 M☉', '天球座標': '05h35m, -5.4°', '影像來源': 'NASA / HST PIA01322' } },
+  { id: 'm16', shortName: '鷹狀星雲 M16', name: '鷹狀星雲「創生之柱」M16', type: '5,700 光年 • JWST 近紅外實測', ra: 18.313, dec: -13.79, distLy: 5700, spanLy: 70, massSolar: 12000, radSolar: 1, lumSolar: 3e5, teffK: 42000, velKms: 18.0, nodeColor: 0xfbbf24, photoKey: 'm16', isNebula: true, desc: '距地約 5,700 光年（蛇夫/巨蛇座邊界），JWST 實測「創生之柱」高約 4–5 光年，正在孕育大量原恆星。', metrics: { '距地球 / 柱高': '~5,700 光年 / ~4–5 光年', '星雲跨距': '~70 × 55 光年', '天球座標': '18h19m, -13.8°', '影像來源': 'NASA / JWST PIA25433' } }
+];
+
+export const OORT_HELIOSPHERE_BODIES = [
+  { id: 'voyager1', name: '航海家一號 Voyager 1', type: '星際探測器 • ~173.0 AU (北傾 +35.0°)', distAu: 173.0, velKms: 17.0, incDeg: 35.0, raDeg: 258.5, decDeg: 12.1, massKg: 721.9, photoKey: 'voyager1', desc: '人類最遠人造飛行器，1977 年發射，現處星際介質以 17.0 km/s（年進 3.60 AU）朝黃道面北側 +35.0° 航行（距地 ~259 億公里，已逾 1 光日）。', metrics: { '日心距離': '~173.0 AU (259 億 km)', '飛行速度': '17.0 km/s (3.60 AU/年)', '黃道傾角': '+35.0° (北天飛行)', '乾質量': '721.9 kg (NASA JPL)' } },
+  { id: 'voyager2', name: '航海家二號 Voyager 2', type: '星際探測器 • ~143.1 AU (南傾 -48.0°)', distAu: 143.1, velKms: 15.34, incDeg: -48.0, raDeg: 300.8, dec: -58.9, massKg: 721.9, photoKey: 'voyager2', desc: '唯一完整造訪木、土、天、海四大巨行星的探測器，現以 15.34 km/s（年進 3.1 AU）朝黃道面南側 -48.0° 深入星際介質。', metrics: { '日心距離': '~143.1 AU (214 億 km)', '飛行速度': '15.34 km/s (3.1 AU/年)', '黃道傾角': '-48.0° (南天飛行)', '乾質量': '721.9 kg (NASA JPL)' } },
+  { id: 'heliopause', name: '日球層頂 Heliopause', type: '太陽風與星際介質邊界 • ~121 AU', distAu: 121.0, velKms: 26.0, incDeg: 0, desc: '太陽風壓力與銀河星際磁場平衡的邊界（終端震波約 84–94 AU，日球層頂約 119–125 AU），航海家一、二號分別於 2012 與 2018 年實測穿越。', metrics: { '終端震波': '84–94 AU', '日球層頂': '~119–125 AU', '星際相對速度': '~26 km/s', '探測實證': 'Voyager 1 (2012) & 2 (2018)' } },
+  { id: 'oort_cloud', name: '歐特雲 Oort Cloud', type: '長週期彗星冰核球殼 • 2,000–100,000 AU', distAu: 50000, velKms: 0.13, incDeg: 0, desc: '包覆太陽系最外圍的球對稱冰質微行星儲庫（內緣 ~2,000 AU、外緣可延伸至 ~100,000 AU / 1.58 光年，約達比鄰星距離 37%）。', metrics: { '內歐特雲': '約 1,000–2,000 AU', '外歐特雲': '約 50,000–100,000 AU (~1.58 ly)', '天體總質量': '估計 ~5 M⊕ (長週期彗星源)' } }
+];
+
+export const MOON_NASA_DATA = {
+  key: 'moon',
+  name: '月球 Moon',
+  type: '地球唯一天然衛星 • NASA Fact Sheet',
+  diamKm: 3474.8,
+  massEarth: 0.01230,
+  volEarth: 0.0203,
+  semiMajorKm: 384400,
+  e: 0.0549,
+  incDeg: 5.145,
+  obliqDeg: 6.687,
+  periodDays: 27.32166,
+  orbVelKms: 1.022,
+  escVelKms: 2.38,
+  photoKey: 'moon',
+  desc: 'NASA Planetary Fact Sheet 實測直徑 3,474.8 km（地球 0.272 倍）、質量 7.346×10²² kg（0.0123 M⊕）、體積僅地球 0.0203 倍（2.197×10¹⁰ km³）。軌道半長軸 384,400 km、離心率 0.0549、相對黃道面傾角 5.145°，以均速 1.022 km/s 進行潮汐鎖定同步公轉（恆星月 27.32 天）。',
+  metrics: { '質量 / 體積': '0.0123 M⊕ / 0.0203 V⊕', '直徑 / 距離': '3,474.8 km / 384,400 km', '軌道偏心率 / 傾角': 'e=0.0549 / 5.145°', '平均速度 / 逃逸': '1.022 km/s / 2.38 km/s' }
+};
+
+export const SOLAR_PROBES_DATA = [
+  {
+    id: 'parker',
+    name: '帕克太陽探測器 Parker Solar Probe',
+    type: '近日點日冕穿越 • 最高 192 km/s',
+    aAu: 0.388,
+    e: 0.881,
+    incDeg: 3.4,
+    ascDeg: 62.0,
+    periDeg: 185.0,
+    periodDays: 88.0,
+    perihelionAu: 0.0459,
+    aphelionAu: 0.730,
+    peakVelKms: 192.0,
+    massKg: 685,
+    spanM: 3.0,
+    photoKey: 'parker',
+    desc: '人類速度最快太空載具（發射質量 685 kg，隔熱盾直徑 2.3 m）。藉金星七次重力輔助將近日點壓縮至距日心僅 0.0459 AU（日面上空約 616 萬 km / 9.86 R☉），軌道偏心率 0.881、傾角 3.4°，近日點速度高達 192 km/s（692,000 km/h）。',
+    metrics: { '半長軸 / 近日點': '0.388 AU / 0.046 AU (9.86 R☉)', '最高速度 / 週期': '192 km/s / 88 天', '離心率 / 傾角': 'e=0.881 / 3.4°', '質量 / 尺寸': '685 kg / ~3.0 m' }
+  },
+  {
+    id: 'jwst',
+    name: '詹姆斯・韋伯太空望遠鏡 (JWST)',
+    type: '日地 L2 光暈軌道 • 6.5 m 紅外主鏡',
+    l2OffsetAu: 0.01004,
+    haloRadiusAu: 0.00334,
+    haloPeriodDays: 168.0,
+    mirrorDiamM: 6.5,
+    sunshieldStr: '21.2 × 14.2 m',
+    massKg: 6161,
+    photoKey: 'jwst',
+    desc: '懸駐於距地球背日方向約 150 萬公里（0.010 AU）的日地 L2 拉格朗日點光暈軌道（半徑約 25–83 萬 km，週期 ~168 天），與地球同步以 ~29.8 km/s 繞日。配備 6.5 m 18 片鍍金鈹主鏡與 21.2×14.2 m 五層隔熱罩（質量 ~6,161 kg）。',
+    metrics: { '軌道位置': '日地 L2 (距地 ~150 萬 km)', 'L2 光暈週期': '~168 天 / R ≈ 50 萬 km', '質量 / 尺寸': '~6,161 kg / 21.2×14.2 m', '主鏡口徑': '6.5 m (18 片鍍金鈹)' }
+  }
+];
+
+// Gillessen et al. 2017 & GRAVITY Collaboration verified orbital elements around Sgr A* (4.297e6 M☉)
+export const S_STARS_DATA = [
+  { id: 'S2', name: 'S2 (S0-2)', spectral: 'B0-B2.5 V', aAu: 970, aVis: 10.5, e: 0.88466, incDeg: 133.82, ascDeg: 227.85, periDeg: 66.13, periodYr: 16.0518, peakVelKms: 7650, massSolar: 14.0, color: 0x93c5fd, desc: '圍繞銀河系中心黑洞 Sgr A* 運行最具代表性的 S 型恆星，近心點距離僅 120 AU，速度飆升至光速 2.55%（約 7,650 km/s），GRAVITY 實測驗證愛因斯坦廣義相對論重力紅移與史瓦西進動。' },
+  { id: 'S38', name: 'S38 (S0-38)', spectral: 'K/M giant', aAu: 1160, aVis: 12.6, e: 0.8201, incDeg: 171.1, ascDeg: 101.06, periDeg: 17.99, periodYr: 19.2, peakVelKms: 4100, massSolar: 2.0, color: 0xfde047, desc: '軌道面近乎與 S2 正交（Gillessen et al. 2017: i=171.1°, Ω=101.06°, ω=17.99°），偏心率 0.8201，週期 19.2 年。' },
+  { id: 'S55', name: 'S55 (S0-102)', spectral: 'B8-A2', aAu: 882, aVis: 9.6, e: 0.7209, incDeg: 150.1, ascDeg: 325.5, periDeg: 331.5, periodYr: 12.8, peakVelKms: 3900, massSolar: 1.8, color: 0xfb923c, desc: '最早確認週期短於 S2 的 S 星之一（Meyer 2012 / Gillessen 2017: P=12.8 年, e=0.7209, i=150.1°, Ω=325.5°）。' },
+  { id: 'S14', name: 'S14 (S0-16)', spectral: 'B4-B9 V', aAu: 2340, aVis: 18.2, e: 0.9761, incDeg: 100.59, ascDeg: 226.38, periDeg: 334.59, periodYr: 55.0, peakVelKms: 9800, massSolar: 3.5, color: 0xc084fc, desc: '極端偏心率軌道恆星（e=0.9761，幾近拋物線掠過黑洞），近心點距離僅約 56 AU、週期約 55 年（Gillessen et al. 2017）。' }
+];
+
+// NASA Exoplanet Archive TAP-verified confirmed planetary systems (replaces procedural fiction)
+export const REAL_EXOPLANET_SYSTEMS = {
+  'TRAPPIST-1': {
+    id: 'TRAPPIST-1',
+    starName: 'TRAPPIST-1 (M8V 超冷紅矮星)',
+    distLy: 40.66,
+    starMassSolar: 0.0898,
+    starRadSolar: 0.1192,
+    starLumSolar: 0.00055,
+    starTeffK: 2566,
+    starColor: 0xff5a36,
+    ra: 23.108,
+    dec: -5.043,
+    planets: [
+      { key: 'trappist1b', name: 'TRAPPIST-1 b', shortName: '1b', type: '內側類地熔岩世界 • 4.15× 照度', au: 0.01154, periodDays: 1.5108, e: 0.00622, inc: 89.728, massEarth: 1.374, radEarth: 1.116, insol: 4.153, teqK: 397.6, color: 0xf97316, desc: 'JWST MIRI 觀測顯示日照側高達 ~500 K，極可能無濃厚大氣，以平均 82.9 km/s 極速繞紅矮星公轉（週期 1.51 天）。' },
+      { key: 'trappist1c', name: 'TRAPPIST-1 c', shortName: '1c', type: '岩石行星 • 2.21× 照度', au: 0.01580, periodDays: 2.4219, e: 0.00654, inc: 89.778, massEarth: 1.308, radEarth: 1.097, insol: 2.214, teqK: 339.7, color: 0xfbbf24, desc: 'JWST 熱輻射量測排除濃厚金星式 CO₂ 大氣，質量 1.31 M⊕、半徑 1.10 R⊕，軌道傾角 89.78°。' },
+      { key: 'trappist1d', name: 'TRAPPIST-1 d', shortName: '1d', type: '內緣宜居過渡帶 • 1.12× 照度', au: 0.02227, periodDays: 4.0492, e: 0.00837, inc: 89.896, massEarth: 0.388, radEarth: 0.788, insol: 1.115, teqK: 286.2, color: 0xfacc15, desc: '比地球小（0.79 R⊕、0.39 M⊕），位於傳統宜居帶內緣附近，每 4.05 天公轉一圈。' },
+      { key: 'trappist1e', name: 'TRAPPIST-1 e', shortName: '1e', type: '最佳宜居帶候選 • 0.65× 照度', au: 0.02925, periodDays: 6.1010, e: 0.00510, inc: 89.793, massEarth: 0.692, radEarth: 0.920, insol: 0.646, teqK: 249.7, color: 0x38bdf8, desc: 'NASA 與 JWST 重點觀測目標，密度最接近地球（0.92 R⊕、0.69 M⊕），落於保守宜居帶核心。' },
+      { key: 'trappist1f', name: 'TRAPPIST-1 f', shortName: '1f', type: '富水冷溫宜居星 • 0.37× 照度', au: 0.03849, periodDays: 9.2075, e: 0.01007, inc: 89.740, massEarth: 1.039, radEarth: 1.045, insol: 0.373, teqK: 217.7, color: 0x60a5fa, desc: '半徑與質量幾乎等同地球（1.05 R⊕、1.04 M⊕），接收類似火星的 0.37× 星光照度。' },
+      { key: 'trappist1g', name: 'TRAPPIST-1 g', shortName: '1g', type: '系統最大成員 • 0.25× 照度', au: 0.04683, periodDays: 12.3524, e: 0.00208, inc: 89.742, massEarth: 1.321, radEarth: 1.129, insol: 0.252, teqK: 197.3, color: 0x818cf8, desc: 'TRAPPIST-1 七星中體積最大者（1.13 R⊕、1.32 M⊕），與內側行星維持精密 Laplace 軌道共振。' },
+      { key: 'trappist1h', name: 'TRAPPIST-1 h', shortName: '1h', type: '最外側冰質類地星 • 0.14× 照度', au: 0.06189, periodDays: 18.7729, e: 0.00567, inc: 89.805, massEarth: 0.326, radEarth: 0.755, insol: 0.144, teqK: 171.7, color: 0xa5b4fc, desc: '系統已知最外側且質量最小行星（0.33 M⊕、0.76 R⊕），公轉週期 18.77 天，整個七星系統皆可塞進水星軌道之內。' }
+    ]
+  },
+  'Kepler-186': {
+    id: 'Kepler-186',
+    starName: 'Kepler-186 (M1V 紅矮星)',
+    distLy: 579.2,
+    starMassSolar: 0.544,
+    starRadSolar: 0.523,
+    starLumSolar: 0.055,
+    starTeffK: 3755,
+    starColor: 0xff8a4c,
+    ra: 19.910,
+    dec: 43.955,
+    planets: [
+      { key: 'k186b', name: 'Kepler-186 b', shortName: 'b', type: '高熱地球尺度星 • 37.4× 照度', au: 0.0343, periodDays: 3.8868, e: 0.0, inc: 89.60, massEarth: 1.24, radEarth: 1.07, insol: 37.37, teqK: 571, color: 0xfb923c, desc: '首見由克卜勒太空望遠鏡測繪之緊湊 M1V 內行星（1.07 R⊕）。' },
+      { key: 'k186c', name: 'Kepler-186 c', shortName: 'c', type: '內側岩石世界 • 14.0× 照度', au: 0.0451, periodDays: 7.2673, e: 0.0, inc: 89.90, massEarth: 2.10, radEarth: 1.25, insol: 13.98, teqK: 464, color: 0xfbbf24, desc: '半徑 1.25 R⊕，軌道週期 7.27 天。' },
+      { key: 'k186d', name: 'Kepler-186 d', shortName: 'd', type: '超級地球候選 • 7.2× 照度', au: 0.0781, periodDays: 13.3430, e: 0.0, inc: 89.10, massEarth: 2.54, radEarth: 1.40, insol: 7.20, teqK: 379, color: 0xf59e0b, desc: '半徑 1.40 R⊕，軌道週期 13.34 天。' },
+      { key: 'k186e', name: 'Kepler-186 e', shortName: 'e', type: '亞金星照度行星 • 3.6× 照度', au: 0.1100, periodDays: 22.4077, e: 0.0, inc: 89.84, massEarth: 2.15, radEarth: 1.27, insol: 3.61, teqK: 319, color: 0xeab308, desc: '半徑 1.27 R⊕，軌道週期 22.41 天。' },
+      { key: 'k186f', name: 'Kepler-186 f', shortName: 'f', type: '人類發現首顆宜居帶地球大小行星', au: 0.4320, periodDays: 129.9441, e: 0.04, inc: 89.96, massEarth: 1.71, radEarth: 1.17, insol: 0.30, teqK: 188, color: 0x38bdf8, desc: '2014 年 NASA 發布的歷史性發現：史上首顆位於宿主恆星宜居帶內且半徑接近地球（1.17 R⊕）的系外行星，年長 129.9 天，照度 0.30 S⊕。' }
+    ]
+  },
+  'Proxima Cen': {
+    id: 'Proxima Cen',
+    starName: '比鄰星 Proxima Centauri (M5.5Ve)',
+    distLy: 4.244,
+    starMassSolar: 0.1221,
+    starRadSolar: 0.1542,
+    starLumSolar: 0.0017,
+    starTeffK: 3042,
+    starColor: 0xff6242,
+    ra: 14.495,
+    dec: -62.679,
+    planets: [
+      { key: 'prox_d', name: 'Proxima Cen d', shortName: 'd', type: '亞地球質量內行星 • 0.26 M⊕', au: 0.02881, periodDays: 5.1234, e: 0.0, inc: 133.0, massEarth: 0.26, radEarth: 0.692, insol: 1.814, teqK: 282, color: 0xfb923c, desc: 'VLT ESPRESSO 極高精度徑向速度測得之超輕行星（僅約火星兩倍半質量，0.26 M⊕），每 5.12 天繞比鄰星一圈。' },
+      { key: 'prox_b', name: 'Proxima Cen b', shortName: 'b', type: '距太陽最近宜居帶行星 • 1.06 M⊕', au: 0.04848, periodDays: 11.1847, e: 0.0, inc: 133.0, massEarth: 1.055, radEarth: 1.02, insol: 0.641, teqK: 234, color: 0x38bdf8, desc: '距地球僅 4.244 光年！質量與地球相當（~1.06 M⊕），以 11.18 天公轉於比鄰星宜居帶（接收 0.64× 星光，速度 ~47.4 km/s）。' }
+    ]
+  },
+  '55 Cnc': {
+    id: '55 Cnc',
+    starName: '巨蟹座 55 A (Copernicus • K0IV-V)',
+    distLy: 41.05,
+    starMassSolar: 0.905,
+    starRadSolar: 0.943,
+    starLumSolar: 0.635,
+    starTeffK: 5172,
+    starColor: 0xffd27d,
+    ra: 8.876,
+    dec: 28.330,
+    planets: [
+      { key: '55cnce', name: '55 Cancri e (Janssen)', shortName: 'e', type: '熔岩超級地球 • 17.7h 一年', au: 0.01544, periodDays: 0.7365, e: 0.05, inc: 83.59, massEarth: 7.99, radEarth: 1.875, insol: 2657.8, teqK: 1958, color: 0xef4444, desc: 'JWST 曾觀測到可能的二次大氣揮發氣層！8.0 M⊕ 超級地球，公轉僅 17.7 小時，地表被 2,658× 恆星輻射炙烤成熔岩洋。' },
+      { key: '55cncb', name: '55 Cancri b (Galileo)', shortName: 'b', type: '熱木星 • 264 M⊕', au: 0.1180, periodDays: 14.6516, e: 0.0029, inc: 89.73, massEarth: 263.98, radEarth: 13.9, insol: 45.63, teqK: 700, color: 0xf59e0b, desc: '質量 0.83 木星質量的熱木星，每 14.65 天公轉一圈。' },
+      { key: '55cncc', name: '55 Cancri c (Brahe)', shortName: 'c', type: '海王星類氣態行星 • 54.5 M⊕', au: 0.2470, periodDays: 44.3936, e: 0.088, inc: 89.73, massEarth: 54.47, radEarth: 8.51, insol: 10.41, teqK: 499, color: 0xfde047, desc: '與 b 星形成約 3:1 共振，公轉週期 44.39 天。' },
+      { key: '55cncf', name: '55 Cancri f (Harriot)', shortName: 'f', type: '溫帶氣態巨行星 • 0.99× 照度', au: 0.8020, periodDays: 260.58, e: 0.063, inc: 89.73, massEarth: 44.81, radEarth: 7.59, insol: 0.99, teqK: 277, color: 0x38bdf8, desc: '剛好位於適溫帶內，接收相當於地球 0.99× 恆星輻照，質量 44.8 M⊕。' },
+      { key: '55cncd', name: '55 Cancri d (Lipperhey)', shortName: 'd', type: '外側冷木星 • 1,232 M⊕', au: 5.600, periodDays: 4799.0, e: 0.0913, inc: 89.73, massEarth: 1232.5, radEarth: 13.0, insol: 0.02, teqK: 105, color: 0x818cf8, desc: '3.88 木星質量外側巨行星，位置類似太陽系木星（5.6 AU，13.1 年一圈）。' }
+    ]
+  }
+};
+
+export const SPACECRAFT_SCALE_DATA = [
+  { id: 'iss', name: 'ISS 國際太空站', spanM: 109, widthM: 73, massKg: 420000, speedKms: 7.66, photoKey: 'iss', desc: '人類於太空組裝的最大載人軌道結構，全長 109 公尺（相當於美式足球場）× 寬 73 公尺，質量約 420 公噸。' },
+  { id: 'jwst', name: 'JWST 韋伯太空望遠鏡', spanM: 21.2, widthM: 14.2, massKg: 6161, speedKms: 29.8, photoKey: 'jwst', desc: '遮陽板尺寸 21.2 × 14.2 公尺如網球場大，主鏡口徑 6.5 公尺（哈伯 2.4 公尺的 6.25 倍集光面積），發射質量 ~6,161 kg。' },
+  { id: 'parker', name: 'Parker 帕克太陽探測器', spanM: 3.0, widthM: 2.3, massKg: 685, speedKms: 192.0, photoKey: 'parker', desc: '身長僅約 3 公尺（隔熱盾寬 2.3 公尺、質量 685 kg）如一輛小型房車，卻是人類速度最快的日冕探測器（192 km/s）。' }
+];
+
+export const MICRO_SCALE_DATA = {
+  isSimulation: true,
+  atom: {
+    name: '氫原子 Hydrogen Atom (¹H • Bohr 1s)',
+    exp: -10.0,
+    bohrRadiusM: 5.29177e-11,
+    diameterM: 1.058e-10,
+    massKg: 1.6735575e-27,
+    hyperfineMHz: 1420.4058,
+    wavelengthCm: 21.106,
+    desc: '宇宙重子物質佔 75%（依質量）的最基本原子！波耳直徑 1.058 Å（1.06×10⁻¹⁰ m）、質量 1.6736×10⁻²⁷ kg；基態電子自旋翻轉釋放 21 公分（1420.4 MHz）中性氫譜線，使射電望遠鏡得以測繪整個銀河旋臂。（註：量子電子雲為機率密度物理模型，非光學影像）'
+  },
+  nucleus: {
+    name: '質子與太陽核心核融合 (¹H Nucleus / p-p Fusion)',
+    exp: -15.0,
+    protonRadiusFm: 0.8414,
+    diameterM: 1.68e-15,
+    protonMassKg: 1.6726219e-27,
+    solarFusionTonPerSec: 6.0e8,
+    planckLengthM: 1.616e-35,
+    desc: '質子半徑僅 0.84 飛米（8.4×10⁻¹⁶ m，原子核僅佔原子體積的 10⁻¹⁵）；太陽核心每秒經質子-質子鏈將約 6 億公噸氫融合為氦（約 400 萬噸轉化為 E=mc² 光熱支撐整個太陽系生態）。更深處 10⁻³⁵ m 為量子重力理論極限「普朗克長度」。（量子/核物理機率模擬）'
+  }
+};
+
+export const LAYERS = [
+  { id: 0,  key: 'cmb',          code: 'L0',  exp: 26.95, en: 'COSMIC HORIZON & CMB',   zh: '可觀測宇宙與微波背景',       desc: '直徑 930 億光年（8.8×10²⁶ m）可觀測宇宙視界，展示 NASA/ESA Planck 全天宇宙微波背景輻射與哈伯極深空場（HUDF）。' },
+  { id: 1,  key: 'cosmic_web',   code: 'L1',  exp: 25.8,  en: 'COSMIC WEB',             zh: '宇宙網與獨立超星系團',       desc: '五大 NASA/NED 實測超星系團（拉尼亞凱亞、室女、夏普力、英仙-雙魚、后髮），彼此依真實赤經赤緯獨立分佈。' },
+  { id: 2,  key: 'local_group',  code: 'L2',  exp: 22.5,  en: 'LOCAL GROUP GALAXIES',   zh: '本星系群 / 星系團實景',      desc: '約 300–1,000 萬光年尺度：依 J2000 真實方位呈現銀河系、仙女座 M31、三角座 M33 與大小麥哲倫星系（或室女座 M87 等成員）。' },
+  { id: 3,  key: 'galaxy',       code: 'L3',  exp: 21.0,  en: 'GALAXY CORE',            zh: '主星系結構與暗塵埃帶',       desc: '銀河系直徑 10.57 萬光年（10²¹ m），依據 NASA / HST / Chandra 數據呈現棒旋結構與銀心 Sgr A* 分支。' },
+  { id: 4,  key: 'interstellar', code: 'L4',  exp: 17.6,  en: 'STARS & NEBULAE',        zh: '鄰近恆星與發射星雲',         desc: '約 40 光年近域恆星立方體：太陽、比鄰星（4.24 ly）、南門二雙星、天狼星、織女星、TRAPPIST-1，以及獵戶/鷹狀星雲。' },
+  { id: 5,  key: 'oort',         code: 'L5',  exp: 15.8,  en: 'OORT CLOUD & HELIOPAUSE',zh: '歐特雲與太陽圈邊界',         desc: '約 4,200–100,000 AU：航海家一號（173 AU, +35°）與二號（143 AU, -48°）超越日球層頂（121 AU）進入星際介質。' },
+  { id: 6,  key: 'solar_system', code: 'L6',  exp: 13.5,  en: 'KEPLERIAN SYSTEM',       zh: '太陽系 / 真實系外行星 / S星', desc: '克卜勒軌道視界：太陽系八大行星+冥王星+帕克/JWST 探測器，或 NASA 實證系外系統（TRAPPIST-1 等），或 Sgr A* 實測 S 星群。' },
+  { id: 7,  key: 'planet',       code: 'L7',  exp: 8.5,   en: 'PLANETARY ORBIT',        zh: '地月系統 / 行星軌道視角',    desc: '約 31.6 萬公里：NASA 晝夜地球、流動雲層、真實軌道月球（5.145° 傾角 / 1.022 km/s）、在軌衛星或外行星近景。' },
+  { id: 8,  key: 'orbital',      code: 'L8',  exp: 7.0,   en: 'ORBITAL HORIZON',        zh: '近地軌道與大陸板塊帶',       desc: '1 萬公里尺度俯瞰行星曲率、雲系鋒面與地殼板塊斷層交界。' },
+  { id: 9,  key: 'regional',     code: 'L9',  exp: 6.2,   en: 'REGIONAL BASIN',         zh: '低空區域海域與地表',         desc: '約 1,580 公里尺度穿過平流層雲幕，即將抵達鎖定的地表目標或世界奇景。' },
+  { id: 10, key: 'surface',      code: 'L10', exp: 5.6,   en: 'SURFACE / WONDER',       zh: '地表實景地形與世界奇景',     desc: '約 400 公里島嶼尺度或世界奇景 3D 實景，支援 360° 環景檢視，並可繼續下潛至航太載具與量子微觀尺度。' },
+  { id: 11, key: 'spacecraft',   code: 'L11', exp: 2.0,   en: 'SPACECRAFT SCALE',       zh: '太空載具 1:1 實體對比',      desc: '約 100 公尺尺度：並排檢視 ISS 國際太空站（109 m）、JWST 韋伯（21.2 m）與帕克太陽探測器（3.0 m）真實體積比例。' },
+  { id: 12, key: 'micro',        code: 'L12', exp: -10.0, en: 'QUANTUM & NUCLEAR',      zh: '量子原子與核物理微觀尺度',   desc: '10⁻¹⁰ m（氫原子 1.06 Å / 21 cm 譜線）直抵 10⁻¹⁵ m（質子半徑 0.84 fm 與太陽核心 p-p 核融合），以物理機率模型呈現。' }
+];
+
+export const MIN_EXP = -15.3;
+export const MAX_EXP = 26.95;
 export const TIME_PRESETS = [1, 1e4, 3.15576e6, 3.15576e7, 0];
 
 export function formatTimeMultiplier(mult) {

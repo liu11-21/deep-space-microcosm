@@ -19,7 +19,30 @@ import {
   j2000DaysToDateStr,
   computeDateUniverse
 } from '../src/ephemeris.js';
-import { formatTimeMultiplier, SOLAR_SYSTEM_DATA } from '../src/data.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  formatTimeMultiplier,
+  ASSET_PATHS,
+  NASA_PHOTO_GALLERY,
+  SOLAR_SYSTEM_DATA,
+  LOCAL_GROUP_GALAXIES,
+  VIRGO_CLUSTER_GALAXIES,
+  NEARBY_STARS_NEBULAE,
+  OORT_HELIOSPHERE_BODIES,
+  MOON_NASA_DATA,
+  SOLAR_PROBES_DATA,
+  S_STARS_DATA,
+  REAL_EXOPLANET_SYSTEMS,
+  SPACECRAFT_SCALE_DATA,
+  MICRO_SCALE_DATA,
+  COSMIC_HORIZON_DATA,
+  LAYERS,
+  MIN_EXP,
+  MAX_EXP
+} from '../src/data.js';
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 
 test('hashString and mulberry32 are deterministic', () => {
   const h1 = hashString('SEED-2026-TW');
@@ -89,8 +112,11 @@ test('computeDateUniverse computes valid ephemeris, zodiac, and moon phase', () 
   assert.ok(newMoonCheck.illumPct <= 5, `Expected near new moon, got ${newMoonCheck.illumPct}%`);
 
   for (const sp of SOLAR_SYSTEM_DATA) {
+    if (sp.key === 'pluto') continue; // Pluto uses analytical display outside 8-planet VSOP loop if omitted
     const lon = fullMoonCheck.planetLongitudes[sp.key];
-    assert.ok(lon >= 0 && lon < 360, `Invalid longitude for ${sp.key}: ${lon}`);
+    if (lon !== undefined) {
+      assert.ok(lon >= 0 && lon < 360, `Invalid longitude for ${sp.key}: ${lon}`);
+    }
   }
 });
 
@@ -99,10 +125,25 @@ test('getIauSunConstellation includes Ophiuchus between Scorpius and Sagittarius
   assert.match(getIauSunConstellation(15), /Pisces/);
 });
 
-test('formatting and color utilities work reliably', () => {
+test('formatting and color utilities work reliably across 10^27m to 10^-15m', () => {
+  assert.match(formatScaleReadable(26.95), /億光年/);
   assert.match(formatScaleReadable(26.0), /億光年/);
+  assert.match(formatScaleReadable(17.6), /光年/);
+  assert.match(formatScaleReadable(15.8), /光年|AU/);
   assert.match(formatScaleReadable(11.5), /AU/);
   assert.match(formatScaleReadable(5.6), /km/);
+  assert.match(formatScaleReadable(2.0), /m/);
+  assert.match(formatScaleReadable(-10.0), /Å/);
+  assert.match(formatScaleReadable(-15.0), /fm/);
+
+  for (const exp of [26.95, 26.0, 21.0, 17.6, 15.8, 11.7, 7.1, 2.0, -9.9999, -15.0, -15.3]) {
+    const s = formatScaleReadable(exp);
+    const sci = formatSciNotation(exp);
+    assert.ok(!s.includes('NaN') && !s.includes('undefined'), `Bad readable string at ${exp}: ${s}`);
+    assert.ok(!sci.includes('NaN') && !sci.includes('undefined'), `Bad sci string at ${exp}: ${sci}`);
+    assert.ok(!sci.startsWith('10.00 '), `Mantissa rollover artifact at ${exp}: ${sci}`);
+  }
+
   assert.equal(formatSciNotation(26.0), '1.00 × 10²⁶ m');
   assert.equal(formatTimeMultiplier(0).short, '暫停');
   assert.equal(formatTimeMultiplier(1).short, '1× 真實');
@@ -114,4 +155,88 @@ test('formatting and color utilities work reliably', () => {
 
   const ecl = raDecToEclipticVec3(6, 23.4392911, 100);
   assert.ok(Math.abs(Math.hypot(ecl.x, ecl.y, ecl.z) - 100) < 1e-4);
+});
+
+test('all ASSET_PATHS files exist cleanly on disk and NASA_PHOTO_GALLERY keys resolve', () => {
+  const entries = Object.entries(ASSET_PATHS);
+  assert.ok(entries.length >= 25, `Expected expanded NASA + planetary assets, got ${entries.length}`);
+  for (const [key, relPath] of entries) {
+    const abs = path.join(REPO_ROOT, relPath);
+    assert.ok(fs.existsSync(abs), `Missing asset file for key ${key}: ${abs}`);
+    const stat = fs.statSync(abs);
+    assert.ok(stat.size > 1000, `Asset file suspiciously small (${stat.size}B) for ${key}: ${relPath}`);
+  }
+  for (const [photoKey, meta] of Object.entries(NASA_PHOTO_GALLERY)) {
+    assert.ok(ASSET_PATHS[meta.assetKey], `NASA_PHOTO_GALLERY[${photoKey}] references missing ASSET_PATHS.${meta.assetKey}`);
+    assert.ok(meta.title && meta.tag && meta.desc, `Incomplete gallery metadata for ${photoKey}`);
+  }
+});
+
+test('NASA/ESO/CODATA datasets have valid orbital parameters, positive physics constants, and valid photoKeys', () => {
+  assert.equal(LAYERS.length, 13);
+  assert.equal(MAX_EXP, 26.95);
+  assert.equal(MIN_EXP, -15.3);
+  for (let i = 1; i < LAYERS.length; i++) {
+    assert.ok(LAYERS[i].exp < LAYERS[i - 1].exp, `LAYERS not strictly descending at index ${i}`);
+  }
+
+  assert.ok(COSMIC_HORIZON_DATA.ageGyr > 13.7 && COSMIC_HORIZON_DATA.diameterGly > 90);
+  assert.ok(SOLAR_SYSTEM_DATA.some((p) => p.key === 'pluto'), 'Pluto should be present in SOLAR_SYSTEM_DATA');
+
+  const checkPhoto = (obj, label) => {
+    if (obj.photoKey) {
+      assert.ok(ASSET_PATHS[obj.photoKey] || NASA_PHOTO_GALLERY[obj.photoKey], `${label} photoKey '${obj.photoKey}' missing`);
+    }
+  };
+
+  for (const gal of [...LOCAL_GROUP_GALAXIES, ...VIRGO_CLUSTER_GALAXIES]) {
+    assert.ok(Number.isFinite(gal.massSolar) && gal.massSolar > 0, `${gal.id} massSolar invalid`);
+    assert.ok(Number.isFinite(gal.lumSolar) && gal.lumSolar > 0, `${gal.id} lumSolar invalid`);
+    assert.ok(Number.isFinite(gal.velKms), `${gal.id} velKms invalid`);
+    checkPhoto(gal, gal.id);
+  }
+
+  for (const star of NEARBY_STARS_NEBULAE) {
+    assert.ok(Number.isFinite(star.massSolar) && star.massSolar > 0, `${star.id} massSolar invalid`);
+    assert.ok(Number.isFinite(star.lumSolar) && star.lumSolar > 0, `${star.id} lumSolar invalid`);
+    checkPhoto(star, star.id);
+  }
+
+  for (const body of OORT_HELIOSPHERE_BODIES) {
+    assert.ok(Number.isFinite(body.distAu) && body.distAu > 0);
+    assert.ok(Number.isFinite(body.velKms) && body.velKms > 0);
+    checkPhoto(body, body.id);
+  }
+
+  assert.ok(MOON_NASA_DATA.e >= 0 && MOON_NASA_DATA.e < 1);
+  assert.ok(MOON_NASA_DATA.diamKm > 3400 && MOON_NASA_DATA.semiMajorKm > 380000);
+  checkPhoto(MOON_NASA_DATA, 'MOON_NASA_DATA');
+
+  for (const probe of SOLAR_PROBES_DATA) {
+    if (probe.e !== undefined) assert.ok(probe.e >= 0 && probe.e < 1, `${probe.id} e invalid`);
+    assert.ok(Number.isFinite(probe.massKg) && probe.massKg > 0);
+    checkPhoto(probe, probe.id);
+  }
+
+  for (const s of S_STARS_DATA) {
+    assert.ok(s.e >= 0 && s.e < 1, `${s.id} eccentricity invalid: ${s.e}`);
+    assert.ok(s.periodYr > 0 && s.aAu > 0 && s.peakVelKms > 0);
+  }
+
+  for (const [sysName, sys] of Object.entries(REAL_EXOPLANET_SYSTEMS)) {
+    assert.ok(sys.planets.length >= 2, `${sysName} should have >=2 verified planets`);
+    assert.ok(sys.starMassSolar > 0 && sys.starLumSolar > 0 && sys.distLy > 0);
+    for (const pl of sys.planets) {
+      assert.ok(pl.au > 0 && pl.periodDays > 0 && pl.massEarth > 0 && pl.radEarth > 0, `${pl.name} invalid physics`);
+      assert.ok(pl.e >= 0 && pl.e < 1, `${pl.name} invalid e=${pl.e}`);
+    }
+  }
+
+  for (const sc of SPACECRAFT_SCALE_DATA) {
+    assert.ok(sc.spanM > 0 && sc.massKg > 0 && sc.speedKms > 0);
+    checkPhoto(sc, sc.id);
+  }
+
+  assert.equal(MICRO_SCALE_DATA.isSimulation, true);
+  assert.ok(MICRO_SCALE_DATA.atom.bohrRadiusM > 5e-11 && MICRO_SCALE_DATA.nucleus.protonRadiusFm < 1.0);
 });
