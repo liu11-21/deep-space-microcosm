@@ -62,6 +62,7 @@ import {
   buildSpacecraftScale,
   buildMicroScale
 } from './layers.js';
+import { createThreeLogoViewer } from './logo3d.js';
 
 (function () {
   'use strict';
@@ -1972,6 +1973,57 @@ import {
     document.getElementById('btn-close-help').addEventListener('click', closeHelp);
     document.getElementById('btn-help-ok').addEventListener('click', closeHelp);
     dom.helpModal.addEventListener('click', (e) => { if (e.target === dom.helpModal) closeHelp(); });
+
+    const logoModal = document.getElementById('logo-3d-modal');
+    const logoCanvas = document.getElementById('logo-3d-canvas');
+    const btnLogoAuto = document.getElementById('btn-logo-autospin');
+    const btnLogoWire = document.getElementById('btn-logo-wireframe');
+    let logoViewer = null, logoAutoSpin = true, logoWireframe = false;
+    const openLogoModal = () => {
+      if (!logoModal || !logoCanvas || typeof THREE === 'undefined') return;
+      logoModal.classList.remove('hidden');
+      logoModal.classList.add('flex');
+      if (!logoViewer) logoViewer = createThreeLogoViewer(THREE, logoCanvas);
+      logoViewer.resize();
+      audio.playPing(659.25, 0.45);
+    };
+    const closeLogoModal = () => {
+      if (!logoModal) return;
+      logoModal.classList.add('hidden');
+      logoModal.classList.remove('flex');
+      if (logoViewer) {
+        logoViewer.dispose();
+        logoViewer = null;
+      }
+    };
+    document.getElementById('btn-logo-3d')?.addEventListener('click', openLogoModal);
+    document.getElementById('btn-close-logo-3d')?.addEventListener('click', closeLogoModal);
+    logoModal?.addEventListener('click', (e) => { if (e.target === logoModal) closeLogoModal(); });
+    btnLogoAuto?.addEventListener('click', () => {
+      logoAutoSpin = !logoAutoSpin;
+      btnLogoAuto.classList.toggle('active', logoAutoSpin);
+      logoViewer?.setAutoSpin(logoAutoSpin);
+    });
+    btnLogoWire?.addEventListener('click', () => {
+      logoWireframe = !logoWireframe;
+      btnLogoWire.classList.toggle('active', logoWireframe);
+      logoViewer?.setWireframe(logoWireframe);
+    });
+    document.getElementById('btn-logo-reset')?.addEventListener('click', () => logoViewer?.resetView());
+    document.getElementById('btn-logo-download-glb')?.addEventListener('click', () => {
+      if (!logoViewer) return;
+      const bytes = logoViewer.exportGLBBytes();
+      const blob = new Blob([bytes], { type: 'model/gltf-binary' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'deep_space_logo.glb';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('已匯出深空微觀 3D Logo (.glb)');
+    });
 
     window.addEventListener('resize', () => {
       if (!renderer || !camera) return;

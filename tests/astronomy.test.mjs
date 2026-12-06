@@ -21,6 +21,7 @@ import {
 } from '../src/ephemeris.js';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createLogoParts, exportPartsToGLB } from '../src/logo3d.js';
 import {
   formatTimeMultiplier,
   ASSET_PATHS,
@@ -246,3 +247,31 @@ test('NASA/ESO/CODATA datasets have valid orbital parameters, positive physics c
   assert.equal(MICRO_SCALE_DATA.isSimulation, true);
   assert.ok(MICRO_SCALE_DATA.atom.bohrRadiusM > 5e-11 && MICRO_SCALE_DATA.nucleus.protonRadiusFm < 1.0);
 });
+
+test('procedural 3D Logo generates finite geometry and valid glTF 2.0 (.glb) binary asset', () => {
+  const parts = createLogoParts();
+  assert.ok(parts.length >= 12);
+  for (const part of parts) {
+    assert.ok(part.geometry.positions.length >= 9);
+    assert.equal(part.geometry.positions.length, part.geometry.normals.length);
+    for (let i = 0; i < part.geometry.positions.length; i++) {
+      assert.ok(Number.isFinite(part.geometry.positions[i]), `${part.name} has non-finite vertex`);
+      assert.ok(Number.isFinite(part.geometry.normals[i]), `${part.name} has non-finite normal`);
+    }
+  }
+  const glb = exportPartsToGLB(parts);
+  const dv = new DataView(glb.buffer, glb.byteOffset, glb.byteLength);
+  assert.equal(dv.getUint32(0, true), 0x46546C67);
+  assert.equal(dv.getUint32(4, true), 2);
+  assert.equal(dv.getUint32(8, true), glb.byteLength);
+  const jsonLen = dv.getUint32(12, true);
+  assert.equal(dv.getUint32(16, true), 0x4E4F534A);
+  const gltf = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + jsonLen)));
+  assert.equal(gltf.asset.version, '2.0');
+  assert.equal(gltf.meshes.length, parts.length);
+  assert.ok(fs.existsSync(path.resolve('assets/logo.svg')));
+  assert.ok(fs.existsSync(path.resolve('assets/deep_space_logo.glb')));
+  const diskGlb = fs.readFileSync(path.resolve('assets/deep_space_logo.glb'));
+  assert.equal(diskGlb.byteLength, glb.byteLength);
+});
+
