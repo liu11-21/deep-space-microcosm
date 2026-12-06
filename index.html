@@ -100,7 +100,7 @@
   </header>
 
   <!-- RIGHT VERTICAL LOGARITHMIC SCALE BAR -->
-  <aside class="fixed right-2.5 top-1/2 -translate-y-1/2 z-20 hud-panel rounded-xl px-2 py-2.5 hidden md:flex flex-col items-end gap-1 pointer-events-auto">
+  <aside class="fixed right-2.5 top-[47%] -translate-y-1/2 z-20 hud-panel rounded-xl px-2 py-2 hidden md:flex flex-col items-end gap-1 pointer-events-auto">
     <div class="text-[9px] font-mono-tech text-sky-400/90 uppercase tracking-widest mb-0.5">LOG₁₀(m)</div>
     <div class="relative flex flex-col gap-1.5 pr-2" id="scale-ticks">
       <div class="absolute right-[3px] top-1.5 bottom-1.5 w-[2px] bg-slate-700/70 rounded-full overflow-hidden">
@@ -110,7 +110,7 @@
   </aside>
 
   <!-- SLEEK COMPACT & COLLAPSIBLE BOTTOM-LEFT HUD -->
-  <section id="bottom-hud" class="fixed bottom-2.5 left-2.5 z-20 hud-panel rounded-xl p-2.5 w-72 sm:w-80 pointer-events-auto transition-all">
+  <section id="bottom-hud" class="fixed bottom-2.5 inset-x-2.5 sm:inset-x-auto sm:left-2.5 z-20 hud-panel rounded-xl p-2.5 sm:w-80 pointer-events-auto transition-all max-h-[72vh] overflow-y-auto">
     <div class="flex items-center justify-between gap-1.5">
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-1.5">
@@ -122,7 +122,11 @@
         <div id="scale-readable" class="font-mono-tech text-xs font-semibold text-amber-300">930 億光年</div>
         <div id="scale-exponent" class="font-mono-tech text-[9.5px] text-slate-400">8.91 × 10²⁶ m</div>
       </div>
-      <button id="btn-toggle-hud" class="hud-btn w-6 h-6 rounded-md text-[10px] flex items-center justify-center shrink-0" title="收合或展開底部資訊面板">▾</button>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="btn-zoom-out-mini" class="hud-btn w-6 h-6 rounded-md text-[9.5px] flex items-center justify-center" title="上一層宏觀尺度">▲</button>
+        <button id="btn-dive-next-mini" class="hud-btn w-6 h-6 rounded-md text-[9.5px] text-amber-300 border-amber-400/40 flex items-center justify-center" title="下一層微觀推進">▼</button>
+        <button id="btn-toggle-hud" class="hud-btn w-6 h-6 rounded-md text-[10px] flex items-center justify-center" title="收合或展開底部資訊面板">▾</button>
+      </div>
     </div>
 
     <div id="hud-collapsible-body" class="mt-1.5 pt-1.5 border-t border-sky-500/20">
@@ -167,8 +171,8 @@
     </div>
   </section>
 
-  <!-- REAL GROUND PHOTOGRAPH CARD -->
-  <div id="wonder-photo-card" class="fixed bottom-11 right-2.5 z-20 hud-panel rounded-xl p-2 w-72 sm:w-80 hidden pointer-events-auto border-amber-400/45 shadow-2xl">
+  <!-- REAL NASA / GROUND PHOTOGRAPH CARD -->
+  <div id="wonder-photo-card" class="fixed left-2.5 right-2.5 bottom-[72px] sm:left-auto sm:right-2.5 md:right-[114px] sm:bottom-10 z-20 hud-panel rounded-xl p-2 sm:w-80 hidden pointer-events-auto border-amber-400/45 shadow-2xl">
     <div class="flex items-center justify-between gap-1.5 mb-1.5">
       <div class="flex items-center gap-1.5 min-w-0">
         <span class="text-amber-300 text-xs">📷</span>
@@ -180,9 +184,9 @@
       </div>
     </div>
     <div id="wphoto-frame" class="relative rounded-lg overflow-hidden border border-sky-500/30 cursor-pointer group">
-      <img id="wphoto-img" src="" alt="地面實景實拍" class="w-full h-40 object-cover transition-transform duration-500 group-hover:scale-105" />
+      <img id="wphoto-img" src="" alt="真實實拍影像" class="w-full h-32 sm:h-40 object-cover transition-transform duration-500 group-hover:scale-105" />
       <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent px-2 py-1.5 flex items-end justify-between">
-        <span id="wphoto-sub" class="text-[10px] text-slate-200 truncate">真實地面實拍 • 點擊放大</span>
+        <span id="wphoto-sub" class="text-[10px] text-slate-200 truncate">真實實拍 • 點擊放大</span>
         <span class="text-[9px] font-mono-tech text-emerald-300 bg-slate-950/70 px-1.5 py-0.5 rounded shrink-0 ml-1">REAL PHOTO</span>
       </div>
     </div>
@@ -234,7 +238,7 @@
     <div class="mt-1.5 flex items-center gap-1">
       <button id="btn-bday-look-sun" class="hud-btn flex-1 py-0.5 rounded text-[9.5px] text-amber-200 border-amber-400/35">仰望太陽星座</button>
       <button id="btn-bday-look-night" class="hud-btn flex-1 py-0.5 rounded text-[9.5px] text-emerald-200 border-emerald-400/35">當夜中天星空</button>
-      <button id="btn-bday-earth" class="hud-btn px-1.5 py-0.5 rounded text-[9.5px] text-sky-200">L4 月相</button>
+      <button id="btn-bday-earth" class="hud-btn px-1.5 py-0.5 rounded text-[9.5px] text-sky-200">L7 月相</button>
     </div>
   </div>
 
@@ -282,8 +286,8 @@
       </div>
 
       <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
-        <button id="btn-bday-go-earth" class="hud-btn px-3 py-1.5 rounded-lg text-xs text-sky-200 border-sky-400/40">前往當日地球與月相 (L4)</button>
-        <button id="btn-bday-apply" class="hud-btn active px-4 py-1.5 rounded-lg text-xs font-medium text-amber-200 border-amber-400/70">前往當日太陽系與星空 (L3)</button>
+        <button id="btn-bday-go-earth" class="hud-btn px-3 py-1.5 rounded-lg text-xs text-sky-200 border-sky-400/40">前往當日地球與月相 (L7)</button>
+        <button id="btn-bday-apply" class="hud-btn active px-4 py-1.5 rounded-lg text-xs font-medium text-amber-200 border-amber-400/70">前往當日太陽系與星空 (L6)</button>
       </div>
     </div>
   </div>

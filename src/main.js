@@ -129,12 +129,14 @@ import {
     bdayPrevMidnight: document.getElementById('bday-prev-midnight'), bdayPrevMoon: document.getElementById('bday-prev-moon'),
     bdayPrevPlanets: document.getElementById('bday-prev-planets'),
     btnJumpBh: document.getElementById('btn-jump-bh'), btnTimeScale: document.getElementById('btn-time-scale'),
+    speedControlBar: document.getElementById('speed-control-bar'),
     speedSlider: document.getElementById('speed-slider'), speedReadout: document.getElementById('speed-readout'),
     btnSpdPause: document.getElementById('btn-spd-pause'), btnSpd1x: document.getElementById('btn-spd-1x'),
     btnSpdRot: document.getElementById('btn-spd-rot'), btnSpdOrb: document.getElementById('btn-spd-orb'),
     btnAutoOrbit: document.getElementById('btn-auto-orbit'), btnAutoDive: document.getElementById('btn-autodive'), autoDiveDot: document.getElementById('autodive-dot'),
     btnContour: document.getElementById('btn-contour'), btnAudio: document.getElementById('btn-audio'), audioIcon: document.getElementById('audio-icon'), audioLabel: document.getElementById('audio-label'),
     btnToggleHud: document.getElementById('btn-toggle-hud'), hudBody: document.getElementById('hud-collapsible-body'),
+    btnZoomOutMini: document.getElementById('btn-zoom-out-mini'), btnDiveNextMini: document.getElementById('btn-dive-next-mini'),
     wonderPhotoCard: document.getElementById('wonder-photo-card'), wphotoTitle: document.getElementById('wphoto-title'),
     wphotoImg: document.getElementById('wphoto-img'), wphotoSub: document.getElementById('wphoto-sub'),
     wphotoSwitcher: document.getElementById('wphoto-switcher'),
@@ -247,6 +249,11 @@ import {
     buildBtns(dom.lbSwitcher);
   }
 
+  function syncHudCollapseUI() {
+    if (dom.hudBody) dom.hudBody.classList.toggle('hidden', state.hudCollapsed);
+    if (dom.btnToggleHud) dom.btnToggleHud.textContent = state.hudCollapsed ? '▴' : '▾';
+  }
+
   function showNasaPhotoCard(photoKey) {
     if (!dom.wonderPhotoCard || !photoKey) return;
     const item = NASA_PHOTO_GALLERY[photoKey];
@@ -264,6 +271,10 @@ import {
     dom.lbDesc.textContent = item.desc;
     if (dom.wphotoSwitcher) dom.wphotoSwitcher.innerHTML = '';
     if (dom.lbSwitcher) dom.lbSwitcher.innerHTML = '';
+    if (window.innerWidth < 640 && !state.hudCollapsed) {
+      state.hudCollapsed = true;
+      syncHudCollapseUI();
+    }
     dom.wonderPhotoCard.classList.remove('hidden');
   }
 
@@ -326,6 +337,10 @@ import {
       dom.lbCoords.textContent = site.metrics['地理座標'];
       dom.lbDesc.textContent = site.desc;
       renderLandmarkSwitchers(siteIdx);
+    }
+    if (!state.photoCardDismissed && window.innerWidth < 640 && !state.hudCollapsed) {
+      state.hudCollapsed = true;
+      syncHudCollapseUI();
     }
     dom.wonderPhotoCard.classList.toggle('hidden', state.photoCardDismissed);
   }
@@ -483,13 +498,17 @@ import {
     scene.add(landingClouds);
   }
 
+  const SUP_CHARS = { '-': '⁻', '.': '·', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+  const toSupStr = (val) => String(val).split('').map((ch) => SUP_CHARS[ch] || ch).join('');
+
   let scaleTickEls = [];
   function initScaleTicksUI() {
     scaleTickEls = LAYERS.map((layer, idx) => {
       const btn = document.createElement('button');
       btn.className = 'scale-tick flex items-center gap-1.5 text-right bg-transparent border-0 p-0';
       btn.dataset.layer = idx;
-      btn.innerHTML = `<span class="tick-label text-[9.5px] font-mono-tech text-slate-400">${layer.code} <span class="text-[8.5px] opacity-75">10^${layer.exp}</span></span><span class="tick-dot w-2 h-2 rounded-full bg-slate-600 transition-all z-10"></span>`;
+      btn.title = `${layer.code} • ${layer.zh}`;
+      btn.innerHTML = `<span class="tick-label text-[9.5px] font-mono-tech text-slate-400">${layer.code} <span class="text-[9px] opacity-80">10${toSupStr(layer.exp)}</span></span><span class="tick-dot w-2 h-2 rounded-full bg-slate-600 transition-all z-10"></span>`;
       btn.addEventListener('click', () => {
         if (isLayerSkipped(idx)) {
           if (isBlackHoleBranch(state)) {
@@ -632,10 +651,22 @@ import {
 
     if (dom.layerDesc) dom.layerDesc.textContent = descText;
     dom.scannerHeader.textContent = title;
+    if (dom.speedControlBar) {
+      const showSpeed = (key === 'local_group' || key === 'galaxy' || key === 'interstellar' || key === 'oort' || key === 'solar_system' || key === 'planet');
+      dom.speedControlBar.classList.toggle('hidden', !showSpeed);
+    }
+    if (dom.btnSats) {
+      const satRelevant = key === 'planet' && isRealEarthBranch(state);
+      dom.btnSats.classList.toggle('opacity-45', !satRelevant);
+    }
+    if (dom.btnZodiac) {
+      const zodiacRelevant = key !== 'surface' && key !== 'spacecraft' && key !== 'micro';
+      dom.btnZodiac.classList.toggle('opacity-45', !zodiacRelevant);
+    }
     if (!metrics) return;
     let html = '';
     for (const [k, v] of Object.entries(metrics)) {
-      html += `<div class="bg-slate-900/60 border border-slate-700/40 rounded px-1.5 py-0.5"><div class="text-[8.5px] text-slate-400 uppercase truncate">${k}</div><div class="font-mono-tech text-[10px] text-sky-100 truncate">${v}</div></div>`;
+      html += `<div class="bg-slate-900/60 border border-slate-700/40 rounded px-1.5 py-0.5"><div class="text-[8.5px] text-slate-400 uppercase truncate">${k}</div><div class="font-mono-tech text-[10px] text-sky-100 leading-snug break-words">${v}</div></div>`;
     }
     dom.scannerGrid.innerHTML = html;
   }
@@ -676,7 +707,18 @@ import {
             }
           });
           dom.poiLayer.appendChild(el);
-          activePoiElements.push({ el, poi, prevVisible: null, prevLocked: null, prevOp: '' });
+          activePoiElements.push({
+            el,
+            labelEl: el.querySelector('.poi-label'),
+            poi,
+            prevVisible: null,
+            prevLocked: null,
+            prevOp: '',
+            prevLabelDy: 0,
+            sx: 0,
+            sy: 0,
+            prio: 0
+          });
         });
       }
     }
@@ -687,6 +729,7 @@ import {
     let closestScIdx = state.branch.sc, closestScreenDist = Infinity;
     _poiCamDir.copy(camera.position).normalize();
 
+    const visibleItems = [];
     for (const item of activePoiElements) {
       _poiWorldVec.copy(item.poi.localPos);
       if (item.poi.parentMesh) item.poi.parentMesh.localToWorld(_poiWorldVec);
@@ -714,13 +757,57 @@ import {
       } else {
         const px = (_poiWorldVec.x * 0.5 + 0.5) * width;
         const py = (-_poiWorldVec.y * 0.5 + 0.5) * height;
-        item.el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        item.el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-10px, -50%)`;
         const isLocked = item.poi.index >= 0 && LAYER_BRANCH_SLOT[key] && getBranchValForLayer(idx) === item.poi.index;
-        const targetOp = (key === 'solar_system' && !isLocked && state.hoveredPoi !== item.poi) ? '0.82' : '1';
+        const isHov = state.hoveredPoi === item.poi;
+        item.sx = px;
+        item.sy = py;
+        item.prio = isHov ? 1000 : (isLocked ? 500 : (item.poi.isInfoOnly ? 10 : 100));
+        visibleItems.push(item);
+
+        const targetOp = (key === 'solar_system' && !isLocked && !isHov) ? '0.88' : '1';
         if (item.prevVisible !== true) { item.el.style.pointerEvents = 'auto'; item.prevVisible = true; }
         if (item.prevOp !== targetOp) { item.el.style.opacity = targetOp; item.prevOp = targetOp; }
         if (item.prevLocked !== isLocked) { item.el.classList.toggle('locked', isLocked); item.prevLocked = isLocked; }
       }
+    }
+
+    if (visibleItems.length > 1) {
+      visibleItems.sort((a, b) => b.prio - a.prio);
+      const placed = [];
+      const dyCandidates = [0, -30, 30, -60, 60, -90, 90, -120, 120];
+      const boxW = width < 640 ? 128 : 158;
+      const boxH = 29;
+      for (const item of visibleItems) {
+        let chosenDy = 0;
+        if (item.labelEl) {
+          let bestOverlap = Infinity;
+          for (const dy of dyCandidates) {
+            const ty = item.sy + dy - boxH * 0.5;
+            if (ty < 72 || ty + boxH > height - 54) continue;
+            const lx = item.sx + 10;
+            const rx = lx + boxW;
+            const by = ty + boxH;
+            let overlap = 0;
+            for (const b of placed) {
+              const ox = Math.min(rx, b.rx) - Math.max(lx, b.lx);
+              const oy = Math.min(by, b.by) - Math.max(ty, b.ty);
+              if (ox > 0 && oy > 0) overlap += ox * oy;
+            }
+            if (overlap === 0) { chosenDy = dy; bestOverlap = 0; break; }
+            if (overlap < bestOverlap) { bestOverlap = overlap; chosenDy = dy; }
+          }
+          const tyFinal = item.sy + chosenDy - boxH * 0.5;
+          placed.push({ lx: item.sx + 10, rx: item.sx + 10 + boxW, ty: tyFinal, by: tyFinal + boxH });
+          if (chosenDy !== item.prevLabelDy) {
+            item.labelEl.style.transform = chosenDy ? `translateY(${chosenDy}px)` : '';
+            item.prevLabelDy = chosenDy;
+          }
+        }
+      }
+    } else if (visibleItems.length === 1 && visibleItems[0].prevLabelDy !== 0) {
+      visibleItems[0].labelEl.style.transform = '';
+      visibleItems[0].prevLabelDy = 0;
     }
 
     if (key === 'cosmic_web' && !state.manualLockL1 && state.currentExp > 24.0 && closestScIdx !== state.branch.sc) {
@@ -1500,10 +1587,15 @@ import {
 
     dom.btnToggleHud.addEventListener('click', () => {
       state.hudCollapsed = !state.hudCollapsed;
-      dom.hudBody.classList.toggle('hidden', state.hudCollapsed);
-      dom.btnToggleHud.textContent = state.hudCollapsed ? '▴' : '▾';
+      syncHudCollapseUI();
+      if (!state.hudCollapsed && window.innerWidth < 640 && dom.wonderPhotoCard) {
+        state.photoCardDismissed = true;
+        dom.wonderPhotoCard.classList.add('hidden');
+      }
       audio.playPing(523.25, 0.35);
     });
+    if (dom.btnZoomOutMini) dom.btnZoomOutMini.addEventListener('click', () => document.getElementById('btn-zoom-out').click());
+    if (dom.btnDiveNextMini) dom.btnDiveNextMini.addEventListener('click', () => document.getElementById('btn-dive-next').click());
 
     document.getElementById('btn-dive-next').addEventListener('click', () => {
       state.autoDive = false;
@@ -1847,6 +1939,10 @@ import {
       renderBreadcrumb();
       updateTopBadge();
       updateScannerUI();
+      if (window.innerWidth < 640) {
+        state.hudCollapsed = true;
+        syncHudCollapseUI();
+      }
       syncWonderPhotoUI();
       bindEvents();
 
