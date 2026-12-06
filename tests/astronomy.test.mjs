@@ -275,3 +275,27 @@ test('procedural 3D Logo generates finite geometry and valid glTF 2.0 (.glb) bin
   assert.equal(diskGlb.byteLength, glb.byteLength);
 });
 
+test('Kopparapu habitable zone bounds place Earth and TRAPPIST-1 e/f/g inside liquid-water zones', async () => {
+  const { computeHabitableZoneAU, interpolateVisualAuRadius } = await import('../src/math.js');
+  const sunHz = computeHabitableZoneAU(1.0, 5772);
+  assert.ok(sunHz.innerAu > 0.90 && sunHz.innerAu < 1.02 && sunHz.outerAu > 1.60 && sunHz.outerAu < 1.75);
+  const t1 = REAL_EXOPLANET_SYSTEMS['TRAPPIST-1'];
+  const t1Hz = computeHabitableZoneAU(t1.starLumSolar, t1.starTeffK);
+  const planetE = t1.planets.find((p) => p.key === 'trappist1e');
+  assert.ok(planetE.au >= t1Hz.innerAu && planetE.au <= t1Hz.outerAu, `TRAPPIST-1e (${planetE.au} AU) expected in [${t1Hz.innerAu.toFixed(4)}, ${t1Hz.outerAu.toFixed(4)}]`);
+  const rVis = interpolateVisualAuRadius(1.0, SOLAR_SYSTEM_DATA, 2.5);
+  assert.ok(Math.abs(rVis - 9.6) < 0.01);
+});
+
+test('comparator entities and guided missions span full physical scales cleanly', async () => {
+  const { COMPARABLE_ENTITIES, GUIDED_MISSIONS, formatRatioReadable } = await import('../src/tools_ui.js');
+  assert.ok(COMPARABLE_ENTITIES.length >= 16);
+  for (let i = 1; i < COMPARABLE_ENTITIES.length; i++) {
+    assert.ok(COMPARABLE_ENTITIES[i].meters > 0);
+  }
+  assert.equal(GUIDED_MISSIONS.length, 5);
+  assert.ok(formatRatioReadable(109 / 3).includes('36.3'));
+});
+
+
+

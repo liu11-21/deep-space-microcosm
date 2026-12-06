@@ -196,3 +196,38 @@ export function raDecToEclipticVec3(raHours, decDeg, radius, outVec) {
   if (typeof globalThis.THREE !== 'undefined') return new globalThis.THREE.Vector3(x, y, z);
   return { x, y, z };
 }
+
+export function computeHabitableZoneAU(lumSolar, teffK = 5772) {
+  const L = Math.max(1e-6, lumSolar || 1);
+  const t = Math.max(-3500, Math.min(2500, (teffK || 5772) - 5780));
+  // Kopparapu et al. (2013) moist/runaway greenhouse inner edge & maximum greenhouse outer edge
+  const sIn = Math.max(0.55, 1.014 + 8.177e-5 * t + 1.706e-9 * t * t);
+  const sOut = Math.max(0.20, 0.3438 + 5.894e-5 * t + 1.656e-9 * t * t);
+  const innerAu = Math.sqrt(L / sIn);
+  const outerAu = Math.sqrt(L / sOut);
+  return { innerAu, outerAu };
+}
+
+export function interpolateVisualAuRadius(au, refBodies, starVisRad = 2.5) {
+  if (!refBodies || refBodies.length === 0) return starVisRad + au * 4;
+  const sorted = [...refBodies]
+    .filter((b) => Number.isFinite(b.au) && Number.isFinite(b.aVis))
+    .sort((a, b) => a.au - b.au);
+  if (sorted.length === 0) return starVisRad + au * 4;
+  if (au <= sorted[0].au) {
+    const frac = Math.max(0, au / Math.max(1e-6, sorted[0].au));
+    return starVisRad + 0.6 + frac * Math.max(0.5, sorted[0].aVis - (starVisRad + 0.6));
+  }
+  for (let i = 1; i < sorted.length; i++) {
+    if (au <= sorted[i].au) {
+      const span = Math.max(1e-6, sorted[i].au - sorted[i - 1].au);
+      const t = (au - sorted[i - 1].au) / span;
+      return sorted[i - 1].aVis + t * (sorted[i].aVis - sorted[i - 1].aVis);
+    }
+  }
+  const last = sorted[sorted.length - 1];
+  const prev = sorted.length > 1 ? sorted[sorted.length - 2] : { au: 0, aVis: starVisRad };
+  const slope = (last.aVis - prev.aVis) / Math.max(1e-6, last.au - prev.au);
+  return last.aVis + (au - last.au) * Math.min(slope, 8.0);
+}
+

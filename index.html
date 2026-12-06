@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
   <link rel="stylesheet" href="styles/app.css" />
+  <link rel="stylesheet" href="styles/upgrades.css" />
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script type="module" src="src/main.js"></script>
 </head>
@@ -64,7 +65,7 @@
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-1 pointer-events-auto">
+    <div class="hud-top-actions pointer-events-auto">
       <button id="btn-birthday" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-amber-200 border-amber-400/50" title="輸入生日，計算並展示當日的太陽系排列、12 星座與真實月相">
         <span>✦ 生日星空</span>
       </button>
@@ -96,6 +97,17 @@
       <button id="btn-audio" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1" title="開啟或靜音宇宙懸空環境音">
         <span id="audio-icon">🔇</span>
         <span class="hidden sm:inline" id="audio-label">音效關</span>
+      </button>
+      <button id="btn-comparator" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-sky-200" title="雙天體與建築真實大小並排對照計算器">
+        <span>⚖</span>
+        <span class="hidden sm:inline">比對</span>
+      </button>
+      <button id="btn-missions" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-emerald-200 border-emerald-400/40" title="一鍵進入精選天文探索導覽路線">
+        <span>🧭</span>
+        <span class="hidden sm:inline">導覽</span>
+      </button>
+      <button id="btn-postcard" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1" title="擷取當前宇宙畫面匯出 1600×900 天文明信片 PNG">
+        <span>📷</span>
       </button>
       <button id="btn-help" class="hud-btn rounded-lg px-2 py-1 text-[11px]" title="操作說明">?</button>
     </div>
@@ -338,6 +350,70 @@
         </div>
         <button id="btn-logo-download-glb" class="hud-btn active px-3.5 py-1 rounded-lg text-xs font-medium text-amber-200 border-amber-400/60">⬇ 下載 .glb 3D 模型</button>
       </div>
+    </div>
+  </div>
+
+  <!-- L12 QUANTUM ORBITAL & P-P FUSION CONTROLS -->
+  <div id="micro-controls-bar" class="hud-floating-subbar hud-panel rounded-xl px-2.5 py-2 hidden pointer-events-auto">
+    <div class="flex flex-wrap items-center gap-2 text-[11px]">
+      <span class="font-mono-tech text-[9.5px] uppercase tracking-wider text-sky-300">波函數</span>
+      <div class="hud-pill-bar" id="micro-orbital-pills">
+        <button class="hud-pill active" data-orb="1s">1s 球對稱</button>
+        <button class="hud-pill" data-orb="2p">2p 啞鈴</button>
+        <button class="hud-pill" data-orb="3d">3d 環葉瓣</button>
+      </div>
+      <span class="font-mono-tech text-[9.5px] uppercase tracking-wider text-amber-300 ml-1">p-p 融合</span>
+      <div class="hud-pill-bar" id="micro-fusion-pills">
+        <button class="hud-pill amber active" data-fstep="0">自動循環</button>
+        <button class="hud-pill amber" data-fstep="1">① p+p→²H</button>
+        <button class="hud-pill amber" data-fstep="2">② ²H+p→³He+γ</button>
+        <button class="hud-pill amber" data-fstep="3">③ ³He→⁴He+2p</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCALE COMPARATOR MODAL -->
+  <div id="comparator-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="hud-panel rounded-2xl hud-modal-wide p-4 sm:p-5 text-sm border-sky-400/40">
+      <div class="flex items-center justify-between border-b border-sky-500/25 pb-2.5 mb-3">
+        <div>
+          <h2 class="font-semibold text-sky-100 text-base flex items-center gap-2">⚖ 跨尺度實體大小並排比對器</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">任選兩座天體、建築或次原子結構，即時對照真實尺寸比例並一鍵前往該 3D 尺度</p>
+        </div>
+        <button id="btn-close-cmp" class="hud-btn w-7 h-7 rounded-lg text-xs">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label for="cmp-select-a" class="block text-[10.5px] text-sky-300 mb-1">目標 A</label>
+          <select id="cmp-select-a" class="w-full font-mono-tech text-xs bg-slate-950/90 border border-sky-500/35 rounded-lg px-2.5 py-1.5 text-sky-100"></select>
+        </div>
+        <div>
+          <label for="cmp-select-b" class="block text-[10.5px] text-amber-300 mb-1">目標 B</label>
+          <select id="cmp-select-b" class="w-full font-mono-tech text-xs bg-slate-950/90 border border-amber-500/35 rounded-lg px-2.5 py-1.5 text-amber-100"></select>
+        </div>
+      </div>
+      <div class="cmp-stage mt-3">
+        <canvas id="cmp-canvas" width="660" height="240" style="width:100%;height:240px;display:block;"></canvas>
+      </div>
+      <div id="cmp-summary" class="mt-2.5 bg-slate-950/70 border border-sky-500/20 rounded-xl p-2.5 text-xs text-slate-200 leading-relaxed"></div>
+      <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
+        <button id="btn-cmp-go-a" class="hud-btn px-3 py-1 rounded-lg text-xs text-sky-200">飛往目標 A 現場</button>
+        <button id="btn-cmp-go-b" class="hud-btn px-3 py-1 rounded-lg text-xs text-amber-200 border-amber-400/50">飛往目標 B 現場</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GUIDED MISSIONS MODAL -->
+  <div id="missions-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="hud-panel rounded-2xl hud-modal-wide p-4 sm:p-5 text-sm border-emerald-400/40">
+      <div class="flex items-center justify-between border-b border-emerald-500/25 pb-2.5 mb-3">
+        <div>
+          <h2 class="font-semibold text-emerald-100 text-base flex items-center gap-2">🧭 精選天文探索導覽路線</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">一鍵穿越至關鍵天體、岩石表面地貌或亞原子量子核心現場</p>
+        </div>
+        <button id="btn-close-missions" class="hud-btn w-7 h-7 rounded-lg text-xs">✕</button>
+      </div>
+      <div id="missions-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
     </div>
   </div>
 

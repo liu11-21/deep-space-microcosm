@@ -63,6 +63,13 @@ import {
   buildMicroScale
 } from './layers.js';
 import { createThreeLogoViewer } from './logo3d.js';
+import {
+  COMPARABLE_ENTITIES,
+  GUIDED_MISSIONS,
+  formatRatioReadable,
+  renderComparatorCanvas,
+  exportCosmicPostcard
+} from './tools_ui.js';
 
 (function () {
   'use strict';
@@ -101,6 +108,7 @@ import { createThreeLogoViewer } from './logo3d.js';
     simSolarDays: 0, simBhYears: 0, simMoonDays: 0, simGalacticMyr: 0,
     orbitYaw: 0.45, orbitPitch: 0.30, targetYaw: 0.45, targetPitch: 0.30,
     isDragging: false, lastPointerX: 0, lastPointerY: 0,
+    microOrbitalMode: '1s', microFusionStep: 0,
     hoveredPoi: null, hoveredTerrainData: null, keysDown: {}
   };
 
@@ -233,7 +241,7 @@ import { createThreeLogoViewer } from './logo3d.js';
       refreshScaleTickStyles();
       return true;
     }
-    if (fm === 'spacecraft_earth' && targetIdx <= LAYER_IDX.planet) {
+    if ((fm === 'spacecraft_earth' || fm === 'moon_surface') && targetIdx <= LAYER_IDX.planet) {
       state.branch.focusMode = 'surface';
       markDirtyFromLayer(LAYER_IDX.surface);
       refreshScaleTickStyles();
@@ -445,6 +453,7 @@ import { createThreeLogoViewer } from './logo3d.js';
     else if (key === 'solar_system' && isSolarSystemBranch(state)) dom.nasaBadge.textContent = 'NASA JPL HORIZONS';
     else if (key === 'solar_system') dom.nasaBadge.textContent = 'EXOPLANET ARCHIVE';
     else if (key === 'planet' && isRealEarthBranch(state)) dom.nasaBadge.textContent = 'NASA BLUE MARBLE';
+    else if (key === 'surface' && state.branch.focusMode === 'moon_surface') dom.nasaBadge.textContent = 'NASA LRO / APOLLO 11';
     else if (key === 'surface' && isRealTaiwanBranch(state)) dom.nasaBadge.textContent = 'ESRI SAT + SRTM DEM';
     else if (key === 'surface' && isWorldWonderBranch(state)) dom.nasaBadge.textContent = 'ESRI 3D WONDER';
     else if (key === 'spacecraft') dom.nasaBadge.textContent = 'NASA 1:1 CAD SCALE';
@@ -454,7 +463,7 @@ import { createThreeLogoViewer } from './logo3d.js';
 
   function getLayerSeed(layerIdx) {
     const b = state.branch;
-    const modeTag = (layerIdx === LAYER_IDX.cosmic_web || layerIdx >= LAYER_IDX.spacecraft) ? `:${b.focusMode || 'surface'}` : '';
+    const modeTag = (layerIdx === LAYER_IDX.cosmic_web || layerIdx >= LAYER_IDX.surface) ? `:${b.focusMode || 'surface'}` : '';
     return `${state.masterSeed}:${LAYERS[layerIdx].key}:${b.sc}-${b.localGal}-${b.galCore}-${b.star}-${b.planet}-${b.site}${modeTag}`;
   }
 
@@ -617,7 +626,7 @@ import { createThreeLogoViewer } from './logo3d.js';
       if (fm === 'spacecraft_earth' && isRealEarthBranch(state)) {
         items.push({ label: 'ISS 載具 1:1', layerIdx: LAYER_IDX.spacecraft, exp: LAYERS[LAYER_IDX.spacecraft].exp, active: state.activeLayerIdx === LAYER_IDX.spacecraft });
       } else {
-        items.push({ label: earthSite ? earthSite.shortName : '地表', layerIdx: LAYER_IDX.surface, exp: LAYERS[LAYER_IDX.surface].exp, active: state.activeLayerIdx >= LAYER_IDX.orbital && state.activeLayerIdx <= LAYER_IDX.surface });
+        items.push({ label: fm === 'moon_surface' ? '月球寧靜海' : (earthSite ? earthSite.shortName : '地表'), layerIdx: LAYER_IDX.surface, exp: LAYERS[LAYER_IDX.surface].exp, active: state.activeLayerIdx >= LAYER_IDX.orbital && state.activeLayerIdx <= LAYER_IDX.surface });
       }
     }
     items.forEach((it, idx) => {
@@ -790,13 +799,17 @@ import { createThreeLogoViewer } from './logo3d.js';
               updateAutoDiveUI();
               const fmVal = poi.focusBranch === 'hudf'
                 ? 'hudf'
-                : (poi.focusBranch === 'spacecraft'
-                  ? (key === 'planet' ? 'spacecraft_earth' : 'spacecraft_solar')
-                  : 'solar_core');
+                : (poi.focusBranch === 'moon_surface'
+                  ? 'moon_surface'
+                  : (poi.focusBranch === 'spacecraft'
+                    ? (key === 'planet' ? 'spacecraft_earth' : 'spacecraft_solar')
+                    : 'solar_core'));
               state.branch.focusMode = fmVal;
               const targetIdx = poi.focusBranch === 'hudf'
                 ? LAYER_IDX.cosmic_web
-                : (poi.focusBranch === 'spacecraft' ? LAYER_IDX.spacecraft : LAYER_IDX.micro);
+                : (poi.focusBranch === 'moon_surface'
+                  ? LAYER_IDX.surface
+                  : (poi.focusBranch === 'spacecraft' ? LAYER_IDX.spacecraft : LAYER_IDX.micro));
               refreshScaleTickStyles();
               renderBreadcrumb();
               updateTopBadge();
@@ -810,9 +823,11 @@ import { createThreeLogoViewer } from './logo3d.js';
               audio.playPing(659.25, 0.55);
               showToast(poi.focusBranch === 'hudf'
                 ? '已潛入哈伯極深空場 (Hubble XDF)：回溯至 134.3 億年前早期宇宙星系'
-                : (poi.focusBranch === 'solar_core'
-                  ? '已進入太陽內部：即將下潛至氫原子 (1 Å) 與質子 p-p 核融合 (0.84 fm)'
-                  : `已進入 1:1 航太載具實尺對比：${poi.name}`));
+                : (poi.focusBranch === 'moon_surface'
+                  ? '已降落月球寧靜海 (Apollo 11 著陸區 3D 月表地形)'
+                  : (poi.focusBranch === 'solar_core'
+                    ? '已進入太陽內部：即將下潛至氫原子 (1 Å) 與質子 p-p 核融合 (0.84 fm)'
+                    : `已進入 1:1 航太載具實尺對比：${poi.name}`)));
               return;
             }
             if (poi.isInfoOnly) {
@@ -923,10 +938,18 @@ import { createThreeLogoViewer } from './logo3d.js';
       }
     }
 
-    if (visibleItems.length > 1) {
+    if (visibleItems.length > 0) {
       visibleItems.sort((a, b) => b.prio - a.prio);
       const placed = [];
-      const dyCandidates = [0, -32, 32, -64, 64, -96, 96, -128, 128];
+      if (width >= 640 && dom.bottomHud) {
+        const r = dom.bottomHud.getBoundingClientRect();
+        if (r.width > 10 && r.height > 10) placed.push({ lx: r.left - 4, rx: r.right + 4, ty: r.top - 4, by: r.bottom + 4 });
+      }
+      if (dom.wonderPhotoCard && !dom.wonderPhotoCard.classList.contains('hidden')) {
+        const r = dom.wonderPhotoCard.getBoundingClientRect();
+        if (r.width > 10 && r.height > 10) placed.push({ lx: r.left - 4, rx: r.right + 4, ty: r.top - 4, by: r.bottom + 4 });
+      }
+      const dyCandidates = [0, -32, 32, -64, 64, -96, 96, -128, 128, -160, 160];
       const boxH = 30;
       for (const item of visibleItems) {
         let chosenDy = 0;
@@ -956,9 +979,6 @@ import { createThreeLogoViewer } from './logo3d.js';
           }
         }
       }
-    } else if (visibleItems.length === 1 && visibleItems[0].prevLabelDy !== 0) {
-      visibleItems[0].labelEl.style.transform = '';
-      visibleItems[0].prevLabelDy = 0;
     }
 
     if (key === 'cosmic_web' && state.branch.focusMode !== 'hudf' && !state.manualLockL1 && state.currentExp > 24.0 && closestScIdx !== state.branch.sc) {
@@ -1352,7 +1372,7 @@ import { createThreeLogoViewer } from './logo3d.js';
     if (orbitTxt !== prevOrbitDegText) { dom.orbitBadge.textContent = orbitTxt; prevOrbitDegText = orbitTxt; }
 
     // Atmospheric sky-entry dive fades in around surface (5.6) and cleanly restores vacuum before spacecraft (2.0) / micro
-    const atmoEntry = isBlackHoleBranch(state) ? 0 : Math.max(0, Math.min(1, (7.25 - state.currentExp) / (7.25 - 5.90)));
+    const atmoEntry = (isBlackHoleBranch(state) || state.branch.focusMode === 'moon_surface') ? 0 : Math.max(0, Math.min(1, (7.25 - state.currentExp) / (7.25 - 5.90)));
     const atmoExit = Math.max(0, Math.min(1, (state.currentExp - 3.6) / (5.1 - 3.6)));
     const atmoRaw = atmoEntry * atmoExit;
     const atmoT = atmoRaw * atmoRaw * (3 - 2 * atmoRaw);
@@ -1588,14 +1608,23 @@ import { createThreeLogoViewer } from './logo3d.js';
       dynTitle = bh ? '事件視界邊界 • 不可再深入' : (isRealEarthBranch(state) ? '地球 • NASA 衛星圖資與世界奇景' : (solarP ? `${solarP.name} • 軌道實景` : `${sc.shortName} • 確認系外行星`));
       dynEn = bh ? 'EVENT HORIZON LIMIT' : (isRealEarthBranch(state) ? 'BLUE MARBLE EARTH' : (solarP ? `FLUX ${solarP.relFlux}x` : 'EXOPLANET'));
     } else if (curL.key === 'surface') {
-      if (isRealEarthBranch(state) && state.customEarthTarget) { dynTitle = `全球真實地表 • ${state.customEarthTarget.label}`; dynEn = 'GLOBAL SAT + SRTM'; }
+      if (isRealEarthBranch(state) && state.branch.focusMode === 'moon_surface') { dynTitle = '月球表面 3D • 寧靜海 (Apollo 11)'; dynEn = 'NASA LRO / APOLLO 11'; }
+      else if (isRealEarthBranch(state) && state.customEarthTarget) { dynTitle = `全球真實地表 • ${state.customEarthTarget.label}`; dynEn = 'GLOBAL SAT + SRTM'; }
       else if (isWorldWonderBranch(state) && earthSite) { dynTitle = `世界奇景 3D 實景 • ${earthSite.shortName}`; dynEn = '3D WONDER'; }
+      else if (solarP && solarP.key === 'mars') { dynTitle = state.branch.site === 1 ? '火星水手號峽谷 (-7 km • MOLA 模擬)' : '火星奧林帕斯山 (+21.9 km • MOLA 模擬)'; dynEn = 'MARS MOLA TERRAIN'; }
       else { dynTitle = isRealTaiwanBranch(state) ? '台灣真實衛星與 SRTM 地形' : `${solarP ? solarP.shortName : sc.shortName} 400km 地貌`; dynEn = isRealTaiwanBranch(state) ? 'TAIWAN SRTM' : 'SURFACE 400KM'; }
     } else if (curL.key === 'micro') {
       const isNuc = state.currentExp < -12.8;
-      dynTitle = isNuc ? '質子 (0.84 fm) 與太陽核融合核心 (物理模擬)' : '氫原子 1s 電子機率雲 (1.06 Å • 物理模擬)';
-      dynEn = isNuc ? 'PROTON / FUSION SIM' : 'QUANTUM HYDROGEN SIM';
+      const orbLabel = state.microOrbitalMode === '2p' ? '2p_z 啞鈴形' : (state.microOrbitalMode === '3d' ? '3d_z² 環葉瓣' : '1s 球對稱');
+      const fNames = ['太陽 p-p 核融合全鏈', '① p+p → ²H+e⁺+ν', '② ²H+p → ³He+γ', '③ ³He+³He → ⁴He+2p'];
+      dynTitle = isNuc
+        ? `質子 (0.84 fm) • ${fNames[state.microFusionStep || 0]}`
+        : `氫原子 ${orbLabel} 電子機率雲 (1.06 Å • 物理模擬)`;
+      dynEn = isNuc ? 'PROTON / P-P FUSION' : `HYDROGEN ${state.microOrbitalMode.toUpperCase()} WAVEFN`;
     }
+    const microBar = document.getElementById('micro-controls-bar');
+    if (microBar) microBar.classList.toggle('hidden', curL.key !== 'micro');
+    document.body.classList.toggle('micro-active', curL.key === 'micro');
 
     const badgeTxt = `${curL.code} • ${dynEn}`;
     if (badgeTxt !== prevBadgeText) { dom.layerBadge.textContent = badgeTxt; prevBadgeText = badgeTxt; }
@@ -2071,7 +2100,163 @@ import { createThreeLogoViewer } from './logo3d.js';
       showToast('已匯出深空微觀 3D Logo (.glb)');
     });
 
+    document.querySelectorAll('#micro-orbital-pills [data-orb]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.microOrbitalMode = btn.dataset.orb || '1s';
+        document.querySelectorAll('#micro-orbital-pills [data-orb]').forEach((b) => b.classList.toggle('active', b === btn));
+        const mInst = layerInstances[LAYER_IDX.micro];
+        if (mInst && mInst.setOrbitalMode) mInst.setOrbitalMode(state.microOrbitalMode);
+        if (state.currentExp < -12.8) state.targetExp = LAYERS[LAYER_IDX.micro].exp;
+        audio.playPing(587.33, 0.4);
+        showToast(`已切換氫原子波函數：${btn.textContent}`);
+      });
+    });
+    document.querySelectorAll('#micro-fusion-pills [data-fstep]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.microFusionStep = Number(btn.dataset.fstep || 0);
+        document.querySelectorAll('#micro-fusion-pills [data-fstep]').forEach((b) => b.classList.toggle('active', b === btn));
+        if (state.currentExp > -13.0) state.targetExp = -15.0;
+        audio.playPing(698.46, 0.45);
+        showToast(`核融合階段：${btn.textContent}`);
+      });
+    });
+
+    const jumpToPresetTarget = (cfg) => {
+      if (!cfg) return;
+      state.customEarthTarget = null;
+      state.autoDive = false;
+      state.zodiacFocusActive = false;
+      updateAutoDiveUI();
+      state.branch = { ...cfg.branch };
+      state.manualLockL1 = true;
+      const dirtyStart = LAYER_IDX[cfg.dirtyFrom || 'cosmic_web'];
+      const targetIdx = LAYER_IDX[cfg.layerKey || 'surface'];
+      refreshScaleTickStyles();
+      markDirtyFromLayer(dirtyStart);
+      ensureLayerBuilt(targetIdx);
+      state.targetExp = cfg.targetExp !== undefined ? cfg.targetExp : LAYERS[targetIdx].exp;
+      audio.playPing(659.25, 0.6);
+      renderBreadcrumb();
+      updateTopBadge();
+      updateScannerUI();
+    };
+
+    const cmpModal = document.getElementById('comparator-modal');
+    const cmpSelA = document.getElementById('cmp-select-a');
+    const cmpSelB = document.getElementById('cmp-select-b');
+    const cmpCanvas = document.getElementById('cmp-canvas');
+    const cmpSummary = document.getElementById('cmp-summary');
+    const syncComparatorView = () => {
+      if (!cmpSelA || !cmpSelB || !cmpCanvas) return;
+      const a = COMPARABLE_ENTITIES.find((e) => e.id === cmpSelA.value) || COMPARABLE_ENTITIES[11];
+      const b = COMPARABLE_ENTITIES.find((e) => e.id === cmpSelB.value) || COMPARABLE_ENTITIES[9];
+      renderComparatorCanvas(cmpCanvas, a, b);
+      const ratio = a.meters / b.meters;
+      if (cmpSummary) {
+        cmpSummary.innerHTML = ratio >= 1
+          ? `<strong class="text-sky-300">${a.name}</strong> 的尺度約為 <strong class="text-amber-300">${b.name}</strong> 的 <strong class="text-white font-mono-tech">${formatRatioReadable(ratio)}</strong>（即需約 ${formatRatioReadable(ratio)} 個目標 B 並排）。<div class="text-slate-400 mt-1">${a.note} ｜ ${b.note}</div>`
+          : `<strong class="text-amber-300">${b.name}</strong> 的尺度約為 <strong class="text-sky-300">${a.name}</strong> 的 <strong class="text-white font-mono-tech">${formatRatioReadable(1 / ratio)}</strong>（即需約 ${formatRatioReadable(1 / ratio)} 個目標 A 並排）。<div class="text-slate-400 mt-1">${a.note} ｜ ${b.note}</div>`;
+      }
+    };
+    if (cmpSelA && cmpSelB) {
+      COMPARABLE_ENTITIES.forEach((ent) => {
+        cmpSelA.add(new Option(ent.name, ent.id));
+        cmpSelB.add(new Option(ent.name, ent.id));
+      });
+      cmpSelA.value = 'taiwan';
+      cmpSelB.value = 'olympus';
+      cmpSelA.addEventListener('change', syncComparatorView);
+      cmpSelB.addEventListener('change', syncComparatorView);
+    }
+    const closeCmp = () => { cmpModal?.classList.add('hidden'); cmpModal?.classList.remove('flex'); };
+    document.getElementById('btn-comparator')?.addEventListener('click', () => {
+      cmpModal?.classList.remove('hidden');
+      cmpModal?.classList.add('flex');
+      syncComparatorView();
+      audio.playPing(587.33, 0.45);
+    });
+    document.getElementById('btn-close-cmp')?.addEventListener('click', closeCmp);
+    cmpModal?.addEventListener('click', (e) => { if (e.target === cmpModal) closeCmp(); });
+    document.getElementById('btn-cmp-go-a')?.addEventListener('click', () => {
+      const a = COMPARABLE_ENTITIES.find((e) => e.id === cmpSelA?.value);
+      closeCmp();
+      jumpToPresetTarget(a);
+      if (a) showToast(`已飛往對比目標 A：${a.name}`);
+    });
+    document.getElementById('btn-cmp-go-b')?.addEventListener('click', () => {
+      const b = COMPARABLE_ENTITIES.find((e) => e.id === cmpSelB?.value);
+      closeCmp();
+      jumpToPresetTarget(b);
+      if (b) showToast(`已飛往對比目標 B：${b.name}`);
+    });
+
+    const misModal = document.getElementById('missions-modal');
+    const misList = document.getElementById('missions-list');
+    const closeMissions = () => { misModal?.classList.add('hidden'); misModal?.classList.remove('flex'); };
+    if (misList) {
+      misList.innerHTML = '';
+      GUIDED_MISSIONS.forEach((m) => {
+        const card = document.createElement('button');
+        card.className = 'mission-card';
+        card.innerHTML = `<div class="font-mono-tech text-[10px] text-emerald-300">${m.badge}</div><div class="text-xs font-semibold text-white mt-0.5">${m.title}</div><div class="text-[11px] text-slate-300 mt-1 leading-snug">${m.desc}</div>`;
+        card.addEventListener('click', () => {
+          closeMissions();
+          jumpToPresetTarget(m);
+          showToast(`🧭 已啟動導覽：${m.title}`);
+        });
+        misList.appendChild(card);
+      });
+    }
+    document.getElementById('btn-missions')?.addEventListener('click', () => {
+      misModal?.classList.remove('hidden');
+      misModal?.classList.add('flex');
+      audio.playPing(659.25, 0.45);
+    });
+    document.getElementById('btn-close-missions')?.addEventListener('click', closeMissions);
+    misModal?.addEventListener('click', (e) => { if (e.target === misModal) closeMissions(); });
+
+    document.getElementById('btn-postcard')?.addEventListener('click', () => {
+      const uri = exportCosmicPostcard({
+        renderer, scene, camera,
+        badge: dom.layerBadge?.textContent,
+        title: dom.layerTitle?.textContent,
+        readable: dom.scaleReadable?.textContent,
+        expText: dom.scaleExponent?.textContent,
+        seed: state.masterSeed,
+        dateStr: j2000DaysToDateStr(state.epochJ2000Days + state.simSolarDays)
+      });
+      if (!uri) return;
+      let href = uri;
+      let objectUrl = null;
+      try {
+        const [hdr, b64] = uri.split(',');
+        const mime = (hdr.match(/:(.*?);/) || [])[1] || 'image/png';
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        objectUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+        href = objectUrl;
+      } catch {
+        // Fallback to raw data URI if Blob conversion is unavailable
+      }
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = `deep_space_postcard_${LAYERS[state.activeLayerIdx].code.toLowerCase()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        if (a.parentNode) a.parentNode.removeChild(a);
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      }, 15000);
+      audio.playPing(783.99, 0.5);
+      showToast('📷 已匯出 1600×900 深空微觀紀念明信片 (.png)');
+    });
+
     window.addEventListener('resize', () => {
+      if (window.innerWidth < 640 && !state.hudCollapsed && dom.wonderPhotoCard && !dom.wonderPhotoCard.classList.contains('hidden')) {
+        state.hudCollapsed = true;
+        syncHudCollapseUI();
+      }
       if (!renderer || !camera) return;
       const w = Math.max(1, dom.container.clientWidth || window.innerWidth), h = Math.max(1, dom.container.clientHeight || window.innerHeight);
       camera.aspect = w / h;
