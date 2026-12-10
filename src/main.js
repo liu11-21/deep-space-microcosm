@@ -16,6 +16,7 @@ import {
   EARTH_SATELLITES_NORAD,
   EARTH_SITES,
   SOLAR_SYSTEM_DATA,
+  SPACECRAFT_SCALE_DATA,
   MICRO_SCALE_DATA,
   LAYERS,
   MIN_EXP,
@@ -321,6 +322,32 @@ import {
     dom.lbDesc.textContent = item.desc;
     if (dom.wphotoSwitcher) dom.wphotoSwitcher.innerHTML = '';
     if (dom.lbSwitcher) dom.lbSwitcher.innerHTML = '';
+    const isSpacecraftCard = SPACECRAFT_SCALE_DATA.some((sc) => sc.photoKey === photoKey);
+    if (isSpacecraftCard) {
+      SPACECRAFT_SCALE_DATA.forEach((sc) => {
+        const label = sc.id === 'iss' ? 'ISS' : sc.id === 'jwst' ? 'JWST' : sc.id === 'parker' ? 'Parker' : sc.id === 'roman' ? 'Roman 羅曼' : 'Hubble 哈伯';
+        const makeBtn = () => {
+          const b = document.createElement('button');
+          b.className = `hud-btn px-1.5 py-0.5 rounded text-[9.5px] ${sc.photoKey === photoKey ? 'active text-amber-200 border-amber-400/60' : 'text-slate-300'}`;
+          b.textContent = label;
+          b.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showNasaPhotoCard(sc.photoKey);
+            const curInst = layerInstances[state.activeLayerIdx];
+            if (curInst && curInst.pois) {
+              const targetPoi = curInst.pois.find((p) => p.photoKey === sc.photoKey);
+              if (targetPoi) {
+                state.hoveredPoi = targetPoi;
+                updateScannerUI();
+              }
+            }
+          });
+          return b;
+        };
+        if (dom.wphotoSwitcher) dom.wphotoSwitcher.appendChild(makeBtn());
+        if (dom.lbSwitcher) dom.lbSwitcher.appendChild(makeBtn());
+      });
+    }
     if (window.innerWidth < 640 && !state.hudCollapsed) {
       state.hudCollapsed = true;
       syncHudCollapseUI();
@@ -820,8 +847,17 @@ import {
               refreshScaleTickStyles();
               renderBreadcrumb();
               updateTopBadge();
-              if (poi.isSatellite && poi.satData) showSatellitePhotoCard(poi.satData);
-              else if (poi.photoKey) showNasaPhotoCard(poi.photoKey);
+              if (poi.isSatellite && poi.satData) {
+                state.pendingMissionPhoto = (poi.photoKey && LAYERS[targetIdx].key !== LAYERS[state.activeLayerIdx].key)
+                  ? { layerKey: LAYERS[targetIdx].key, photoKey: poi.photoKey }
+                  : null;
+                showSatellitePhotoCard(poi.satData);
+              } else if (poi.photoKey) {
+                state.pendingMissionPhoto = LAYERS[targetIdx].key !== LAYERS[state.activeLayerIdx].key
+                  ? { layerKey: LAYERS[targetIdx].key, photoKey: poi.photoKey }
+                  : null;
+                showNasaPhotoCard(poi.photoKey);
+              }
               markDirtyFromLayer(targetIdx);
               ensureLayerBuilt(targetIdx);
               state.hoveredPoi = poi;

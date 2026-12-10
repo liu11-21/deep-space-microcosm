@@ -232,6 +232,7 @@ export function buildSpacecraftScale(state) {
   const pois = [
     {
       index: 0,
+      isInfoOnly: true,
       name: SPACECRAFT_SCALE_DATA[0].name,
       type: '全長 109 m × 寬 73 m • 質量 ~420 噸',
       desc: SPACECRAFT_SCALE_DATA[0].desc + '（底部方格網每格 = 10 公尺真實比例對照）',
@@ -241,6 +242,7 @@ export function buildSpacecraftScale(state) {
     },
     {
       index: 1,
+      isInfoOnly: true,
       name: SPACECRAFT_SCALE_DATA[1].name,
       type: '遮陽板 21.2 × 14.2 m • 6.5 m 主鏡',
       desc: SPACECRAFT_SCALE_DATA[1].desc,
@@ -250,6 +252,7 @@ export function buildSpacecraftScale(state) {
     },
     {
       index: 2,
+      isInfoOnly: true,
       name: SPACECRAFT_SCALE_DATA[2].name,
       type: '全長 ~3.0 m • 685 kg • 最高 192 km/s',
       desc: SPACECRAFT_SCALE_DATA[2].desc,
@@ -259,6 +262,7 @@ export function buildSpacecraftScale(state) {
     },
     {
       index: 3,
+      isInfoOnly: true,
       name: SPACECRAFT_SCALE_DATA[3].name,
       type: '全長 12.7 m • 2.4 m 主鏡 • 300.8 MP WFI',
       desc: SPACECRAFT_SCALE_DATA[3].desc,
@@ -268,6 +272,7 @@ export function buildSpacecraftScale(state) {
     },
     {
       index: 4,
+      isInfoOnly: true,
       name: SPACECRAFT_SCALE_DATA[4].name,
       type: '全長 13.2 m • 太陽翼 12.0 m • 2.4 m 主鏡',
       desc: SPACECRAFT_SCALE_DATA[4].desc,
