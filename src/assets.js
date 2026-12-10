@@ -261,15 +261,21 @@ export function getAssetTexture(key, onReady) {
     return existing.tex;
   }
   const img = new Image();
+  img.decoding = 'async';
   const tex = new THREE.Texture(img);
-  tex.anisotropy = 4;
+  tex.anisotropy = 2;
   const entry = { tex, ready: false, callbacks: onReady ? [onReady] : [] };
   assetTexCache.set(key, entry);
-  img.onload = () => {
+  const finalize = () => {
+    if (entry.ready) return;
     tex.needsUpdate = true;
     entry.ready = true;
     for (const cb of entry.callbacks) cb(tex);
     entry.callbacks.length = 0;
+  };
+  img.onload = () => {
+    if (typeof img.decode === 'function') img.decode().then(finalize, finalize);
+    else finalize();
   };
   img.src = ASSET_PATHS[key] || '';
   return tex;

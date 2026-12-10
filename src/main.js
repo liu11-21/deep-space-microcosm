@@ -62,7 +62,6 @@ import {
   buildSpacecraftScale,
   buildMicroScale
 } from './layers.js';
-import { createThreeLogoViewer } from './logo3d.js';
 import {
   COMPARABLE_ENTITIES,
   GUIDED_MISSIONS,
@@ -870,7 +869,10 @@ import {
             poi,
             prevVisible: null,
             prevLocked: null,
+            prevFlip: null,
             prevOp: '',
+            prevTransform: '',
+            prevZ: '',
             prevLabelDy: 0,
             sx: 0,
             sy: 0,
@@ -883,6 +885,16 @@ import {
     if (!hasPois || !inst.group || !inst.group.visible) return;
     const width = dom.container.clientWidth || window.innerWidth;
     const height = dom.container.clientHeight || window.innerHeight;
+    // Measure static HUD obstacle rects BEFORE writing any POI transforms to avoid forced synchronous reflow
+    const hudObstacles = [];
+    if (width >= 640 && dom.bottomHud) {
+      const r = dom.bottomHud.getBoundingClientRect();
+      if (r.width > 10 && r.height > 10) hudObstacles.push({ lx: r.left - 4, rx: r.right + 4, ty: r.top - 4, by: r.bottom + 4 });
+    }
+    if (dom.wonderPhotoCard && !dom.wonderPhotoCard.classList.contains('hidden')) {
+      const r = dom.wonderPhotoCard.getBoundingClientRect();
+      if (r.width > 10 && r.height > 10) hudObstacles.push({ lx: r.left - 4, rx: r.right + 4, ty: r.top - 4, by: r.bottom + 4 });
+    }
     let closestScIdx = state.branch.sc, closestScreenDist = Infinity;
     _poiCamDir.copy(camera.position).normalize();
 
@@ -917,9 +929,13 @@ import {
         const py = (-_poiWorldVec.y * 0.5 + 0.5) * height;
         const bw = Math.min(item.boxW || 185, Math.min(260, width * 0.46));
         const flipLeft = px > width * 0.55 && (px + bw + 14 > width);
-        item.el.style.transform = flipLeft
+        const nextTransform = flipLeft
           ? `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(calc(-100% + 10px), -50%)`
           : `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-10px, -50%)`;
+        if (nextTransform !== item.prevTransform) {
+          item.el.style.transform = nextTransform;
+          item.prevTransform = nextTransform;
+        }
         if (item.prevFlip !== flipLeft) {
           item.el.classList.toggle('flip-left', flipLeft);
           item.prevFlip = flipLeft;
@@ -940,7 +956,8 @@ import {
           if (item.labelEl) item.labelEl.style.pointerEvents = 'auto';
           item.prevVisible = true;
         }
-        item.el.style.zIndex = String(12 + Math.round(item.prio / 50));
+        const nextZ = String(12 + Math.round(item.prio / 50));
+        if (nextZ !== item.prevZ) { item.el.style.zIndex = nextZ; item.prevZ = nextZ; }
         if (item.prevOp !== targetOp) { item.el.style.opacity = targetOp; item.prevOp = targetOp; }
         if (item.prevLocked !== isLocked) { item.el.classList.toggle('locked', isLocked); item.prevLocked = isLocked; }
       }
@@ -948,15 +965,7 @@ import {
 
     if (visibleItems.length > 0) {
       visibleItems.sort((a, b) => b.prio - a.prio);
-      const placed = [];
-      if (width >= 640 && dom.bottomHud) {
-        const r = dom.bottomHud.getBoundingClientRect();
-        if (r.width > 10 && r.height > 10) placed.push({ lx: r.left - 4, rx: r.right + 4, ty: r.top - 4, by: r.bottom + 4 });
-      }
-      if (dom.wonderPhotoCard && !dom.wonderPhotoCard.classList.contains('hidden')) {
-        const r = dom.wonderPhotoCard.getBoundingClientRect();
-        if (r.width > 10 && r.height > 10) placed.push({ lx: r.left - 4, rx: r.right + 4, ty: r.top - 4, by: r.bottom + 4 });
-      }
+      const placed = hudObstacles.slice();
       const dyCandidates = [0, -32, 32, -64, 64, -96, 96, -128, 128, -160, 160];
       const boxH = 30;
       for (const item of visibleItems) {
@@ -1111,7 +1120,11 @@ import {
       if (item.visible !== true) { el.style.display = 'flex'; item.visible = true; }
       const px = (_zProj.x * 0.5 + 0.5) * w;
       const py = (-_zProj.y * 0.5 + 0.5) * h;
-      el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      const nextZt = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      if (nextZt !== item.prevTransform) {
+        el.style.transform = nextZt;
+        item.prevTransform = nextZt;
+      }
     });
   }
 
@@ -1494,6 +1507,10 @@ import {
         alpha = u * u * (3 - 2 * u);
       }
       layerAlphas[i] = alpha;
+      if (alpha <= 0.015) {
+        inst.group.visible = false;
+        continue;
+      }
 
       inst.materials.forEach((m, mi) => {
         const base = inst.baseOpacities[mi] !== undefined ? inst.baseOpacities[mi] : 1.0;
@@ -2062,11 +2079,22 @@ import {
     const btnLogoAuto = document.getElementById('btn-logo-autospin');
     const btnLogoWire = document.getElementById('btn-logo-wireframe');
     let logoViewer = null, logoAutoSpin = true, logoWireframe = false;
-    const openLogoModal = () => {
+    const openLogoModal = async () => {
       if (!logoModal || !logoCanvas || typeof THREE === 'undefined') return;
       logoModal.classList.remove('hidden');
       logoModal.classList.add('flex');
-      if (!logoViewer) logoViewer = createThreeLogoViewer(THREE, logoCanvas);
+      if (!logoViewer) {
+        try {
+          const { createThreeLogoViewer } = await import('./logo3d.js');
+          if (logoModal.classList.contains('hidden')) return;
+          logoViewer = createThreeLogoViewer(THREE, logoCanvas);
+        } catch {
+          showToast('3D Logo 模組載入失敗，請重試');
+          return;
+        }
+      }
+      logoViewer.setAutoSpin?.(logoAutoSpin);
+      logoViewer.setWireframe?.(logoWireframe);
       logoViewer.resize();
       audio.playPing(659.25, 0.45);
     };
@@ -2281,7 +2309,16 @@ import {
     });
   }
 
+  let bootDismissed = false;
+  function dismissBootSplash() {
+    if (bootDismissed) return;
+    bootDismissed = true;
+    const sp = document.getElementById('boot-splash');
+    if (sp) sp.classList.add('done');
+  }
+
   function showFallback(msg) {
+    dismissBootSplash();
     if (dom.webglFallback) {
       dom.webglFallback.classList.remove('hidden');
       dom.webglFallback.classList.add('flex');
@@ -2307,6 +2344,7 @@ import {
       }
       updateScaleEngine(dt, elapsed);
       renderer.render(scene, camera);
+      if (!bootDismissed) dismissBootSplash();
       runtimeErrorCount = 0;
       animFrameId = requestAnimationFrame(animate);
     } catch {
@@ -2336,8 +2374,8 @@ import {
       camera = new THREE.PerspectiveCamera(46, w / h, 0.05, 500);
       camera.position.set(0, 6, 30);
 
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer = new THREE.WebGLRenderer({ antialias: true, stencil: false, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(w, h);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.12;

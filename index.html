@@ -5,15 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>深空微觀：真實天文物理與多尺度宇宙教學引擎 | COSMIC-LOG-ZOOM</title>
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" /></noscript>
   <link rel="stylesheet" href="styles/app.css" />
   <link rel="stylesheet" href="styles/upgrades.css" />
+  <link rel="modulepreload" href="src/main.js" />
+  <link rel="modulepreload" href="src/data.js" />
+  <link rel="modulepreload" href="src/math.js" />
+  <link rel="modulepreload" href="src/ephemeris.js" />
+  <link rel="modulepreload" href="src/assets.js" />
+  <link rel="modulepreload" href="src/shaders.js" />
+  <link rel="modulepreload" href="src/audio.js" />
+  <link rel="modulepreload" href="src/branch_utils.js" />
+  <link rel="modulepreload" href="src/layers.js" />
+  <link rel="modulepreload" href="src/layers_cosmic.js" />
+  <link rel="modulepreload" href="src/layers_solar.js" />
+  <link rel="modulepreload" href="src/layers_surface.js" />
+  <link rel="modulepreload" href="src/layers_micro.js" />
+  <link rel="modulepreload" href="src/tools_ui.js" />
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script type="module" src="src/main.js"></script>
 </head>
 <body>
+  <div id="boot-splash" aria-hidden="true">
+    <div class="boot-core">
+      <div class="boot-ring"></div>
+      <div class="boot-title">深空微觀 • ASTROPHYSICS 3D</div>
+      <div class="boot-sub">正在平行載入宇宙尺度模組與 WebGL 引擎…</div>
+    </div>
+  </div>
   <div id="canvas-container"></div>
   <div class="scanlines"></div>
 

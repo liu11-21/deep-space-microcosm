@@ -102,4 +102,64 @@ body.micro-active #toast {
   bottom: 9.4rem;
 }
 
+#boot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 45%, #071329 0%, #02050d 65%, #010206 100%);
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+  pointer-events: auto;
+}
+
+#boot-splash.done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.boot-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  text-align: center;
+  padding: 1rem;
+}
+
+.boot-ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 189, 248, 0.2);
+  border-top-color: #38bdf8;
+  border-right-color: #fbbf24;
+  animation: bootSpin 0.85s linear infinite;
+}
+
+.boot-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #e0f2fe;
+}
+
+.boot-sub {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+@keyframes bootSpin {
+  to { transform: rotate(360deg); }
+}
+
+.poi-label,
+.zodiac-tag {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(5, 11, 24, 0.92);
+}
+
 

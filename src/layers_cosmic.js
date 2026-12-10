@@ -80,7 +80,7 @@ import {
 export function buildDeepSpaceSkybox(state) {
   const group = new THREE.Group();
   const rand = mulberry32(hashString('NASA-DEEP-FIELD-360'));
-  const starCount = window.innerWidth < 768 ? 1800 : 3800;
+  const starCount = window.innerWidth < 768 ? 1400 : 2400;
   const positions = new Float32Array(starCount * 3);
   const colors = new Float32Array(starCount * 3);
   const starPalette = [
@@ -210,7 +210,7 @@ export function buildL0CMB(state) {
   const cmbTex = getAssetTexture('planck_cmb');
 
   // Inner Planck Cosmic Microwave Background all-sky sphere (PIA16873)
-  const cmbGeo = new THREE.SphereGeometry(52, 64, 48);
+  const cmbGeo = new THREE.SphereGeometry(52, 48, 32);
   const cmbMat = new THREE.MeshBasicMaterial({
     map: cmbTex,
     side: THREE.BackSide,
@@ -233,7 +233,7 @@ export function buildL0CMB(state) {
   group.add(new THREE.Mesh(wireGeo, wireMat));
 
   // Isotropic large-scale cosmic web seed envelope inside particle horizon
-  const nPts = window.innerWidth < 768 ? 1400 : 2800;
+  const nPts = window.innerWidth < 768 ? 1100 : 1800;
   const pos = new Float32Array(nPts * 3);
   const col = new Float32Array(nPts * 3);
   const cWarm = new THREE.Color(0xfbbf24), cCool = new THREE.Color(0x38bdf8), tc = new THREE.Color();
