@@ -35,6 +35,8 @@ export const ASSET_PATHS = {
   planet_uranus: 'assets/planet_uranus.jpg',
   planet_venus: 'assets/planet_venus.jpg',
   pluto: 'assets/pluto.jpg',
+  roman: 'assets/roman.jpg',
+  roman_carina: 'assets/roman_carina.jpg',
   sat_photo_f5: 'assets/sat_photo_f5.jpg',
   sat_photo_f7: 'assets/sat_photo_f7.jpg',
   sat_photo_gps3: 'assets/sat_photo_gps3.jpg',
@@ -139,6 +141,12 @@ export const NASA_PHOTO_GALLERY = {
     tag: 'NASA / ESA JWST • 距離 ~5,700 光年',
     desc: '韋伯太空望遠鏡近紅外相機穿透塵埃拍攝高約 4–5 光年的分子雲柱，內部正在誕生數十顆高質量年輕原恆星。'
   },
+  roman_carina: {
+    assetKey: 'roman_carina',
+    title: '船底座大星雲綜合區 Carina Nebula Complex (Roman 2026 首拍)',
+    tag: 'NASA ROMAN WFI • 2026/12/7 首曝十億像素影像',
+    desc: 'NASA 羅曼太空望遠鏡於 2026 年 12 月 7 日公開的首批實測十億像素寬視場影像！僅以 9 小時即拍下橫跨逾 19,000 平方光年的船底座恆星誕生熔爐，中央 Gum 31 電離氣泡與右下「宇宙懸崖」一覽無遺。'
+  },
   sun: {
     assetKey: 'sun_sdo',
     title: '太陽極紫外日冕觀測 Solar Dynamics Observatory',
@@ -174,6 +182,18 @@ export const NASA_PHOTO_GALLERY = {
     title: '詹姆斯・韋伯太空望遠鏡 JWST 主鏡測試',
     tag: 'NASA / ESA / CSA • 日地 L2 點',
     desc: '由 18 片鍍金鈹六角鏡構成的 6.5 公尺主鏡與 21.2×14.2 公尺五層遮陽板（發射重約 6,161 kg），常駐距地 150 萬公里 L2 光暈軌道。'
+  },
+  roman: {
+    assetKey: 'roman',
+    title: '南希・格雷絲・羅曼太空望遠鏡 (Roman Space Telescope)',
+    tag: 'NASA • 2026/8/30 發射 • 日地 L2 廣角巡天旗艦',
+    desc: '繼哈伯與韋伯後的 NASA 旗艦級紅外望遠鏡（2.4 m 主鏡、4,166 kg），2026 年 8 月 30 日發射進駐日地 L2 光暈軌道，搭載 3 億像素 WFI 廣角儀器（視場為哈伯 100 倍以上）與日冕儀 CGI，12 月公開首批影像。'
+  },
+  hubble: {
+    assetKey: 'sat_photo_hubble',
+    title: '哈伯太空望遠鏡 Hubble Space Telescope (STS-125)',
+    tag: 'NASA / ESA • 2.4 m 主鏡 • LEO ~520 km',
+    desc: '1990 年發射至今服役逾 36 年的經典太空望遠鏡，總長 13.2 公尺、太陽翼寬 12.0 公尺、質量 11.1 公噸，曾五次太空梭維修升級。'
   },
   iss: {
     assetKey: 'iss',
@@ -610,7 +630,9 @@ export const NEARBY_STARS_NEBULAE = [
   { id: 'vega', shortName: '織女星', name: '織女星 Vega (天琴座 α • A0Va)', type: '25.04 光年 • 光度基準星', ra: 18.616, dec: 38.784, distLy: 25.04, massSolar: 2.15, radSolar: 2.726, lumSolar: 40.1, teffK: 9600, velKms: -13.9, nodeColor: 0xbfdbfe, desc: '天文學視星等零點基準星之一（距地 25.04 光年，質量 2.15 M☉，光度 40.1 L☉），自轉僅 ~16 小時使赤道半徑（2.726 R☉）顯著大於極半徑（2.418 R☉），外圍環繞冷塵埃岩屑盤。', metrics: { '距地球': '25.04 光年 (7.68 pc)', '質量 / 扁率': '2.15 M☉ / 16h 自轉', '相對亮度': '40.1 L☉ (9,600 K)', '徑向速度': '-13.9 km/s' } },
   { id: 'trappist1', shortName: 'TRAPPIST-1', name: 'TRAPPIST-1 七顆系外行星系統', type: '40.66 光年 • NASA 實證 7 顆類地行星', ra: 23.108, dec: -5.043, distLy: 40.66, massSolar: 0.0898, radSolar: 0.1192, lumSolar: 0.00055, teffK: 2566, velKms: -51.7, nodeColor: 0xfb7185, exoSystemId: 'TRAPPIST-1', desc: '距地 40.66 光年寶瓶座的超冷紅矮星（M8V，2,566 K，半徑略大於木星、光度僅太陽 0.055%），擁有 NASA 迄今確認最多共面類地行星系統（b–h 七顆，軌道傾角約 89.7°–89.9° 近共面共振）。', metrics: { '距地球': '40.66 光年 (12.43 pc)', '質量 / 半徑': '0.0898 M☉ / 0.119 R☉', '相對亮度': '0.00055 L☉ (2,566 K)', '確認行星': 'b–h 共 7 顆類地星' } },
   { id: 'm42', shortName: '獵戶座大星雲', name: '獵戶座大星雲 Messier 42', type: '1,344 光年 • 24 光年分子造星區', ra: 5.588, dec: -5.391, distLy: 1344, spanLy: 24, massSolar: 2000, radSolar: 1, lumSolar: 2e5, teffK: 39000, velKms: 22.0, nodeColor: 0xf472b6, photoKey: 'm42', isNebula: true, desc: '距地 1,344 光年肉眼可見最亮彌漫星雲，直徑約 24 光年、總質量 ~2,000 M☉，由中心 O 型大質量四合星群驅動發光與行星盤誕生。', metrics: { '距地球 / 跨距': '1,344 光年 / ~24 光年', '估計質量': '~2,000 M☉', '天球座標': '05h35m, -5.4°', '影像來源': 'NASA / HST PIA01322' } },
-  { id: 'm16', shortName: '鷹狀星雲 M16', name: '鷹狀星雲「創生之柱」M16', type: '5,700 光年 • JWST 近紅外實測', ra: 18.313, dec: -13.79, distLy: 5700, spanLy: 70, massSolar: 12000, radSolar: 1, lumSolar: 3e5, teffK: 42000, velKms: 18.0, nodeColor: 0xfbbf24, photoKey: 'm16', isNebula: true, desc: '距地約 5,700 光年（蛇夫/巨蛇座邊界），JWST 實測「創生之柱」高約 4–5 光年，正在孕育大量原恆星。', metrics: { '距地球 / 柱高': '~5,700 光年 / ~4–5 光年', '星雲跨距': '~70 × 55 光年', '天球座標': '18h19m, -13.8°', '影像來源': 'NASA / JWST PIA25433' } }
+  { id: 'm16', shortName: '鷹狀星雲 M16', name: '鷹狀星雲「創生之柱」M16', type: '5,700 光年 • JWST 近紅外實測', ra: 18.313, dec: -13.79, distLy: 5700, spanLy: 70, massSolar: 12000, radSolar: 1, lumSolar: 3e5, teffK: 42000, velKms: 18.0, nodeColor: 0xfbbf24, photoKey: 'm16', isNebula: true, desc: '距地約 5,700 光年（蛇夫/巨蛇座邊界），JWST 實測「創生之柱」高約 4–5 光年，正在孕育大量原恆星。', metrics: { '距地球 / 柱高': '~5,700 光年 / ~4–5 光年', '星雲跨距': '~70 × 55 光年', '天球座標': '18h19m, -13.8°', '影像來源': 'NASA / JWST PIA25433' } },
+  { id: 'carina', shortName: '船底座星雲', name: '船底座大星雲 Carina Nebula (NGC 3372)', type: '8,500 光年 • Roman 2026 首張十億像素實拍', ra: 10.751, dec: -59.867, distLy: 8500, spanLy: 300, massSolar: 900000, radSolar: 1, lumSolar: 2e6, teffK: 40000, velKms: 20.0, nodeColor: 0x38bdf8, photoKey: 'roman_carina', isNebula: true, desc: '位於南天船底座約 8,500 光年、跨距約 300 光年的巨型恆星誕生熔爐！NASA 羅曼太空望遠鏡（Roman）於 2026 年 12 月 7 日僅以 9 小時即完成十億像素近紅外拼圖，清楚呈現中央 Gum 31 電離泡、宇宙懸崖與海山二（Eta Carinae）輻射雕塑結構。', metrics: { '距地球 / 跨距': '~8,500 光年 / ~300 光年', '涵蓋視場': '19,000 平方光年 (Roman)', '天球座標': '10h45m, -59.9°', '影像來源': 'NASA / Roman (2026/12)' } },
+  { id: 'betelgeuse', shortName: '參宿四 α Ori', name: '參宿四 Betelgeuse (獵戶座 α • M1-2 Ia)', type: '548 光年 • 764 R☉ 紅超巨星', ra: 5.919, dec: 7.407, distLy: 548, massSolar: 16.5, radSolar: 764, lumSolar: 126000, teffK: 3600, velKms: 21.9, nodeColor: 0xf97316, isInfoOnly: true, desc: '獵戶座肩部的巨型紅超巨星（距地約 548 光年），半徑高達太陽 764 倍（~3.55 AU，若置於太陽中心將吞沒水、金、地、火甚至逼近木星軌道！），處於核心融合晚期，預計十萬年內將以核塌縮超新星爆發。', metrics: { '距地球': '~548 光年', '半徑 / 光度': '~764 R☉ / 126,000 L☉', '表面溫度': '~3,600 K (M1-2 超巨星)', '天球座標': '05h55m, +7.4°' } }
 ];
 
 export const OORT_HELIOSPHERE_BODIES = [
@@ -672,6 +694,21 @@ export const SOLAR_PROBES_DATA = [
     photoKey: 'jwst',
     desc: '懸駐於距地球背日方向約 150 萬公里（0.010 AU）的日地 L2 拉格朗日點光暈軌道（半徑約 25–83 萬 km，週期 ~168 天），與地球同步以 ~29.8 km/s 繞日。配備 6.5 m 18 片鍍金鈹主鏡與 21.2×14.2 m 五層隔熱罩（質量 ~6,161 kg）。',
     metrics: { '軌道位置': '日地 L2 (距地 ~150 萬 km)', 'L2 光暈週期': '~168 天 / R ≈ 50 萬 km', '質量 / 尺寸': '~6,161 kg / 21.2×14.2 m', '主鏡口徑': '6.5 m (18 片鍍金鈹)' }
+  },
+  {
+    id: 'roman',
+    name: '羅曼太空望遠鏡 (Roman)',
+    type: '日地 L2 光暈軌道 • 2.4 m 廣角巡天望遠鏡',
+    l2OffsetAu: 0.01004,
+    haloRadiusAu: 0.0034,
+    haloPeriodDays: 175.0,
+    haloPhase: Math.PI * 0.88,
+    mirrorDiamM: 2.4,
+    sunshieldStr: '12.7 × 6.5 m',
+    massKg: 4166,
+    photoKey: 'roman',
+    desc: '2026 年 8 月 30 日發射進駐日地 L2 點（距地 ~150 萬 km），與韋伯並列雙旗艦紅外天文台。配備 2.4 m 輕量化主鏡與 3 億像素廣角儀器 WFI（視場為哈伯 100 倍以上）及日冕儀 CGI，同年 12 月首拍船底座星雲與銀河核心。',
+    metrics: { '軌道位置': '日地 L2 (距地 ~150 萬 km)', '寬場視場': '0.281 deg² (300.8 MP WFI)', '發射質量': '4,166 kg (Falcon Heavy)', '主鏡 / 狀態': '2.4 m • 2026/8 發射入軌' }
   }
 ];
 
@@ -765,7 +802,9 @@ export const REAL_EXOPLANET_SYSTEMS = {
 export const SPACECRAFT_SCALE_DATA = [
   { id: 'iss', name: 'ISS 國際太空站', spanM: 109, widthM: 73, massKg: 420000, speedKms: 7.66, photoKey: 'iss', desc: '人類於太空組裝的最大載人軌道結構，全長 109 公尺（相當於美式足球場）× 寬 73 公尺，質量約 420 公噸。' },
   { id: 'jwst', name: 'JWST 韋伯太空望遠鏡', spanM: 21.2, widthM: 14.2, massKg: 6161, speedKms: 29.8, photoKey: 'jwst', desc: '遮陽板尺寸 21.2 × 14.2 公尺如網球場大，主鏡口徑 6.5 公尺（哈伯 2.4 公尺的 6.25 倍集光面積），發射質量 ~6,161 kg。' },
-  { id: 'parker', name: 'Parker 帕克太陽探測器', spanM: 3.0, widthM: 2.3, massKg: 685, speedKms: 192.0, photoKey: 'parker', desc: '身長僅約 3 公尺（隔熱盾寬 2.3 公尺、質量 685 kg）如一輛小型房車，卻是人類速度最快的日冕探測器（192 km/s）。' }
+  { id: 'parker', name: 'Parker 帕克太陽探測器', spanM: 3.0, widthM: 2.3, massKg: 685, speedKms: 192.0, photoKey: 'parker', desc: '身長僅約 3 公尺（隔熱盾寬 2.3 公尺、質量 685 kg）如一輛小型房車，卻是人類速度最快的日冕探測器（192 km/s）。' },
+  { id: 'roman', name: 'Roman 羅曼太空望遠鏡', spanM: 12.7, widthM: 6.5, massKg: 4166, speedKms: 29.8, photoKey: 'roman', desc: '全長 12.7 公尺 × 寬 6.5 公尺（含展開式太陽能遮陽翼），搭載與哈伯同級的 2.4 公尺輕量化主鏡，但 3 億像素 WFI 紅外視場達哈伯 100 倍以上。' },
+  { id: 'hubble', name: 'Hubble 哈伯太空望遠鏡 (HST)', spanM: 13.2, widthM: 12.0, massKg: 11110, speedKms: 7.63, photoKey: 'hubble', desc: '機身長 13.2 公尺、太陽能翼展 12.0 公尺、質量 11.1 公噸，經典 2.4 公尺光學與紫外太空望遠鏡，與羅曼及韋伯同場 1:1 對照三代旗艦進化。' }
 ];
 
 export const MICRO_SCALE_DATA = {
@@ -797,14 +836,14 @@ export const LAYERS = [
   { id: 1,  key: 'cosmic_web',   code: 'L1',  exp: 25.8,  en: 'COSMIC WEB',             zh: '宇宙網與獨立超星系團',       desc: '五大 NASA/NED 實測超星系團（拉尼亞凱亞、室女、夏普力、英仙-雙魚、后髮），彼此依真實赤經赤緯獨立分佈。' },
   { id: 2,  key: 'local_group',  code: 'L2',  exp: 22.5,  en: 'LOCAL GROUP GALAXIES',   zh: '本星系群 / 星系團實景',      desc: '約 300–1,000 萬光年尺度：依 J2000 真實方位呈現銀河系、仙女座 M31、三角座 M33 與大小麥哲倫星系（或室女座 M87 等成員）。' },
   { id: 3,  key: 'galaxy',       code: 'L3',  exp: 21.0,  en: 'GALAXY CORE',            zh: '主星系結構與暗塵埃帶',       desc: '銀河系直徑 10.57 萬光年（10²¹ m），依據 NASA / HST / Chandra 數據呈現棒旋結構與銀心 Sgr A* 分支。' },
-  { id: 4,  key: 'interstellar', code: 'L4',  exp: 17.6,  en: 'STARS & NEBULAE',        zh: '鄰近恆星與發射星雲',         desc: '約 40 光年近域恆星立方體：太陽、比鄰星（4.24 ly）、南門二雙星、天狼星、織女星、TRAPPIST-1，以及獵戶/鷹狀星雲。' },
+  { id: 4,  key: 'interstellar', code: 'L4',  exp: 17.6,  en: 'STARS & NEBULAE',        zh: '鄰近恆星與發射星雲',         desc: '近域恆星與造星區：太陽、比鄰星、南門二、天狼星、織女星、參宿四（764 R☉）、TRAPPIST-1，以及獵戶、鷹狀與羅曼首拍船底座星雲。' },
   { id: 5,  key: 'oort',         code: 'L5',  exp: 15.8,  en: 'OORT CLOUD & HELIOPAUSE',zh: '歐特雲與太陽圈邊界',         desc: '約 4,200–100,000 AU：航海家一號（173 AU, +35°）與二號（143 AU, -48°）超越日球層頂（121 AU）進入星際介質。' },
-  { id: 6,  key: 'solar_system', code: 'L6',  exp: 13.5,  en: 'KEPLERIAN SYSTEM',       zh: '太陽系 / 真實系外行星 / S星', desc: '克卜勒軌道視界：太陽系八大行星+冥王星+帕克/JWST 探測器，或 NASA 實證系外系統（TRAPPIST-1 等），或 Sgr A* 實測 S 星群。' },
+  { id: 6,  key: 'solar_system', code: 'L6',  exp: 13.5,  en: 'KEPLERIAN SYSTEM',       zh: '太陽系 / 真實系外行星 / S星', desc: '克卜勒軌道視界：太陽系八大行星+冥王星+帕克/JWST/Roman 雙旗艦，或 NASA 實證系外系統（TRAPPIST-1 等），或 Sgr A* S 星群。' },
   { id: 7,  key: 'planet',       code: 'L7',  exp: 8.5,   en: 'PLANETARY ORBIT',        zh: '地月系統 / 行星軌道視角',    desc: '約 31.6 萬公里：NASA 晝夜地球、流動雲層、真實軌道月球（5.145° 傾角 / 1.022 km/s）、在軌衛星或外行星近景。' },
   { id: 8,  key: 'orbital',      code: 'L8',  exp: 7.0,   en: 'ORBITAL HORIZON',        zh: '近地軌道與大陸板塊帶',       desc: '1 萬公里尺度俯瞰行星曲率、雲系鋒面與地殼板塊斷層交界。' },
   { id: 9,  key: 'regional',     code: 'L9',  exp: 6.2,   en: 'REGIONAL BASIN',         zh: '低空區域海域與地表',         desc: '約 1,580 公里尺度穿過平流層雲幕，即將抵達鎖定的地表目標或世界奇景。' },
   { id: 10, key: 'surface',      code: 'L10', exp: 5.6,   en: 'SURFACE / WONDER',       zh: '地表實景地形與世界奇景',     desc: '約 400 公里島嶼尺度或世界奇景 3D 實景，支援 360° 環景檢視，並可繼續下潛至航太載具與量子微觀尺度。' },
-  { id: 11, key: 'spacecraft',   code: 'L11', exp: 2.0,   en: 'SPACECRAFT SCALE',       zh: '太空載具 1:1 實體對比',      desc: '約 100 公尺尺度：並排檢視 ISS 國際太空站（109 m）、JWST 韋伯（21.2 m）與帕克太陽探測器（3.0 m）真實體積比例。' },
+  { id: 11, key: 'spacecraft',   code: 'L11', exp: 2.0,   en: 'SPACECRAFT SCALE',       zh: '太空載具 1:1 實體對比',      desc: '約 100 公尺尺度：1:1 同場檢視 ISS（109 m）、JWST 韋伯（21.2 m）、Hubble 哈伯（13.2 m）、Roman 羅曼（12.7 m）與 Parker 探測器（3.0 m）。' },
   { id: 12, key: 'micro',        code: 'L12', exp: -10.0, en: 'QUANTUM & NUCLEAR',      zh: '量子原子與核物理微觀尺度',   desc: '10⁻¹⁰ m（氫原子 1.06 Å / 21 cm 譜線）直抵 10⁻¹⁵ m（質子半徑 0.84 fm 與太陽核心 p-p 核融合），以物理機率模型呈現。' }
 ];
 

@@ -108,7 +108,7 @@ import {
     simSolarDays: 0, simBhYears: 0, simMoonDays: 0, simGalacticMyr: 0,
     orbitYaw: 0.45, orbitPitch: 0.30, targetYaw: 0.45, targetPitch: 0.30,
     isDragging: false, lastPointerX: 0, lastPointerY: 0,
-    microOrbitalMode: '1s', microFusionStep: 0,
+    microOrbitalMode: '1s', microFusionStep: 0, pendingMissionPhoto: null,
     hoveredPoi: null, hoveredTerrainData: null, keysDown: {}
   };
 
@@ -332,6 +332,14 @@ import {
   function syncWonderPhotoUI(forceOpen = false) {
     if (!dom.wonderPhotoCard) return;
     const activeKey = LAYERS[state.activeLayerIdx].key;
+    if (state.pendingMissionPhoto) {
+      if (activeKey === state.pendingMissionPhoto.layerKey) {
+        const pk = state.pendingMissionPhoto.photoKey;
+        state.pendingMissionPhoto = null;
+        showNasaPhotoCard(pk);
+      }
+      return;
+    }
     if (lastShownPhotoSiteId && lastShownPhotoSiteId.startsWith('nasa_')) {
       const nKey = lastShownPhotoSiteId.slice(5);
       // Keep NASA card visible on the same layer or if active POI explicitly references it
@@ -2136,9 +2144,17 @@ import {
       ensureLayerBuilt(targetIdx);
       state.targetExp = cfg.targetExp !== undefined ? cfg.targetExp : LAYERS[targetIdx].exp;
       audio.playPing(659.25, 0.6);
+      state.pendingMissionPhoto = cfg.photoKey
+        ? { layerKey: cfg.layerKey || 'surface', photoKey: cfg.photoKey }
+        : null;
       renderBreadcrumb();
       updateTopBadge();
       updateScannerUI();
+      if (state.pendingMissionPhoto && LAYERS[state.activeLayerIdx].key === state.pendingMissionPhoto.layerKey) {
+        const pk = state.pendingMissionPhoto.photoKey;
+        state.pendingMissionPhoto = null;
+        showNasaPhotoCard(pk);
+      }
     };
 
     const cmpModal = document.getElementById('comparator-modal');

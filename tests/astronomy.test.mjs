@@ -289,11 +289,18 @@ test('Kopparapu habitable zone bounds place Earth and TRAPPIST-1 e/f/g inside li
 
 test('comparator entities and guided missions span full physical scales cleanly', async () => {
   const { COMPARABLE_ENTITIES, GUIDED_MISSIONS, formatRatioReadable } = await import('../src/tools_ui.js');
-  assert.ok(COMPARABLE_ENTITIES.length >= 16);
+  assert.ok(COMPARABLE_ENTITIES.length >= 20);
   for (let i = 1; i < COMPARABLE_ENTITIES.length; i++) {
     assert.ok(COMPARABLE_ENTITIES[i].meters > 0);
   }
-  assert.equal(GUIDED_MISSIONS.length, 5);
+  assert.equal(GUIDED_MISSIONS.length, 7);
+  assert.ok(GUIDED_MISSIONS.some((m) => m.id === 'roman_carina' && m.photoKey === 'roman_carina'));
+  assert.ok(GUIDED_MISSIONS.some((m) => m.id === 'roman_flagships' && m.photoKey === 'roman'));
+  assert.ok(NEARBY_STARS_NEBULAE.some((s) => s.id === 'carina' && s.photoKey === 'roman_carina'));
+  assert.ok(NEARBY_STARS_NEBULAE.some((s) => s.id === 'betelgeuse' && s.radSolar > 700));
+  assert.ok(SOLAR_PROBES_DATA.some((p) => p.id === 'roman' && p.mirrorDiamM === 2.4));
+  assert.ok(SPACECRAFT_SCALE_DATA.some((s) => s.id === 'roman' && s.photoKey === 'roman'));
+  assert.ok(SPACECRAFT_SCALE_DATA.some((s) => s.id === 'hubble' && s.photoKey === 'hubble'));
   assert.ok(formatRatioReadable(109 / 3).includes('36.3'));
 });
 

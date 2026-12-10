@@ -184,6 +184,51 @@ export function buildSpacecraftScale(state) {
   pspGroup.add(pspGlow);
   group.add(pspGroup);
 
+  // 4) NASA Nancy Grace Roman Space Telescope (12.7 m long x 6.5 m span, 2.4 m mirror, slanted baffle cowl) at x = -8.5, z = -6.2
+  const romanGroup = new THREE.Group();
+  romanGroup.position.set(-8.5, 2.2, -6.2);
+  const rBusHex = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.05, 6), goldMat);
+  rBusHex.rotation.z = Math.PI * 0.5;
+  rBusHex.position.x = -1.05;
+  const rTubeHex = new THREE.Mesh(new THREE.CylinderGeometry(0.60, 0.60, 1.85, 6), shieldMat);
+  rTubeHex.rotation.z = Math.PI * 0.5;
+  rTubeHex.position.x = 0.38;
+  // Iconic slanted aperture sunshade cowl
+  const rCowl = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 1.10, 8, 1, true, -Math.PI * 0.65, Math.PI * 1.3), shieldMat);
+  rCowl.rotation.z = Math.PI * 0.5;
+  rCowl.position.set(1.52, 0.08, 0);
+  const rMirror = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.06, 20), metalMat);
+  rMirror.rotation.z = Math.PI * 0.5;
+  rMirror.position.set(1.18, 0, 0);
+  // Wide deployable top solar/sunshield canopy & HGA dish
+  const rSolar = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.05, 1.62), solarMat);
+  rSolar.position.set(-0.05, 0.78, 0);
+  const rDish = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.14, 14, 1, true), darkMetalMat);
+  rDish.rotation.x = Math.PI;
+  rDish.position.set(-0.92, 1.02, 0);
+  romanGroup.add(rBusHex, rTubeHex, rCowl, rMirror, rSolar, rDish);
+  group.add(romanGroup);
+
+  // 5) Hubble Space Telescope HST (13.2 m x 12.0 m twin solar arrays, 2.4 m mirror, hinged aperture door) at x = 7.8, z = -6.2
+  const hubbleGroup = new THREE.Group();
+  hubbleGroup.position.set(7.8, 2.2, -6.2);
+  const hBody = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 3.30 * scaleFactor * 4.0 * 0.25, 16), metalMat);
+  hBody.rotation.z = Math.PI * 0.5;
+  const hAft = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.95, 16), shieldMat);
+  hAft.rotation.z = Math.PI * 0.5;
+  hAft.position.x = -1.05;
+  const hDoor = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.50, 0.05, 16), darkMetalMat);
+  hDoor.position.set(1.72, 0.45, 0);
+  hDoor.rotation.z = -0.55;
+  const hWingL = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.04, 1.48), solarMat);
+  hWingL.position.set(0.1, 0, 1.25);
+  const hWingR = hWingL.clone();
+  hWingR.position.set(0.1, 0, -1.25);
+  const hHga = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.72, 6), metalMat);
+  hHga.position.set(0.2, 0.62, 0);
+  hubbleGroup.add(hBody, hAft, hDoor, hWingL, hWingR, hHga);
+  group.add(hubbleGroup);
+
   const pois = [
     {
       index: 0,
@@ -211,6 +256,24 @@ export function buildSpacecraftScale(state) {
       photoKey: 'parker',
       localPos: pspGroup.position.clone().add(new THREE.Vector3(0, 1.2, 0)),
       metrics: { '尺寸 / 隔熱盾': '~3.0 m × 2.3 m', '發射質量': '685 kg', '峰值速度': '192 km/s (NASA 最快)', '近日點': '0.046 AU' }
+    },
+    {
+      index: 3,
+      name: SPACECRAFT_SCALE_DATA[3].name,
+      type: '全長 12.7 m • 2.4 m 主鏡 • 300.8 MP WFI',
+      desc: SPACECRAFT_SCALE_DATA[3].desc,
+      photoKey: 'roman',
+      localPos: romanGroup.position.clone().add(new THREE.Vector3(0, 1.5, 0)),
+      metrics: { '全長 × 翼展': '12.7 m × 6.5 m', '主鏡 / 儀器': '2.4 m • WFI + CGI', '發射質量': '4,166 kg (2026/8)', 'L2 軌道': '距地 150 萬 km' }
+    },
+    {
+      index: 4,
+      name: SPACECRAFT_SCALE_DATA[4].name,
+      type: '全長 13.2 m • 太陽翼 12.0 m • 2.4 m 主鏡',
+      desc: SPACECRAFT_SCALE_DATA[4].desc,
+      photoKey: 'hubble',
+      localPos: hubbleGroup.position.clone().add(new THREE.Vector3(0, 1.5, 0)),
+      metrics: { '全長 × 翼展': '13.2 m × 12.0 m', '主鏡 / 質量': '2.4 m / 11,110 kg', '低地軌道': '~520 km (28.5°)', '任務年代': '1990 年至今' }
     }
   ];
 
@@ -223,6 +286,8 @@ export function buildSpacecraftScale(state) {
       issGroup.rotation.y = Math.sin(elapsed * 0.15) * 0.08;
       jwstGroup.rotation.y += dt * 0.12;
       pspGroup.rotation.y -= dt * 0.25;
+      romanGroup.rotation.y += dt * 0.10;
+      hubbleGroup.rotation.y -= dt * 0.10;
     }
   };
 }

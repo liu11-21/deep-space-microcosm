@@ -4,6 +4,8 @@ export const COMPARABLE_ENTITIES = [
   { id: 'proton', name: '質子 Proton (0.84 fm)', meters: 1.6828e-15, color: '#f43f5e', note: '由 2 上 1 下夸克構成的強作用力核子', layerKey: 'micro', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'solar_core' }, targetExp: -15.0 },
   { id: 'hydrogen', name: '氫原子波耳直徑 (1.06 Å)', meters: 1.058e-10, color: '#38bdf8', note: '1s 基態電子雲機率直徑，較質子大 62,900 倍', layerKey: 'micro', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'solar_core' }, targetExp: -10.0 },
   { id: 'parker', name: '帕克太陽探測器 (3.0 m)', meters: 3.0, color: '#fb923c', note: 'NASA 速度最快人造探測器 (192 km/s)', layerKey: 'spacecraft', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'spacecraft_solar' }, targetExp: 2.0 },
+  { id: 'roman', name: '羅曼太空望遠鏡 (12.7 m)', meters: 12.7, color: '#38bdf8', note: '2026 年 8 月發射進駐 L2，3 億像素 WFI 視場為哈伯 100×', layerKey: 'spacecraft', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'spacecraft_solar' }, targetExp: 2.0, photoKey: 'roman' },
+  { id: 'hubble', name: '哈伯太空望遠鏡 (13.2 m)', meters: 13.2, color: '#c084fc', note: '1990 年至今 2.4 m 經典光學望遠鏡（含 12 m 太陽翼）', layerKey: 'spacecraft', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'spacecraft_earth' }, targetExp: 2.0, photoKey: 'hubble' },
   { id: 'jwst', name: '韋伯望遠鏡遮陽板 (21.2 m)', meters: 21.2, color: '#facc15', note: '日地 L2 點 6.5m 主鏡與五層 Kapton 隔熱盾', layerKey: 'spacecraft', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'spacecraft_solar' }, targetExp: 2.0 },
   { id: 'iss', name: '國際太空站 ISS (109 m)', meters: 109.0, color: '#60a5fa', note: '全長相當於標準美式足球場含兩側太陽翼', layerKey: 'spacecraft', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'spacecraft_earth' }, targetExp: 2.0 },
   { id: 'colosseum', name: '羅馬競技場 (189 m)', meters: 189.0, color: '#d6c3a5', note: '古羅馬最大橢圓石灰華露天圓形劇場長軸', layerKey: 'surface', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 4, focusMode: 'surface' } },
@@ -17,6 +19,8 @@ export const COMPARABLE_ENTITIES = [
   { id: 'sun', name: '太陽直徑 (139 萬 km)', meters: 1392700000, color: '#fde047', note: '直徑為地球 109 倍，佔太陽系總質量 99.86%', layerKey: 'solar_system', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' } },
   { id: 'trappist1', name: 'TRAPPIST-1 全七星直徑 (0.124 AU)', meters: 1.852e10, color: '#fb7185', note: '7 顆類地行星整個系統小於人馬座 A* 事件視界！', layerKey: 'solar_system', branch: { sc: 0, localGal: 0, galCore: 0, star: 5, planet: 3, site: 0, focusMode: 'surface' } },
   { id: 'sgra', name: '人馬座 A* 事件視界 (2,400 萬 km)', meters: 2.4e10, color: '#f59e0b', note: '429.7 萬太陽質量銀河核心黑洞陰影', layerKey: 'planet', branch: { sc: 0, localGal: 0, galCore: 3, star: 0, planet: 0, site: 0, focusMode: 'surface' } },
+  { id: 'betelgeuse', name: '參宿四紅超巨星直徑 (~7.1 AU)', meters: 1.06e12, color: '#f97316', note: '直徑約太陽 764 倍，可一路延伸逼近木星軌道！', layerKey: 'interstellar', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' } },
+  { id: 'carina_nebula', name: '船底座大星雲 (300 光年)', meters: 2.84e18, color: '#38bdf8', note: 'Roman 2026 年首拍十億像素恆星形成巨雲，跨距約 300 光年', layerKey: 'interstellar', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' }, photoKey: 'roman_carina' },
   { id: 'milkyway', name: '銀河系盤面 (10 萬光年)', meters: 9.46e20, color: '#818cf8', note: '包含約 2,000–4,000 億顆恆星的棒旋星系', layerKey: 'galaxy', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' } },
   { id: 'laniakea', name: '拉尼亞凱亞超星系團 (5.2 億光年)', meters: 4.92e24, color: '#c084fc', note: '包含逾十萬座星系的引力流域', layerKey: 'cosmic_web', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' } }
 ];
@@ -30,6 +34,16 @@ export const GUIDED_MISSIONS = [
     layerKey: 'cosmic_web',
     branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'hudf' },
     dirtyFrom: 'cosmic_web'
+  },
+  {
+    id: 'roman_carina',
+    badge: 'L4 • 羅曼 2026 首拍',
+    title: '船底座星雲 × 羅曼太空望遠鏡 (Roman)',
+    desc: '直擊 NASA 羅曼望遠鏡 2026 年 12 月 7 日首曝的十億像素船底座星雲綜合區實拍（Gum 31 電離泡）。',
+    layerKey: 'interstellar',
+    branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' },
+    photoKey: 'roman_carina',
+    dirtyFrom: 'interstellar'
   },
   {
     id: 'trappist_hz',
@@ -57,6 +71,17 @@ export const GUIDED_MISSIONS = [
     layerKey: 'surface',
     branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'moon_surface' },
     dirtyFrom: 'local_group'
+  },
+  {
+    id: 'roman_flagships',
+    badge: 'L11 • 三代旗艦同台',
+    title: '韋伯 × 羅曼 × 哈伯 1:1 實體尺度對照',
+    desc: '同場實比例比較日地 L2 雙旗艦 JWST (21.2 m) 與 Roman (12.7 m)、Hubble (13.2 m) 及 ISS (109 m)。',
+    layerKey: 'spacecraft',
+    branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'spacecraft_solar' },
+    photoKey: 'roman',
+    targetExp: 2.0,
+    dirtyFrom: 'solar_system'
   },
   {
     id: 'solar_fusion',

@@ -468,8 +468,8 @@ export function buildL3StarSystem(seedStr, state, camera) {
     pois.push(obj);
   });
 
-  // NASA Deep Space Probes inside Solar System (Parker Solar Probe & JWST at Sun-Earth L2)
-  let parkerObj = null, jwstObj = null;
+  // NASA Deep Space Probes inside Solar System (Parker Solar Probe, JWST & Roman at Sun-Earth L2)
+  let parkerObj = null, jwstObj = null, romanObj = null;
   if (isSolar) {
     const pSpec = SOLAR_PROBES_DATA[0];
     const pIncR = pSpec.incDeg * deg2rad, pAscR = pSpec.ascDeg * deg2rad, pPeriR = pSpec.periDeg * deg2rad;
@@ -507,18 +507,37 @@ export function buildL3StarSystem(seedStr, state, camera) {
       localPos: new THREE.Vector3(), metrics: jSpec.metrics
     };
     pois.push(jwstObj);
+
+    const rSpec = SOLAR_PROBES_DATA[2];
+    if (rSpec) {
+      const rGlowMat = new THREE.SpriteMaterial({ map: GLOW_TEX, color: 0x38bdf8, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+      orbitMats.push(rGlowMat);
+      const rSprite = new THREE.Sprite(rGlowMat);
+      rSprite.scale.set(0.85, 0.85, 1);
+      group.add(rSprite);
+      romanObj = {
+        index: -52, isInfoOnly: true, focusBranch: 'spacecraft', mesh: rSprite,
+        haloPhase: rSpec.haloPhase || Math.PI * 0.88, haloPeriodDays: rSpec.haloPeriodDays || 175.0,
+        name: `🔭 ${rSpec.name}`, type: `${rSpec.type} • 點擊檢視 1:1 (L11)`, desc: rSpec.desc, photoKey: rSpec.photoKey,
+        localPos: new THREE.Vector3(), metrics: rSpec.metrics
+      };
+      pois.push(romanObj);
+    }
   }
 
   function syncJWSTL2(days) {
-    if (!jwstObj || !planetObjs[0]) return;
+    if (!planetObjs[0]) return;
     const ePos = planetObjs[0].localPos;
     const radDir = _dirTmp.copy(ePos).normalize();
-    const hAng = (days / jwstObj.haloPeriodDays) * Math.PI * 2;
-    const jPos = ePos.clone().addScaledVector(radDir, 1.35);
-    jPos.y += Math.sin(hAng) * 0.42;
-    jPos.x += Math.cos(hAng) * 0.35;
-    jwstObj.mesh.position.copy(jPos);
-    jwstObj.localPos.copy(jPos);
+    for (const probe of [jwstObj, romanObj]) {
+      if (!probe) continue;
+      const hAng = (days / probe.haloPeriodDays) * Math.PI * 2 + (probe.haloPhase || 0);
+      const pPos = ePos.clone().addScaledVector(radDir, probe === romanObj ? 1.52 : 1.35);
+      pPos.y += Math.sin(hAng) * (probe === romanObj ? 0.56 : 0.42);
+      pPos.x += Math.cos(hAng) * (probe === romanObj ? 0.48 : 0.35);
+      probe.mesh.position.copy(pPos);
+      probe.localPos.copy(pPos);
+    }
   }
 
   // Zero-allocation pre-allocated sightline buffers
@@ -874,15 +893,16 @@ export function buildL4Planet(seedStr, state, camera) {
       const initPos = keplerPosition3D(sat.rVis, sat.e, solveKeplerE(startM, sat.e), incR, raanR, argpR, new THREE.Vector3());
       sNode.position.copy(initPos);
 
+      const canInspectL11 = sat.id === 'iss' || sat.id === 'hubble';
       const satPoi = {
         index: -10 - sat.catnr,
         name: `🛰 ${sat.name}`,
-        type: sat.id === 'iss' ? `NORAD #${sat.catnr} • ${sat.altKm.toLocaleString()} km (→ 1:1 太空站 L11)` : `NORAD #${sat.catnr} • ${sat.altKm.toLocaleString()} km`,
+        type: canInspectL11 ? `NORAD #${sat.catnr} • ${sat.altKm.toLocaleString()} km (→ 1:1 太空載具 L11)` : `NORAD #${sat.catnr} • ${sat.altKm.toLocaleString()} km`,
         desc: sat.desc,
         localPos: initPos.clone().add(new THREE.Vector3(0, 0.35, 0)),
         isInfoOnly: true, isMoon: true, isSatellite: true, satId: sat.id, satData: sat,
-        focusBranch: sat.id === 'iss' ? 'spacecraft' : null,
-        photoKey: sat.id === 'iss' ? 'iss' : null,
+        focusBranch: canInspectL11 ? 'spacecraft' : null,
+        photoKey: sat.id === 'iss' ? 'iss' : sat.id === 'hubble' ? 'hubble' : null,
         metrics: {
           'NORAD 編號': `#${sat.catnr}`,
           '即時星下點': computeNadirStr(initPos),

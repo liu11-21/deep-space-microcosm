@@ -1000,14 +1000,14 @@ export function buildInterstellar(seedStr, state) {
       const nPts = 140;
       const nPos = new Float32Array(nPts * 3);
       const nCol = new Float32Array(nPts * 3);
-      const cA = new THREE.Color(st.id === 'm42' ? 0xf472b6 : 0xf59e0b);
-      const cB = new THREE.Color(st.id === 'm42' ? 0x38bdf8 : 0x10b981);
+      const cA = new THREE.Color(st.id === 'm42' ? 0xf472b6 : st.id === 'carina' ? 0x38bdf8 : 0xf59e0b);
+      const cB = new THREE.Color(st.id === 'm42' ? 0x38bdf8 : st.id === 'carina' ? 0xfb923c : 0x10b981);
       const nc = new THREE.Color();
       for (let k = 0; k < nPts; k++) {
         const th = nRand() * Math.PI * 2;
         const ph = Math.acos(2 * nRand() - 1);
-        const rr = 0.6 + Math.pow(nRand(), 0.7) * 4.2;
-        nPos[k * 3] = rr * Math.sin(ph) * Math.cos(th) * (st.id === 'm16' ? 0.65 : 1.15);
+        const rr = 0.6 + Math.pow(nRand(), 0.7) * (st.id === 'carina' ? 4.8 : 4.2);
+        nPos[k * 3] = rr * Math.sin(ph) * Math.cos(th) * (st.id === 'm16' ? 0.65 : st.id === 'carina' ? 1.35 : 1.15);
         nPos[k * 3 + 1] = rr * Math.cos(ph) * (st.id === 'm16' ? 1.35 : 0.85);
         nPos[k * 3 + 2] = rr * Math.sin(ph) * Math.sin(th);
         nc.lerpColors(cA, cB, nRand());
