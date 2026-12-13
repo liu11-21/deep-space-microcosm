@@ -115,8 +115,8 @@ import {
     customEarthTarget: null, pointerDownX: 0, pointerDownY: 0,
     epochJ2000Days: dateStrToJ2000Days(TODAY_STR),
     showZodiac: true, showSatellites: true, meteorShowerActive: false, rayTraceEnabled: true, selectedZodiacIdx: -1, zodiacFocusActive: false, birthdayInfo: null, photoCardDismissed: false,
-    groundSkyActive: false, gsSiteId: 'hehuan', gsDateStr: TODAY_STR, gsHour: 22.0, gsPlaying: false, gsShowGrid: true, gsShowMeteors: true,
-    gsAzDeg: 52, gsTargetAzDeg: 52, gsAltDeg: 26, gsTargetAltDeg: 26, gsFov: 68, gsTargetFov: 68,
+    groundSkyActive: false, gsSiteId: 'hehuan', gsDateStr: TODAY_STR, gsHour: 22.0, gsPlaying: false, gsShowGrid: false, gsShowClouds: true, gsShowMeteors: true,
+    gsAzDeg: 52, gsTargetAzDeg: 52, gsAltDeg: 15, gsTargetAltDeg: 15, gsFov: 70, gsTargetFov: 70,
     simSolarDays: 0, simBhYears: 0, simMoonDays: 0, simGalacticMyr: 0,
     orbitYaw: 0.45, orbitPitch: 0.30, targetYaw: 0.45, targetPitch: 0.30,
     isDragging: false, lastPointerX: 0, lastPointerY: 0,
@@ -742,6 +742,29 @@ import {
   }
 
   function updateScannerUI() {
+    if (state.groundSkyActive) {
+      const site = (state.gsSiteId === 'custom' && state.customEarthTarget)
+        ? { name: state.customEarthTarget.label, shortName: '自訂座標', lat: state.customEarthTarget.lat, lon: state.customEarthTarget.lon, bortle: '全球實測經緯度' }
+        : (GROUND_OBSERVATION_SITES.find((s) => s.id === state.gsSiteId) || GROUND_OBSERVATION_SITES[0]);
+      const tel = groundSky ? groundSky.getTelemetry() : null;
+      if (dom.layerDesc) {
+        dom.layerDesc.textContent = `站在地面大氣層底部真實仰望星空（${site.name}），即時模擬 Rayleigh/Mie 大氣散射、低空消光、月光與城市光害暈、雲霧遮蔽及星辰方位仰角。`;
+      }
+      dom.scannerHeader.textContent = `地面觀測站 • ${site.shortName}`;
+      if (dom.speedControlBar) dom.speedControlBar.classList.add('hidden');
+      const gMetrics = {
+        '觀測經緯': `${site.lat.toFixed(2)}°N, ${site.lon.toFixed(2)}°E`,
+        '光害環境': site.bortle || '暗空觀測點',
+        '太陽高度': tel ? `${tel.sunAltDeg.toFixed(1)}°` : '夜間',
+        '當地恆星時': tel ? `${Math.floor(tel.lstHours)}h ${String(Math.round((tel.lstHours % 1) * 60)).padStart(2, '0')}m` : 'LST'
+      };
+      let html = '';
+      for (const [k, v] of Object.entries(gMetrics)) {
+        html += `<div class="bg-slate-900/60 border border-slate-700/40 rounded px-1.5 py-0.5"><div class="text-[8.5px] text-slate-400 uppercase truncate">${k}</div><div class="font-mono-tech text-[10px] text-sky-100 leading-snug break-words">${v}</div></div>`;
+      }
+      dom.scannerGrid.innerHTML = html;
+      return;
+    }
     const inst = layerInstances[state.activeLayerIdx], sc = getActiveSupercluster(state), earthSite = getActiveEarthSite(state), solarP = getActiveSolarPlanet(state);
     const key = LAYERS[state.activeLayerIdx].key;
     let title = '光譜遙測掃描', metrics = null;
@@ -1440,6 +1463,7 @@ import {
         -100 * Math.cos(altR) * Math.cos(azR)
       );
       camera.lookAt(_gsLookVec);
+      camera.updateMatrixWorld();
 
       const dp = (state.gsDateStr || TODAY_STR).split('-').map(Number);
       const utcMs = Date.UTC(dp[0] || 2026, (dp[1] || 12) - 1, dp[2] || 13, 0, 0, 0) + (state.gsHour * 3600000) - TAIPEI_UTC_OFFSET_MS;
@@ -1449,11 +1473,13 @@ import {
 
       const tel = groundSky.update(dt, {
         utcMs,
+        siteId: state.gsSiteId,
         latDeg: customSite.lat,
         lonDeg: customSite.lon,
         showMeteors: state.gsShowMeteors,
         showGrid: state.gsShowGrid,
-        showZodiac: state.showZodiac
+        showZodiac: state.showZodiac,
+        showClouds: state.gsShowClouds
       });
       syncGroundSkyLabels(tel.labelMarkers);
 
@@ -1483,7 +1509,17 @@ import {
       const bTxt = `GROUND SKY • ${customSite.shortName}`;
       if (bTxt !== prevBadgeText) { dom.layerBadge.textContent = bTxt; prevBadgeText = bTxt; }
       const tTxt = `地面真實仰望星空 (${customSite.lat.toFixed(1)}°N, ${customSite.lon.toFixed(1)}°E)`;
-      if (tTxt !== prevTitleText) { dom.layerTitle.textContent = tTxt; prevTitleText = tTxt; }
+      if (tTxt !== prevTitleText) { dom.layerTitle.textContent = tTxt; prevTitleText = tTxt; updateScannerUI(); }
+      const srTxt = '地表 • 大氣視角';
+      if (srTxt !== prevScaleReadable) { dom.scaleReadable.textContent = srTxt; prevScaleReadable = srTxt; }
+      const seTxt = `FOV ${Math.round(state.gsFov)}° • 1 atm`;
+      if (seTxt !== prevScaleExp) { dom.scaleExponent.textContent = seTxt; prevScaleExp = seTxt; }
+      const lstH = Math.floor(tel.lstHours);
+      const lstM = String(Math.round((tel.lstHours % 1) * 60) % 60).padStart(2, '0');
+      const lstTxt = `${String(lstH).padStart(2, '0')}h ${lstM}m`;
+      if (dom.orbitalClockLabel && dom.orbitalClockLabel.textContent !== '當地恆星時 (LST)') dom.orbitalClockLabel.textContent = '當地恆星時 (LST)';
+      if (dom.orbitalClockValue && dom.orbitalClockValue.textContent !== lstTxt) dom.orbitalClockValue.textContent = lstTxt;
+      if (dom.nasaBadge && dom.nasaBadge.textContent !== 'EARTH ATMOSPHERE') dom.nasaBadge.textContent = 'EARTH ATMOSPHERE';
       return;
     }
 
@@ -2397,6 +2433,7 @@ import {
     const gsDateInp = document.getElementById('gs-date-input');
     const gsHourSlider = document.getElementById('gs-hour-slider');
     const gsPlayBtn = document.getElementById('btn-gs-play');
+    const gsCloudsBtn = document.getElementById('btn-gs-clouds');
     const gsGridBtn = document.getElementById('btn-gs-grid');
     const gsMeteorBtn = document.getElementById('btn-gs-meteors');
 
@@ -2434,7 +2471,10 @@ import {
       prevBadgeText = '';
       prevTitleText = '';
       prevOrbitDegText = '';
+      prevScaleReadable = '';
+      prevScaleExp = '';
       updateTopBadge();
+      updateOrbitalClockUI();
       updateScannerUI();
       if (!silent) {
         syncWonderPhotoUI();
@@ -2462,17 +2502,17 @@ import {
       if (state.customEarthTarget && !opts.siteId) state.gsSiteId = 'custom';
       else if (opts.siteId) state.gsSiteId = opts.siteId;
 
-      if (opts.aimDir === 'north') { state.gsTargetAzDeg = 0; state.gsTargetAltDeg = 24; }
-      else if (opts.aimDir === 'south') { state.gsTargetAzDeg = 180; state.gsTargetAltDeg = 32; }
-      else if (opts.aimDir === 'west') { state.gsTargetAzDeg = 265; state.gsTargetAltDeg = 18; }
-      else if (opts.aimDir === 'east') { state.gsTargetAzDeg = 90; state.gsTargetAltDeg = 22; }
+      if (opts.aimDir === 'north') { state.gsTargetAzDeg = 0; state.gsTargetAltDeg = 16; }
+      else if (opts.aimDir === 'south') { state.gsTargetAzDeg = 180; state.gsTargetAltDeg = 18; }
+      else if (opts.aimDir === 'west') { state.gsTargetAzDeg = 265; state.gsTargetAltDeg = 14; }
+      else if (opts.aimDir === 'east') { state.gsTargetAzDeg = 90; state.gsTargetAltDeg = 16; }
       else if (opts.aimDir === 'zenith') { state.gsTargetAzDeg = 45; state.gsTargetAltDeg = 76; }
-      else if (opts.aimDir === 'gemini') { state.gsTargetAzDeg = 52; state.gsTargetAltDeg = 32; }
+      else if (opts.aimDir === 'gemini') { state.gsTargetAzDeg = 52; state.gsTargetAltDeg = 18; }
 
       state.gsAzDeg = state.gsTargetAzDeg;
       state.gsAltDeg = state.gsTargetAltDeg;
-      state.gsTargetFov = 68;
-      state.gsFov = 68;
+      state.gsTargetFov = 70;
+      state.gsFov = 70;
       state.groundSkyActive = true;
       document.body.classList.add('ground-active');
 
@@ -2481,6 +2521,7 @@ import {
       if (gsDateInp) gsDateInp.value = state.gsDateStr;
       if (gsHourSlider) gsHourSlider.value = String(state.gsHour);
       gsMeteorBtn?.classList.toggle('active', state.gsShowMeteors);
+      gsCloudsBtn?.classList.toggle('active', state.gsShowClouds);
       gsGridBtn?.classList.toggle('active', state.gsShowGrid);
       dom.btnGroundSky?.classList.add('active');
       dom.groundBar?.classList.remove('hidden');
@@ -2489,17 +2530,25 @@ import {
       prevBadgeText = '';
       prevTitleText = '';
       prevOrbitDegText = '';
+      prevScaleReadable = '';
+      prevScaleExp = '';
+      if (dom.layerBadge) dom.layerBadge.textContent = 'GROUND SKY • HORIZON';
+      if (dom.scaleReadable) dom.scaleReadable.textContent = '地表 • 大氣視角';
+      if (dom.scaleExponent) dom.scaleExponent.textContent = `FOV ${Math.round(state.gsFov)}° • 1 atm`;
+      if (dom.orbitalClockLabel) dom.orbitalClockLabel.textContent = '當地恆星時 (LST)';
+      if (dom.nasaBadge) dom.nasaBadge.textContent = 'EARTH ATMOSPHERE';
+      updateScannerUI();
 
       audio.playPing(659.25, 0.55);
-      showToast('🌃 已切換至地球地面真實仰角觀星模式：可拖曳 360° 環視、滑動時刻或點選「▶ 推演」');
+      showToast('🌃 已切換至地球地面大氣觀星現場：可拖曳 360° 環視、切換台北光害 / 合歡山暗空、或推演夜間時序');
     };
 
     dom.btnGroundSky?.addEventListener('click', () => {
       if (state.groundSkyActive) exitGroundSkyMode(false);
-      else enterGroundSkyMode({ dateStr: j2000DaysToDateStr(state.epochJ2000Days + state.simSolarDays) });
+      else enterGroundSkyMode({ dateStr: j2000DaysToDateStr(state.epochJ2000Days + state.simSolarDays), aimDir: 'gemini' });
     });
     document.getElementById('btn-gs-exit')?.addEventListener('click', () => exitGroundSkyMode(false));
-    gsSiteSel?.addEventListener('change', () => { state.gsSiteId = gsSiteSel.value || 'hehuan'; });
+    gsSiteSel?.addEventListener('change', () => { state.gsSiteId = gsSiteSel.value || 'hehuan'; updateScannerUI(); });
     gsDateInp?.addEventListener('change', () => { if (gsDateInp.value) state.gsDateStr = gsDateInp.value; });
     gsHourSlider?.addEventListener('input', () => {
       state.gsHour = Number(gsHourSlider.value);
@@ -2512,6 +2561,10 @@ import {
       gsPlayBtn.classList.toggle('active', state.gsPlaying);
       gsPlayBtn.textContent = state.gsPlaying ? '⏸ 暫停' : '▶ 推演';
     });
+    gsCloudsBtn?.addEventListener('click', () => {
+      state.gsShowClouds = !state.gsShowClouds;
+      gsCloudsBtn.classList.toggle('active', state.gsShowClouds);
+    });
     gsGridBtn?.addEventListener('click', () => {
       state.gsShowGrid = !state.gsShowGrid;
       gsGridBtn.classList.toggle('active', state.gsShowGrid);
@@ -2523,11 +2576,11 @@ import {
     document.querySelectorAll('#ground-controls-bar [data-gsdir]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const d = btn.dataset.gsdir;
-        if (d === 'gemini') { state.gsTargetAzDeg = 52; state.gsTargetAltDeg = 34; }
-        else if (d === 'north') { state.gsTargetAzDeg = 0; state.gsTargetAltDeg = 24; }
-        else if (d === 'south') { state.gsTargetAzDeg = 180; state.gsTargetAltDeg = 32; }
-        else if (d === 'west') { state.gsTargetAzDeg = 265; state.gsTargetAltDeg = 18; }
-        else if (d === 'zenith') { state.gsTargetAltDeg = 78; }
+        if (d === 'gemini') { state.gsTargetAzDeg = 52; state.gsTargetAltDeg = 18; }
+        else if (d === 'north') { state.gsTargetAzDeg = 0; state.gsTargetAltDeg = 16; }
+        else if (d === 'south') { state.gsTargetAzDeg = 180; state.gsTargetAltDeg = 18; }
+        else if (d === 'west') { state.gsTargetAzDeg = 265; state.gsTargetAltDeg = 14; }
+        else if (d === 'zenith') { state.gsTargetAltDeg = 76; }
       });
     });
 

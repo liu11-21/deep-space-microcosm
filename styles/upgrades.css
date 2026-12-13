@@ -98,12 +98,22 @@
   }
 }
 
+#toast {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
 body.micro-active #toast {
   bottom: 9.4rem;
 }
 
 body.ground-active #toast {
-  bottom: 11.5rem;
+  bottom: 16.5rem;
+}
+
+@media (min-width: 640px) {
+  body.ground-active #toast {
+    bottom: 13rem;
+  }
 }
 
 #boot-splash {
