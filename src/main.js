@@ -74,6 +74,12 @@ import {
   buildAstronomicalCalendar,
   exportCalendarToICS
 } from './calendar.js';
+import { buildGroundSkyObservatory } from './ground_sky.js';
+import {
+  GROUND_OBSERVATION_SITES,
+  TAIPEI_UTC_OFFSET_MS,
+  getAzimuthCompassLabel
+} from './ground_sky_math.js';
 
 (function () {
   'use strict';
@@ -89,7 +95,7 @@ import {
   };
   const BRANCH_RESET_ORDER = ['sc', 'localGal', 'galCore', 'star', 'planet', 'site', 'focusMode'];
 
-  let renderer, scene, camera, skybox, globalDirLight;
+  let renderer, scene, camera, skybox, groundSky = null, globalDirLight;
   let landingClouds = null, landingCloudMats = [];
   let animFrameId = null, runtimeErrorCount = 0, lastRaycastTime = 0;
   let isPageHidden = false, isLightboxOpen = false;
@@ -109,6 +115,8 @@ import {
     customEarthTarget: null, pointerDownX: 0, pointerDownY: 0,
     epochJ2000Days: dateStrToJ2000Days(TODAY_STR),
     showZodiac: true, showSatellites: true, meteorShowerActive: false, rayTraceEnabled: true, selectedZodiacIdx: -1, zodiacFocusActive: false, birthdayInfo: null, photoCardDismissed: false,
+    groundSkyActive: false, gsSiteId: 'hehuan', gsDateStr: TODAY_STR, gsHour: 22.0, gsPlaying: false, gsShowGrid: true, gsShowMeteors: true,
+    gsAzDeg: 52, gsTargetAzDeg: 52, gsAltDeg: 26, gsTargetAltDeg: 26, gsFov: 68, gsTargetFov: 68,
     simSolarDays: 0, simBhYears: 0, simMoonDays: 0, simGalacticMyr: 0,
     orbitYaw: 0.45, orbitPitch: 0.30, targetYaw: 0.45, targetPitch: 0.30,
     isDragging: false, lastPointerX: 0, lastPointerY: 0,
@@ -125,6 +133,7 @@ import {
 
   const dom = {
     container: document.getElementById('canvas-container'), poiLayer: document.getElementById('poi-layer'), zodiacLayer: document.getElementById('zodiac-layer'),
+    groundLabels: document.getElementById('ground-sky-labels'), groundBar: document.getElementById('ground-controls-bar'),
     btnRaytrace: document.getElementById('btn-raytrace'),
     breadcrumb: document.getElementById('breadcrumb-bar'), seedInput: document.getElementById('seed-input'),
     layerBadge: document.getElementById('layer-badge'), layerTitle: document.getElementById('layer-title'), layerDesc: document.getElementById('layer-desc'),
@@ -134,7 +143,7 @@ import {
     scaleTicks: document.getElementById('scale-ticks'), scaleFill: document.getElementById('scale-progress-fill'),
     fpsBadge: document.getElementById('fps-badge'), nasaBadge: document.getElementById('nasa-badge'), orbitBadge: document.getElementById('orbit-badge'),
     contextHint: document.getElementById('context-hint'),
-    btnBirthday: document.getElementById('btn-birthday'), btnZodiac: document.getElementById('btn-zodiac'), btnGeminids: document.getElementById('btn-geminids'), btnSats: document.getElementById('btn-sats'),
+    btnBirthday: document.getElementById('btn-birthday'), btnZodiac: document.getElementById('btn-zodiac'), btnGroundSky: document.getElementById('btn-ground-sky'), btnGeminids: document.getElementById('btn-geminids'), btnSats: document.getElementById('btn-sats'),
     birthdayModal: document.getElementById('birthday-modal'), bdayInput: document.getElementById('bday-input'),
     birthdayBanner: document.getElementById('birthday-banner'), bdayBannerDate: document.getElementById('bday-banner-date'),
     bdayBannerSign: document.getElementById('bday-banner-sign'), bdayBannerSummary: document.getElementById('bday-banner-summary'),
@@ -618,6 +627,7 @@ import {
           audio.playPing(311.13, 0.4);
           return;
         }
+        if (state.groundSkyActive) document.getElementById('btn-gs-exit')?.click();
         state.autoDive = false;
         updateAutoDiveUI();
         if (idx <= LAYER_IDX.cosmic_web) state.manualLockL1 = false;
@@ -1356,8 +1366,132 @@ import {
   }
 
   let lastMicroSubIsNucleus = null;
+  const _gsLookVec = new THREE.Vector3();
+  const _gsProj = new THREE.Vector3();
+  const gsLabelPool = [];
+
+  function syncGroundSkyLabels(markers) {
+    if (!dom.groundLabels || !camera) return;
+    const w = dom.container.clientWidth || window.innerWidth;
+    const h = dom.container.clientHeight || window.innerHeight;
+    let used = 0;
+    for (let i = 0; i < markers.length; i++) {
+      const m = markers[i];
+      _gsProj.copy(m.pos).project(camera);
+      if (_gsProj.z > 1 || _gsProj.x < -1.04 || _gsProj.x > 1.04 || _gsProj.y < -1.04 || _gsProj.y > 1.04) continue;
+      let el = gsLabelPool[used];
+      if (!el) {
+        el = document.createElement('div');
+        dom.groundLabels.appendChild(el);
+        gsLabelPool.push(el);
+      }
+      el.className = `gs-tag ${m.kind === 'compass_hi' || m.kind === 'compass' ? 'compass' : (m.kind === 'radiant' ? 'radiant' : (m.kind === 'sun' || m.kind === 'moon' || m.kind === 'planet' ? 'body' : ''))}`;
+      el.textContent = m.label;
+      el.style.display = 'block';
+      const px = (_gsProj.x * 0.5 + 0.5) * w;
+      const py = (-_gsProj.y * 0.5 + 0.5) * h;
+      el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      used++;
+    }
+    for (let i = used; i < gsLabelPool.length; i++) {
+      gsLabelPool[i].style.display = 'none';
+    }
+  }
 
   function updateScaleEngine(dt, elapsedTime) {
+    if (state.groundSkyActive && groundSky) {
+      if (skybox) skybox.group.visible = false;
+      if (landingClouds) landingClouds.visible = false;
+      for (let i = 0; i < layerInstances.length; i++) {
+        if (layerInstances[i]) layerInstances[i].group.visible = false;
+      }
+      if (dom.poiLayer) dom.poiLayer.style.display = 'none';
+      if (dom.zodiacLayer) dom.zodiacLayer.style.display = 'none';
+      if (dom.groundLabels) dom.groundLabels.classList.remove('hidden');
+      groundSky.group.visible = true;
+      if (scene.fog) scene.fog = null;
+
+      if (state.keysDown['ArrowLeft'] || state.keysDown['KeyA']) state.gsTargetAzDeg -= dt * 42;
+      if (state.keysDown['ArrowRight'] || state.keysDown['KeyD']) state.gsTargetAzDeg += dt * 42;
+      if (state.keysDown['ArrowUp'] || state.keysDown['KeyW']) state.gsTargetAltDeg = Math.min(86, state.gsTargetAltDeg + dt * 30);
+      if (state.keysDown['ArrowDown'] || state.keysDown['KeyS']) state.gsTargetAltDeg = Math.max(-4, state.gsTargetAltDeg - dt * 30);
+
+      if (state.gsPlaying) {
+        state.gsHour += dt * 0.48;
+        if (state.gsHour > 30) state.gsHour = 17;
+        const sl = document.getElementById('gs-hour-slider');
+        if (sl) sl.value = String(state.gsHour);
+      }
+
+      state.gsAzDeg += (state.gsTargetAzDeg - state.gsAzDeg) * Math.min(1, dt * 10);
+      state.gsAltDeg += (state.gsTargetAltDeg - state.gsAltDeg) * Math.min(1, dt * 10);
+      state.gsFov += (state.gsTargetFov - state.gsFov) * Math.min(1, dt * 10);
+
+      if (Math.abs(camera.fov - state.gsFov) > 0.05) {
+        camera.fov = state.gsFov;
+        camera.updateProjectionMatrix();
+      }
+      const azR = state.gsAzDeg * (Math.PI / 180);
+      const altR = state.gsAltDeg * (Math.PI / 180);
+      camera.position.set(0, 1.75, 0);
+      _gsLookVec.set(
+        100 * Math.cos(altR) * Math.sin(azR),
+        1.75 + 100 * Math.sin(altR),
+        -100 * Math.cos(altR) * Math.cos(azR)
+      );
+      camera.lookAt(_gsLookVec);
+
+      const dp = (state.gsDateStr || TODAY_STR).split('-').map(Number);
+      const utcMs = Date.UTC(dp[0] || 2026, (dp[1] || 12) - 1, dp[2] || 13, 0, 0, 0) + (state.gsHour * 3600000) - TAIPEI_UTC_OFFSET_MS;
+      const customSite = (state.gsSiteId === 'custom' && state.customEarthTarget)
+        ? { lat: state.customEarthTarget.lat, lon: state.customEarthTarget.lon, shortName: state.customEarthTarget.label }
+        : (GROUND_OBSERVATION_SITES.find((s) => s.id === state.gsSiteId) || GROUND_OBSERVATION_SITES[0]);
+
+      const tel = groundSky.update(dt, {
+        utcMs,
+        latDeg: customSite.lat,
+        lonDeg: customSite.lon,
+        showMeteors: state.gsShowMeteors,
+        showGrid: state.gsShowGrid,
+        showZodiac: state.showZodiac
+      });
+      syncGroundSkyLabels(tel.labelMarkers);
+
+      const normHr = ((state.gsHour % 24) + 24) % 24;
+      const hh = String(Math.floor(normHr)).padStart(2, '0');
+      const mm = String(Math.round((normHr - Math.floor(normHr)) * 60) % 60).padStart(2, '0');
+      const isNextDay = state.gsHour >= 24;
+      const timeTxt = `${isNextDay ? '+1d ' : ''}${hh}:${mm} CST`;
+      const trEl = document.getElementById('gs-time-readout');
+      if (trEl) trEl.textContent = timeTxt;
+
+      const skyEl = document.getElementById('gs-sky-status');
+      if (skyEl) {
+        skyEl.textContent = tel.sunAltDeg > 0 ? '日間藍天' : (tel.sunAltDeg > -14 ? '黃昏/黎明暮光' : '深夜無光害暗空');
+      }
+      const telEl = document.getElementById('gs-live-telemetry');
+      if (telEl) {
+        const gTxt = `雙子輻射點 ${tel.gemHoriz.altDeg >= 0 ? '+' : ''}${Math.round(tel.gemHoriz.altDeg)}° ${tel.gemHoriz.compassLabel.split(' ')[0]}`;
+        const mTxt = tel.moonInfo ? `月 ${tel.moonInfo.altDeg >= 0 ? '+' : ''}${Math.round(tel.moonInfo.altDeg)}° (${tel.moonInfo.illumPct}%)` : '';
+        const jTxt = tel.jupiterInfo ? `木星 ${tel.jupiterInfo.altDeg >= 0 ? '+' : ''}${Math.round(tel.jupiterInfo.altDeg)}°` : '';
+        telEl.textContent = `${gTxt} · ${mTxt} · ${jTxt}`;
+      }
+
+      const normAz = ((Math.round(state.gsAzDeg) % 360) + 360) % 360;
+      const orbTxt = `AZ ${String(normAz).padStart(3, '0')}° ${getAzimuthCompassLabel(normAz).split(' ')[0]} · ALT ${state.gsAltDeg >= 0 ? '+' : ''}${Math.round(state.gsAltDeg)}°`;
+      if (orbTxt !== prevOrbitDegText) { dom.orbitBadge.textContent = orbTxt; prevOrbitDegText = orbTxt; }
+      const bTxt = `GROUND SKY • ${customSite.shortName}`;
+      if (bTxt !== prevBadgeText) { dom.layerBadge.textContent = bTxt; prevBadgeText = bTxt; }
+      const tTxt = `地面真實仰望星空 (${customSite.lat.toFixed(1)}°N, ${customSite.lon.toFixed(1)}°E)`;
+      if (tTxt !== prevTitleText) { dom.layerTitle.textContent = tTxt; prevTitleText = tTxt; }
+      return;
+    }
+
+    if (groundSky && groundSky.group.visible) groundSky.group.visible = false;
+    if (skybox && !skybox.group.visible) skybox.group.visible = true;
+    if (dom.poiLayer && dom.poiLayer.style.display === 'none') dom.poiLayer.style.display = '';
+    if (dom.groundLabels && !dom.groundLabels.classList.contains('hidden')) dom.groundLabels.classList.add('hidden');
+
     if (state.keysDown['ArrowDown'] || state.keysDown['KeyS']) { state.autoDive = false; updateAutoDiveUI(); state.targetExp = Math.max(getMinExp(), state.targetExp - dt * 2.8); }
     if (state.keysDown['ArrowUp'] || state.keysDown['KeyW']) { state.autoDive = false; updateAutoDiveUI(); state.targetExp = Math.min(MAX_EXP, state.targetExp + dt * 2.8); }
     if (state.keysDown['ArrowLeft'] || state.keysDown['KeyA']) state.targetYaw -= dt * 1.4;
@@ -1713,6 +1847,10 @@ import {
   function bindEvents() {
     dom.container.addEventListener('wheel', (e) => {
       e.preventDefault();
+      if (state.groundSkyActive) {
+        state.gsTargetFov = Math.max(24, Math.min(88, state.gsTargetFov + Math.sign(e.deltaY) * 3.5));
+        return;
+      }
       state.autoDive = false;
       state.zodiacFocusActive = false;
       updateAutoDiveUI();
@@ -1766,9 +1904,14 @@ import {
 
       if (state.isDragging) {
         const dx = e.clientX - state.lastPointerX, dy = e.clientY - state.lastPointerY;
-        if (state.zodiacFocusActive && Math.hypot(dx, dy) > 2) state.zodiacFocusActive = false;
         state.lastPointerX = e.clientX;
         state.lastPointerY = e.clientY;
+        if (state.groundSkyActive) {
+          state.gsTargetAzDeg -= dx * 0.18;
+          state.gsTargetAltDeg = Math.max(-4, Math.min(86, state.gsTargetAltDeg + dy * 0.16));
+          return;
+        }
+        if (state.zodiacFocusActive && Math.hypot(dx, dy) > 2) state.zodiacFocusActive = false;
         state.targetYaw -= dx * 0.0068;
         state.targetPitch = Math.max(-1.48, Math.min(1.48, state.targetPitch + dy * 0.0062));
         return;
@@ -1843,8 +1986,9 @@ import {
         if (logM && !logM.classList.contains('hidden')) { logM.classList.add('hidden'); logM.classList.remove('flex'); return; }
         if (dom.birthdayModal && !dom.birthdayModal.classList.contains('hidden')) { closeBirthdayModal(); return; }
         if (dom.helpModal && !dom.helpModal.classList.contains('hidden')) { closeHelp(); return; }
+        if (state.groundSkyActive) { document.getElementById('btn-gs-exit')?.click(); return; }
       }
-      if (document.activeElement === dom.seedInput || document.activeElement === dom.bdayInput) return;
+      if (document.activeElement === dom.seedInput || document.activeElement === dom.bdayInput || document.activeElement === document.getElementById('gs-date-input')) return;
       state.keysDown[e.code] = true;
     });
     window.addEventListener('keyup', (e) => { state.keysDown[e.code] = false; });
@@ -1971,6 +2115,7 @@ import {
         state.autoOrbit = false;
         dom.btnAutoOrbit.classList.remove('active');
         if (jumpToSky) {
+          if (state.groundSkyActive) document.getElementById('btn-gs-exit')?.click();
           state.customEarthTarget = null;
           state.autoDive = false;
           updateAutoDiveUI();
@@ -2248,8 +2393,147 @@ import {
       });
     });
 
+    const gsSiteSel = document.getElementById('gs-site-select');
+    const gsDateInp = document.getElementById('gs-date-input');
+    const gsHourSlider = document.getElementById('gs-hour-slider');
+    const gsPlayBtn = document.getElementById('btn-gs-play');
+    const gsGridBtn = document.getElementById('btn-gs-grid');
+    const gsMeteorBtn = document.getElementById('btn-gs-meteors');
+
+    const syncGroundSiteOptions = () => {
+      if (!gsSiteSel) return;
+      const prev = gsSiteSel.value;
+      gsSiteSel.innerHTML = '';
+      if (state.customEarthTarget) {
+        gsSiteSel.add(new Option(`📍 自訂全球座標 (${state.customEarthTarget.label})`, 'custom'));
+      }
+      GROUND_OBSERVATION_SITES.forEach((s) => gsSiteSel.add(new Option(s.name, s.id)));
+      if (state.customEarthTarget && state.gsSiteId === 'custom') gsSiteSel.value = 'custom';
+      else if (prev && [...gsSiteSel.options].some((o) => o.value === prev)) gsSiteSel.value = prev;
+      else gsSiteSel.value = state.gsSiteId || 'hehuan';
+    };
+    syncGroundSiteOptions();
+
+    const exitGroundSkyMode = (silent = false) => {
+      if (!state.groundSkyActive) return;
+      state.groundSkyActive = false;
+      state.gsPlaying = false;
+      document.body.classList.remove('ground-active');
+      gsPlayBtn?.classList.remove('active');
+      if (gsPlayBtn) gsPlayBtn.textContent = '▶ 推演';
+      if (groundSky) groundSky.group.visible = false;
+      if (skybox) skybox.group.visible = true;
+      dom.btnGroundSky?.classList.remove('active');
+      dom.groundBar?.classList.add('hidden');
+      dom.groundLabels?.classList.add('hidden');
+      if (dom.poiLayer) dom.poiLayer.style.display = '';
+      if (camera && Math.abs(camera.fov - 46) > 0.1) {
+        camera.fov = 46;
+        camera.updateProjectionMatrix();
+      }
+      prevBadgeText = '';
+      prevTitleText = '';
+      prevOrbitDegText = '';
+      updateTopBadge();
+      updateScannerUI();
+      if (!silent) {
+        syncWonderPhotoUI();
+        audio.playPing(440, 0.4);
+        showToast('已返回太空 3D 宇宙視角');
+      }
+    };
+
+    const enterGroundSkyMode = (opts = {}) => {
+      if (!groundSky && scene) {
+        groundSky = buildGroundSkyObservatory();
+        scene.add(groundSky.group);
+      }
+      state.autoDive = false;
+      state.autoOrbit = false;
+      state.zodiacFocusActive = false;
+      updateAutoDiveUI();
+      dom.btnAutoOrbit?.classList.remove('active');
+
+      if (opts.dateStr) state.gsDateStr = opts.dateStr;
+      else if (!state.gsDateStr) state.gsDateStr = j2000DaysToDateStr(state.epochJ2000Days);
+
+      if (typeof opts.hourCst === 'number') state.gsHour = opts.hourCst;
+      if (typeof opts.showMeteors === 'boolean') state.gsShowMeteors = opts.showMeteors;
+      if (state.customEarthTarget && !opts.siteId) state.gsSiteId = 'custom';
+      else if (opts.siteId) state.gsSiteId = opts.siteId;
+
+      if (opts.aimDir === 'north') { state.gsTargetAzDeg = 0; state.gsTargetAltDeg = 24; }
+      else if (opts.aimDir === 'south') { state.gsTargetAzDeg = 180; state.gsTargetAltDeg = 32; }
+      else if (opts.aimDir === 'west') { state.gsTargetAzDeg = 265; state.gsTargetAltDeg = 18; }
+      else if (opts.aimDir === 'east') { state.gsTargetAzDeg = 90; state.gsTargetAltDeg = 22; }
+      else if (opts.aimDir === 'zenith') { state.gsTargetAzDeg = 45; state.gsTargetAltDeg = 76; }
+      else if (opts.aimDir === 'gemini') { state.gsTargetAzDeg = 52; state.gsTargetAltDeg = 32; }
+
+      state.gsAzDeg = state.gsTargetAzDeg;
+      state.gsAltDeg = state.gsTargetAltDeg;
+      state.gsTargetFov = 68;
+      state.gsFov = 68;
+      state.groundSkyActive = true;
+      document.body.classList.add('ground-active');
+
+      syncGroundSiteOptions();
+      if (gsSiteSel) gsSiteSel.value = state.gsSiteId;
+      if (gsDateInp) gsDateInp.value = state.gsDateStr;
+      if (gsHourSlider) gsHourSlider.value = String(state.gsHour);
+      gsMeteorBtn?.classList.toggle('active', state.gsShowMeteors);
+      gsGridBtn?.classList.toggle('active', state.gsShowGrid);
+      dom.btnGroundSky?.classList.add('active');
+      dom.groundBar?.classList.remove('hidden');
+      dom.groundLabels?.classList.remove('hidden');
+      dom.wonderPhotoCard?.classList.add('hidden');
+      prevBadgeText = '';
+      prevTitleText = '';
+      prevOrbitDegText = '';
+
+      audio.playPing(659.25, 0.55);
+      showToast('🌃 已切換至地球地面真實仰角觀星模式：可拖曳 360° 環視、滑動時刻或點選「▶ 推演」');
+    };
+
+    dom.btnGroundSky?.addEventListener('click', () => {
+      if (state.groundSkyActive) exitGroundSkyMode(false);
+      else enterGroundSkyMode({ dateStr: j2000DaysToDateStr(state.epochJ2000Days + state.simSolarDays) });
+    });
+    document.getElementById('btn-gs-exit')?.addEventListener('click', () => exitGroundSkyMode(false));
+    gsSiteSel?.addEventListener('change', () => { state.gsSiteId = gsSiteSel.value || 'hehuan'; });
+    gsDateInp?.addEventListener('change', () => { if (gsDateInp.value) state.gsDateStr = gsDateInp.value; });
+    gsHourSlider?.addEventListener('input', () => {
+      state.gsHour = Number(gsHourSlider.value);
+      state.gsPlaying = false;
+      gsPlayBtn?.classList.remove('active');
+      if (gsPlayBtn) gsPlayBtn.textContent = '▶ 推演';
+    });
+    gsPlayBtn?.addEventListener('click', () => {
+      state.gsPlaying = !state.gsPlaying;
+      gsPlayBtn.classList.toggle('active', state.gsPlaying);
+      gsPlayBtn.textContent = state.gsPlaying ? '⏸ 暫停' : '▶ 推演';
+    });
+    gsGridBtn?.addEventListener('click', () => {
+      state.gsShowGrid = !state.gsShowGrid;
+      gsGridBtn.classList.toggle('active', state.gsShowGrid);
+    });
+    gsMeteorBtn?.addEventListener('click', () => {
+      state.gsShowMeteors = !state.gsShowMeteors;
+      gsMeteorBtn.classList.toggle('active', state.gsShowMeteors);
+    });
+    document.querySelectorAll('#ground-controls-bar [data-gsdir]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = btn.dataset.gsdir;
+        if (d === 'gemini') { state.gsTargetAzDeg = 52; state.gsTargetAltDeg = 34; }
+        else if (d === 'north') { state.gsTargetAzDeg = 0; state.gsTargetAltDeg = 24; }
+        else if (d === 'south') { state.gsTargetAzDeg = 180; state.gsTargetAltDeg = 32; }
+        else if (d === 'west') { state.gsTargetAzDeg = 265; state.gsTargetAltDeg = 18; }
+        else if (d === 'zenith') { state.gsTargetAltDeg = 78; }
+      });
+    });
+
     const jumpToPresetTarget = (cfg) => {
       if (!cfg) return;
+      if (state.groundSkyActive) exitGroundSkyMode(true);
       state.customEarthTarget = null;
       state.autoDive = false;
       state.zodiacFocusActive = false;
@@ -2506,6 +2790,7 @@ import {
           ? `${ev.dateStr} – ${ev.endDateStr.slice(5)}`
           : ev.dateStr;
 
+        const canGroundView = ev.category === 'meteor' || ev.category === 'lunar' || ev.category === 'eclipse' || ev.category === 'planet';
         card.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-1.5">
             <div class="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -2519,13 +2804,25 @@ import {
           <div class="text-xs font-semibold text-white mt-1">${ev.title}</div>
           <p class="text-[11px] text-slate-300 mt-0.5 leading-snug">${ev.summary}</p>
           <div class="mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
-            <span class="text-[10px] text-sky-300/90 truncate flex-1 min-w-[180px]" title="${ev.viewingTip}">💡 ${ev.viewingTip}</span>
-            <div class="flex items-center gap-1 shrink-0">
+            <span class="text-[10px] text-sky-300/90 truncate flex-1 min-w-[160px]" title="${ev.viewingTip}">💡 ${ev.viewingTip}</span>
+            <div class="flex flex-wrap items-center gap-1 shrink-0">
+              ${canGroundView ? '<button class="btn-cal-ground hud-btn px-2 py-0.5 rounded text-[10px] text-amber-200 border-amber-400/45">🌃 地面仰望</button>' : ''}
               <button class="btn-cal-date hud-btn px-2 py-0.5 rounded text-[10px] text-slate-200">🗓 套用當日星曆</button>
               <button class="btn-cal-go hud-btn px-2 py-0.5 rounded text-[10px] text-emerald-200 border-emerald-400/45">${ev.action?.label || '🔭 前往 3D'}</button>
             </div>
           </div>`;
 
+        card.querySelector('.btn-cal-ground')?.addEventListener('click', () => {
+          closeCalendarModal();
+          const isWest = ev.title.includes('東大距');
+          const isDawn = ev.title.includes('西大距');
+          enterGroundSkyMode({
+            dateStr: ev.peakDateStr || ev.dateStr,
+            hourCst: isDawn ? 29.25 : (isWest ? 18.25 : (ev.category === 'meteor' ? 23.0 : 21.5)),
+            showMeteors: ev.category === 'meteor',
+            aimDir: isWest ? 'west' : (isDawn ? 'east' : (ev.id.includes('geminids') ? 'gemini' : 'east'))
+          });
+        });
         card.querySelector('.btn-cal-date')?.addEventListener('click', () => {
           closeCalendarModal();
           syncCalendarDateToCosmos(ev.action?.dateStr || ev.dateStr, true);

@@ -102,6 +102,10 @@ body.micro-active #toast {
   bottom: 9.4rem;
 }
 
+body.ground-active #toast {
+  bottom: 11.5rem;
+}
+
 #boot-splash {
   position: fixed;
   inset: 0;
@@ -208,6 +212,62 @@ body.micro-active #toast {
 
 #calendar-modal > .hud-panel {
   border-color: rgba(34, 211, 238, 0.45);
+}
+
+.gs-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-size: 10.5px;
+  line-height: 1.15;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(5, 11, 24, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  color: #e2e8f0;
+  pointer-events: none;
+}
+
+.gs-tag.compass {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  background: rgba(15, 23, 42, 0.92);
+  border-color: rgba(56, 189, 248, 0.52);
+  color: #7dd3fc;
+}
+
+.gs-tag.radiant {
+  background: rgba(6, 78, 59, 0.90);
+  border-color: rgba(52, 211, 153, 0.78);
+  color: #a7f3d0;
+  font-weight: 600;
+}
+
+.gs-tag.body {
+  background: rgba(30, 41, 59, 0.92);
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #fef3c7;
+  font-weight: 600;
+}
+
+#ground-controls-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 4.3rem;
+  transform: translateX(-50%);
+  z-index: 22;
+  width: min(94vw, 680px);
+}
+
+@media (min-width: 640px) {
+  #ground-controls-bar {
+    bottom: 2.75rem;
+    left: auto;
+    right: 6.8rem;
+    transform: none;
+    width: min(56vw, 600px);
+  }
 }
 
 

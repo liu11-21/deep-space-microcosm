@@ -333,6 +333,44 @@ test('astronomical calendar dynamically computes lunar phases, oppositions, seas
   assert.ok(Array.isArray(jsonSnap.events) && jsonSnap.events.length >= 30);
 });
 
+test('ground sky horizon astronomy accurately computes LST, Polaris, Moon, and Taiwan night sky Alt-Az coordinates', async () => {
+  const {
+    GROUND_OBSERVATION_SITES,
+    computeLSTDeg,
+    equatorialToHorizontal,
+    horizontalToSkyVec3,
+    computeSolarSystemSkyBodies
+  } = await import('../src/ground_sky_math.js');
+  assert.ok(GROUND_OBSERVATION_SITES.some((s) => s.id === 'hehuan' && Math.abs(s.lat - 24.142) < 0.01));
+
+  const lat = 24.142, lon = 121.281;
+  const ms2200 = Date.parse('2026-12-13T14:00:00Z'); // 22:00 CST Taiwan
+  const lst = computeLSTDeg(ms2200, lon);
+
+  // Polaris should always sit near due North (~0/360 deg) at altitude ≈ observer latitude
+  const pol = equatorialToHorizontal(2.5303, 89.264, lat, lst);
+  assert.ok(Math.abs(pol.altDeg - lat) < 1.2, `Polaris alt ${pol.altDeg} should be within ~1 deg of ${lat}`);
+  assert.ok(pol.azDeg < 3 || pol.azDeg > 357, `Polaris azimuth ${pol.azDeg} should be near North`);
+
+  // Geminid radiant at 22:00 CST rises ~38 deg in NE, and climbs near zenith by 02:00 CST
+  const gem22 = equatorialToHorizontal(7.47, 32.2, lat, lst);
+  assert.ok(gem22.altDeg > 30 && gem22.altDeg < 50 && gem22.azDeg > 30 && gem22.azDeg < 80);
+  const lst02 = computeLSTDeg(Date.parse('2026-12-13T18:00:00Z'), lon);
+  const gem02 = equatorialToHorizontal(7.47, 32.2, lat, lst02);
+  assert.ok(gem02.altDeg > 75);
+
+  const bodies = computeSolarSystemSkyBodies(ms2200);
+  const sun = bodies.find((b) => b.id === 'sun');
+  const moon = bodies.find((b) => b.id === 'moon');
+  const jup = bodies.find((b) => b.id === 'jupiter');
+  assert.ok(sun && moon && jup);
+  assert.ok(equatorialToHorizontal(sun.raHours, sun.decDeg, lat, lst).altDeg < -50);
+  assert.ok(moon.illumPct > 10 && moon.illumPct < 35);
+  const pVec = horizontalToSkyVec3(gem22.altRad, gem22.azRad, 140);
+  assert.ok(Math.abs(Math.hypot(pVec.x, pVec.y, pVec.z) - 140) < 1e-6);
+});
+
+
 
 
 
