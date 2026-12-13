@@ -70,6 +70,10 @@ import {
   renderComparatorCanvas,
   exportCosmicPostcard
 } from './tools_ui.js';
+import {
+  buildAstronomicalCalendar,
+  exportCalendarToICS
+} from './calendar.js';
 
 (function () {
   'use strict';
@@ -1829,6 +1833,14 @@ import {
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (dom.photoLightbox && !dom.photoLightbox.classList.contains('hidden')) { closePhotoLightbox(); return; }
+        const calM = document.getElementById('calendar-modal');
+        if (calM && !calM.classList.contains('hidden')) { calM.classList.add('hidden'); calM.classList.remove('flex'); return; }
+        const misM = document.getElementById('missions-modal');
+        if (misM && !misM.classList.contains('hidden')) { misM.classList.add('hidden'); misM.classList.remove('flex'); return; }
+        const cmpM = document.getElementById('comparator-modal');
+        if (cmpM && !cmpM.classList.contains('hidden')) { cmpM.classList.add('hidden'); cmpM.classList.remove('flex'); return; }
+        const logM = document.getElementById('logo-3d-modal');
+        if (logM && !logM.classList.contains('hidden')) { logM.classList.add('hidden'); logM.classList.remove('flex'); return; }
         if (dom.birthdayModal && !dom.birthdayModal.classList.contains('hidden')) { closeBirthdayModal(); return; }
         if (dom.helpModal && !dom.helpModal.classList.contains('hidden')) { closeHelp(); return; }
       }
@@ -2340,6 +2352,257 @@ import {
     });
     document.getElementById('btn-close-missions')?.addEventListener('click', closeMissions);
     misModal?.addEventListener('click', (e) => { if (e.target === misModal) closeMissions(); });
+
+    const calModal = document.getElementById('calendar-modal');
+    const calBtn = document.getElementById('btn-calendar');
+    const calBtnBadge = document.getElementById('cal-btn-badge');
+    const calTickerEl = document.getElementById('astro-cal-ticker');
+    const calTickerBadge = document.getElementById('cal-ticker-badge');
+    const calTickerText = document.getElementById('cal-ticker-text');
+    const calTickerGo = document.getElementById('btn-cal-ticker-go');
+    const calTodaySummary = document.getElementById('cal-today-summary');
+    const calSpotlight = document.getElementById('cal-spotlight');
+    const calEventsList = document.getElementById('cal-events-list');
+    const calSyncStatus = document.getElementById('cal-sync-status');
+    const calYearSelect = document.getElementById('cal-year-select');
+
+    let calCategory = 'all';
+    let calYearVal = 'rolling';
+    let calModel = null;
+    let calTickerIdx = 0;
+    let calTickerHovered = false;
+
+    const closeCalendarModal = () => {
+      calModal?.classList.add('hidden');
+      calModal?.classList.remove('flex');
+    };
+
+    const syncCalendarDateToCosmos = (dateStr, showMsg = true) => {
+      if (!dateStr) return;
+      state.epochJ2000Days = dateStrToJ2000Days(dateStr);
+      state.simSolarDays = 0;
+      markDirtyFromLayer(LAYER_IDX.solar_system);
+      if (state.activeLayerIdx === LAYER_IDX.solar_system || state.activeLayerIdx === LAYER_IDX.planet) {
+        ensureLayerBuilt(state.activeLayerIdx);
+      }
+      updateTopBadge();
+      updateScannerUI();
+      if (showMsg) showToast(`📅 已同步太陽系與月球曆書至 ${dateStr}`);
+    };
+
+    const launchCalendarEvent = (ev) => {
+      if (!ev || !ev.action) return;
+      const act = ev.action;
+      closeCalendarModal();
+      if (act.dateStr) {
+        state.epochJ2000Days = dateStrToJ2000Days(act.dateStr);
+        state.simSolarDays = 0;
+      }
+      if (act.enableMeteorShower) {
+        setGeminidsMode(true, true);
+        return;
+      }
+      jumpToPresetTarget({
+        branch: act.branch || { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' },
+        layerKey: act.layerKey || 'solar_system',
+        dirtyFrom: 'local_group',
+        photoKey: act.photoKey
+      });
+      showToast(`${ev.icon || '📅'} 已前往「${ev.title}」(${act.dateStr || ev.dateStr})`);
+    };
+
+    const renderCalendarTicker = () => {
+      if (!calModel) return;
+      const list = (calModel.spotlightEvents && calModel.spotlightEvents.length > 0)
+        ? calModel.spotlightEvents
+        : (calModel.primaryHeadline ? [calModel.primaryHeadline] : []);
+      const cur = list[calTickerIdx % Math.max(1, list.length)];
+      if (!cur) return;
+
+      if (calTickerBadge) {
+        calTickerBadge.textContent = cur.isActiveToday ? '🔥 今日進行中' : `⏳ ${cur.countdownText}`;
+        calTickerBadge.className = cur.isActiveToday
+          ? 'font-mono-tech text-[9px] px-1 py-0.5 rounded bg-emerald-500/25 text-emerald-300 border border-emerald-400/50 shrink-0'
+          : 'font-mono-tech text-[9px] px-1 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/40 shrink-0';
+      }
+      if (calTickerText) {
+        calTickerText.textContent = `${cur.icon || ''} ${cur.title} (${cur.dateStr.slice(5)})`;
+      }
+      if (calTickerGo) {
+        calTickerGo.onclick = (e) => {
+          e.stopPropagation();
+          launchCalendarEvent(cur);
+        };
+      }
+      const head = calModel.primaryHeadline || cur;
+      if (calBtnBadge && head) {
+        calBtnBadge.classList.remove('hidden');
+        calBtnBadge.textContent = head.isActiveToday
+          ? '今日'
+          : (head.daysUntil > 0 && head.daysUntil <= 99 ? `D-${head.daysUntil}` : head.dateStr.slice(5));
+      }
+    };
+
+    const renderCalendarModalContent = () => {
+      if (!calModel || !calEventsList) return;
+      const snap = calModel.todaySnapshot;
+      if (calSyncStatus) {
+        calSyncStatus.textContent = `最後自動同步：${calModel.taiwanNowStr}（依台灣時間每分鐘自動更新）`;
+      }
+      if (calTodaySummary && snap) {
+        calTodaySummary.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono-tech text-sky-300 font-semibold">今日 ${calModel.todayDateStr}</span>
+            <span class="text-slate-300">${snap.moonPhaseName}（亮面 ${snap.illumPct}%）</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[10.5px]">
+            <span class="text-amber-300">☀ 太陽：${snap.iauSunConst.split(' ')[0]}</span>
+            <span class="text-emerald-300">★ 子夜中天：${snap.midnightZodiac.symbol} ${snap.midnightZodiac.zh}</span>
+          </div>`;
+      }
+
+      if (calSpotlight) {
+        const hl = calModel.primaryHeadline;
+        if (hl) {
+          calSpotlight.classList.remove('hidden');
+          calSpotlight.innerHTML = `
+            <div class="cal-event-card ${hl.isActiveToday ? 'is-active' : ''}">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-sm">${hl.icon || '🌠'}</span>
+                  <span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/40">${hl.isActiveToday ? '🔥 今日正在發生' : `焦點預報 • ${hl.countdownText}`}</span>
+                  <span class="font-mono-tech text-[10px] text-sky-300">${hl.dateStr} · ${hl.timeCst}</span>
+                </div>
+                <button id="btn-cal-hl-go" class="hud-btn active px-2 py-0.5 rounded text-[10px] text-emerald-200 border-emerald-400/60 shrink-0">${hl.action?.label || '前往 3D'}</button>
+              </div>
+              <div class="text-xs font-semibold text-white mt-1">${hl.title}</div>
+              <div class="text-[11px] text-slate-300 mt-0.5 leading-snug">${hl.summary}</div>
+            </div>`;
+          document.getElementById('btn-cal-hl-go')?.addEventListener('click', () => launchCalendarEvent(hl));
+        } else {
+          calSpotlight.classList.add('hidden');
+        }
+      }
+
+      const filtered = calModel.events.filter((ev) => {
+        if (calCategory === 'all') return true;
+        if (calCategory === 'upcoming30') return ev.isActiveToday || (ev.daysUntil >= 0 && ev.daysUntil <= 30);
+        return ev.category === calCategory;
+      });
+
+      calEventsList.innerHTML = '';
+      if (filtered.length === 0) {
+        calEventsList.innerHTML = `<div class="text-center text-xs text-slate-400 py-6">此篩選條件下無事件，請切換「全部天象」或更換年份。</div>`;
+        return;
+      }
+
+      filtered.forEach((ev) => {
+        const card = document.createElement('div');
+        card.className = `cal-event-card ${ev.isActiveToday ? 'is-active' : (ev.status === 'past' ? 'is-past' : '')}`;
+        const badgeCls = ev.isActiveToday
+          ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50'
+          : (ev.status === 'past' ? 'bg-slate-800 text-slate-400 border-slate-700' : 'bg-sky-500/15 text-sky-200 border-sky-400/35');
+        const dateLabel = (ev.endDateStr && ev.endDateStr !== ev.dateStr)
+          ? `${ev.dateStr} – ${ev.endDateStr.slice(5)}`
+          : ev.dateStr;
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span>${ev.icon || '✨'}</span>
+              <span class="font-mono-tech text-[10px] text-amber-300 font-semibold">${dateLabel}</span>
+              <span class="font-mono-tech text-[9.5px] px-1.5 py-0.5 rounded border ${badgeCls}">${ev.countdownText}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700">${ev.categoryLabel}</span>
+            </div>
+            <span class="font-mono-tech text-[10px] text-slate-400">${ev.timeCst}</span>
+          </div>
+          <div class="text-xs font-semibold text-white mt-1">${ev.title}</div>
+          <p class="text-[11px] text-slate-300 mt-0.5 leading-snug">${ev.summary}</p>
+          <div class="mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
+            <span class="text-[10px] text-sky-300/90 truncate flex-1 min-w-[180px]" title="${ev.viewingTip}">💡 ${ev.viewingTip}</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button class="btn-cal-date hud-btn px-2 py-0.5 rounded text-[10px] text-slate-200">🗓 套用當日星曆</button>
+              <button class="btn-cal-go hud-btn px-2 py-0.5 rounded text-[10px] text-emerald-200 border-emerald-400/45">${ev.action?.label || '🔭 前往 3D'}</button>
+            </div>
+          </div>`;
+
+        card.querySelector('.btn-cal-date')?.addEventListener('click', () => {
+          closeCalendarModal();
+          syncCalendarDateToCosmos(ev.action?.dateStr || ev.dateStr, true);
+        });
+        card.querySelector('.btn-cal-go')?.addEventListener('click', () => launchCalendarEvent(ev));
+        calEventsList.appendChild(card);
+      });
+    };
+
+    let calModelCacheKey = '';
+    const refreshAstronomicalCalendar = (forceRebuild = false) => {
+      const now = new Date();
+      const cacheKey = `${calYearVal}_${Math.floor(now.getTime() / 60000)}`;
+      if (forceRebuild || !calModel || cacheKey !== calModelCacheKey) {
+        const yOpt = calYearVal === 'rolling' ? undefined : Number(calYearVal);
+        calModel = buildAstronomicalCalendar({ now, year: yOpt });
+        calModelCacheKey = cacheKey;
+      }
+      renderCalendarTicker();
+      if (calModal && !calModal.classList.contains('hidden')) {
+        renderCalendarModalContent();
+      }
+    };
+
+    const openCalendarModal = () => {
+      refreshAstronomicalCalendar(true);
+      renderCalendarModalContent();
+      calModal?.classList.remove('hidden');
+      calModal?.classList.add('flex');
+      audio.playPing(659.25, 0.45);
+    };
+
+    calBtn?.addEventListener('click', openCalendarModal);
+    document.getElementById('btn-cal-ticker-open')?.addEventListener('click', openCalendarModal);
+    document.getElementById('btn-close-calendar')?.addEventListener('click', closeCalendarModal);
+    calModal?.addEventListener('click', (e) => { if (e.target === calModal) closeCalendarModal(); });
+    calTickerEl?.addEventListener('mouseenter', () => { calTickerHovered = true; });
+    calTickerEl?.addEventListener('mouseleave', () => { calTickerHovered = false; });
+
+    calYearSelect?.addEventListener('change', () => {
+      calYearVal = calYearSelect.value || 'rolling';
+      refreshAstronomicalCalendar(true);
+      renderCalendarModalContent();
+    });
+
+    document.querySelectorAll('#cal-filter-pills [data-calcat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        calCategory = btn.dataset.calcat || 'all';
+        document.querySelectorAll('#cal-filter-pills [data-calcat]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderCalendarModalContent();
+      });
+    });
+
+    document.getElementById('btn-cal-export-ics')?.addEventListener('click', () => {
+      if (!calModel || !calModel.events.length) return;
+      const icsText = exportCalendarToICS(calModel.events);
+      const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `deep_space_astro_calendar_${calYearVal === 'rolling' ? calModel.todayDateStr.slice(0, 4) : calYearVal}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        if (a.parentNode) a.parentNode.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 15000);
+      audio.playPing(783.99, 0.45);
+      showToast('📅 已匯出天文行事曆 (.ics)，可匯入 Google / Apple 日曆');
+    });
+
+    refreshAstronomicalCalendar(true);
+    setInterval(() => {
+      if (!calTickerHovered) calTickerIdx++;
+      refreshAstronomicalCalendar(false);
+    }, 6000);
+
 
     document.getElementById('btn-postcard')?.addEventListener('click', () => {
       const uri = exportCosmicPostcard({

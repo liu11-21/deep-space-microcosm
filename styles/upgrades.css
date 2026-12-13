@@ -162,4 +162,52 @@ body.micro-active #toast {
   background: rgba(5, 11, 24, 0.92);
 }
 
+.cal-list-scroll {
+  max-height: min(48vh, 420px);
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.cal-event-card {
+  background: rgba(7, 13, 28, 0.80);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.cal-event-card.is-active {
+  background: rgba(6, 78, 59, 0.34);
+  border-color: rgba(52, 211, 153, 0.72);
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.16);
+}
+
+.cal-event-card.is-past {
+  opacity: 0.72;
+}
+
+.cal-event-card:hover {
+  border-color: rgba(56, 189, 248, 0.62);
+}
+
+#astro-cal-ticker {
+  border-top: 1px solid rgba(56, 189, 248, 0.22);
+}
+
+#btn-calendar {
+  color: #a5f3fc;
+  border-color: rgba(34, 211, 238, 0.45);
+}
+
+#cal-btn-badge {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  padding: 0 0.28rem;
+}
+
+#calendar-modal > .hud-panel {
+  border-color: rgba(34, 211, 238, 0.45);
+}
+
 

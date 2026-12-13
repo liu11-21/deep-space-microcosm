@@ -312,5 +312,27 @@ test('comparator entities and guided missions span full physical scales cleanly'
   assert.ok(formatRatioReadable(109 / 3).includes('36.3'));
 });
 
+test('astronomical calendar dynamically computes lunar phases, oppositions, seasons, showers, and ICS across years', async () => {
+  const { buildAstronomicalCalendar, exportCalendarToICS } = await import('../src/calendar.js');
+  const cal2026Dec = buildAstronomicalCalendar({ now: new Date('2026-12-13T05:37:00Z') });
+  assert.equal(cal2026Dec.todayDateStr, '2026-12-13');
+  assert.ok(cal2026Dec.activeCount >= 1);
+  assert.ok(cal2026Dec.primaryHeadline.id.includes('geminids'));
+  assert.ok(cal2026Dec.events.some((e) => e.category === 'lunar' && e.dateStr === '2026-12-24' && e.title.includes('超級滿月')));
+  assert.ok(cal2026Dec.events.some((e) => e.category === 'eclipse' && e.id === 'solar-tot-2027-08'));
+
+  // Auto-adapts dynamically for future years (e.g., 2027)
+  const cal2027 = buildAstronomicalCalendar({ now: new Date('2027-02-15T12:00:00Z'), year: 2027 });
+  assert.ok(cal2027.events.some((e) => e.id.startsWith('opp-mars-2027')));
+  assert.ok(cal2027.events.some((e) => e.id.startsWith('opp-jupiter-2027')));
+  assert.ok(cal2027.events.some((e) => e.id === 'solar-summer-2027'));
+
+  const ics = exportCalendarToICS(cal2026Dec.events.slice(0, 5));
+  assert.ok(ics.startsWith('BEGIN:VCALENDAR') && ics.includes('BEGIN:VEVENT') && ics.endsWith('END:VCALENDAR'));
+  const jsonSnap = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'assets/astro_calendar.json'), 'utf8'));
+  assert.ok(Array.isArray(jsonSnap.events) && jsonSnap.events.length >= 30);
+});
+
+
 
 

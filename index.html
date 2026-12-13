@@ -86,6 +86,15 @@
         <button id="btn-random-seed" class="hud-btn text-[10px] px-1.5 py-0.5 rounded">隨機</button>
         <button id="btn-copy-seed" class="hud-btn text-[10px] px-1.5 py-0.5 rounded">分享</button>
       </div>
+
+      <div id="astro-cal-ticker" class="mt-1.5 pt-1.5 border-t border-sky-500/20 flex items-center justify-between gap-1.5 text-[10.5px]">
+        <button id="btn-cal-ticker-open" class="min-w-0 flex-1 flex items-center gap-1.5 text-left hover:text-sky-200 transition-colors" title="點擊開啟自動更新天文行事曆">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse shrink-0"></span>
+          <span id="cal-ticker-badge" class="font-mono-tech text-[9px] px-1 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/40 shrink-0">即時天象</span>
+          <span id="cal-ticker-text" class="truncate text-slate-200 font-medium">同步天文行事曆中…</span>
+        </button>
+        <button id="btn-cal-ticker-go" class="hud-btn px-1.5 py-0.5 rounded text-[9.5px] text-amber-200 border-amber-400/45 shrink-0" title="直接飛往此天象 3D 實景現場">現場</button>
+      </div>
     </div>
 
     <div class="hud-top-actions pointer-events-auto">
@@ -131,6 +140,11 @@
       <button id="btn-missions" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-emerald-200 border-emerald-400/40" title="一鍵進入精選天文探索導覽路線">
         <span>🧭</span>
         <span class="hidden sm:inline">導覽</span>
+      </button>
+      <button id="btn-calendar" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-sky-200 border-sky-400/45" title="開啟自動更新天文行事曆（月相、流星雨、行星衝日、節氣與日月食）">
+        <span>📅</span>
+        <span class="hidden sm:inline">行事曆</span>
+        <span id="cal-btn-badge" class="hidden font-mono-tech text-[9px] px-1 rounded bg-amber-500/25 text-amber-200 border border-amber-400/40"></span>
       </button>
       <button id="btn-postcard" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1" title="擷取當前宇宙畫面匯出 1600×900 天文明信片 PNG">
         <span>📷</span>
@@ -440,6 +454,52 @@
         <button id="btn-close-missions" class="hud-btn w-7 h-7 rounded-lg text-xs">✕</button>
       </div>
       <div id="missions-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- AUTO-UPDATING ASTRONOMICAL CALENDAR MODAL -->
+  <div id="calendar-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="hud-panel rounded-2xl hud-modal-wide p-4 sm:p-5 text-sm border-sky-400/45">
+      <div class="flex flex-wrap items-start justify-between gap-2 border-b border-sky-500/25 pb-2.5 mb-3">
+        <div>
+          <h2 class="font-semibold text-sky-100 text-base flex items-center gap-2">
+            <span>📅 即時天文行事曆</span>
+            <span class="inline-flex items-center gap-1 text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>自動更新
+            </span>
+          </h2>
+          <p id="cal-sync-status" class="text-[11px] text-slate-400 mt-0.5">依真實 JPL/Meeus 星曆即時換算月相、流星雨與月況評等、行星衝日大距、節氣與日月食</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <select id="cal-year-select" class="font-mono-tech text-[11px] bg-slate-950/90 border border-sky-500/35 rounded-lg px-2 py-1 text-sky-100" aria-label="行事曆顯示年份">
+            <option value="rolling">未來 12 個月 (自動)</option>
+            <option value="2025">2025 年</option>
+            <option value="2026">2026 年</option>
+            <option value="2027">2027 年</option>
+            <option value="2028">2028 年</option>
+            <option value="2029">2029 年</option>
+            <option value="2030">2030 年</option>
+          </select>
+          <button id="btn-cal-export-ics" class="hud-btn px-2 py-1 rounded-lg text-[11px] text-amber-200 border-amber-400/45" title="匯出標準 .ics 行事曆檔，可匯入 Google / Apple 日曆">⬇ .ics</button>
+          <button id="btn-close-calendar" class="hud-btn w-7 h-7 rounded-lg text-xs">✕</button>
+        </div>
+      </div>
+
+      <div id="cal-today-summary" class="bg-slate-950/75 border border-sky-500/25 rounded-xl px-3 py-2 text-[11px] text-slate-200 flex flex-wrap items-center justify-between gap-2"></div>
+
+      <div id="cal-spotlight" class="mt-2.5 hidden"></div>
+
+      <div id="cal-filter-pills" class="hud-pill-bar mt-2.5 mb-2.5">
+        <button class="hud-pill active" data-calcat="all">全部天象</button>
+        <button class="hud-pill emerald" data-calcat="upcoming30">🔥 近期 30 天</button>
+        <button class="hud-pill" data-calcat="meteor">🌠 流星雨</button>
+        <button class="hud-pill" data-calcat="lunar">🌕 月相</button>
+        <button class="hud-pill" data-calcat="eclipse">🌑 日月食</button>
+        <button class="hud-pill" data-calcat="planet">🪐 行星衝/大距</button>
+        <button class="hud-pill" data-calcat="solar">☀ 節氣</button>
+      </div>
+
+      <div id="cal-events-list" class="cal-list-scroll space-y-2"></div>
     </div>
   </div>
 
