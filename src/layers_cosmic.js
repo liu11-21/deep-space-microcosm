@@ -201,7 +201,108 @@ export function buildDeepSpaceSkybox(state) {
     });
   }
 
-  return { group, mat, zodiacGroup, zodiacEntries, updateZodiacAppearance };
+  // 3D Geminid Meteor Shower (radiating from Gemini Castor RA 7.47h, Dec +32.2°)
+  const meteorGroup = new THREE.Group();
+  const gemRadVec = raDecToEclipticVec3(7.47, 32.2, 1.0).normalize();
+  const gemRadPos = gemRadVec.clone().multiplyScalar(148);
+  const radBeaconMat = new THREE.SpriteMaterial({
+    map: GLOW_TEX,
+    color: 0x34d399,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const radBeacon = new THREE.Sprite(radBeaconMat);
+  radBeacon.position.copy(gemRadPos);
+  radBeacon.scale.set(9.5, 9.5, 1);
+  meteorGroup.add(radBeacon);
+
+  // Tangent basis around radiant direction so streaks radiate outward on the celestial sphere
+  const upRef = Math.abs(gemRadVec.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+  const tanU = new THREE.Vector3().crossVectors(upRef, gemRadVec).normalize();
+  const tanV = new THREE.Vector3().crossVectors(gemRadVec, tanU).normalize();
+
+  const METEOR_COUNT = 28;
+  const mPositions = new Float32Array(METEOR_COUNT * 6);
+  const mColors = new Float32Array(METEOR_COUNT * 6);
+  const mGeo = new THREE.BufferGeometry();
+  mGeo.setAttribute('position', new THREE.BufferAttribute(mPositions, 3));
+  mGeo.setAttribute('color', new THREE.BufferAttribute(mColors, 3));
+  const mMat = new THREE.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  meteorGroup.add(new THREE.LineSegments(mGeo, mMat));
+  meteorGroup.visible = false;
+  group.add(meteorGroup);
+
+  const mRand = mulberry32(hashString('GEMINID-2026-RADIANT'));
+  const meteors = [];
+  const headPalette = [
+    new THREE.Color(0x6ee7b7),
+    new THREE.Color(0xfde047),
+    new THREE.Color(0x7dd3fc),
+    new THREE.Color(0xffffff)
+  ];
+  for (let m = 0; m < METEOR_COUNT; m++) {
+    const az = mRand() * Math.PI * 2;
+    const isFireball = m % 6 === 0;
+    meteors.push({
+      dirX: Math.cos(az),
+      dirY: Math.sin(az),
+      phase: mRand(),
+      speed: (isFireball ? 0.42 : 0.58) + mRand() * 0.45,
+      angStart: 0.06 + mRand() * 0.14,
+      angSpan: 0.24 + mRand() * 0.36,
+      len: (isFireball ? 0.14 : 0.085) + mRand() * 0.06,
+      col: headPalette[m % headPalette.length]
+    });
+  }
+  const _mDir = new THREE.Vector3(), _mTang = new THREE.Vector3();
+
+  function updateMeteorShower(dt, visAlpha) {
+    const active = !!state.meteorShowerActive && visAlpha > 0.02;
+    meteorGroup.visible = active;
+    if (!active) return;
+    radBeaconMat.opacity = 0.88 * visAlpha;
+    mMat.opacity = 0.96 * visAlpha;
+    for (let i = 0; i < METEOR_COUNT; i++) {
+      const m = meteors[i];
+      m.phase = (m.phase + dt * m.speed) % 1.0;
+      const thetaHead = m.angStart + m.phase * m.angSpan;
+      const thetaTail = Math.max(0.02, thetaHead - m.len * Math.sin(m.phase * Math.PI));
+      const fade = Math.sin(m.phase * Math.PI);
+      _mTang.set(
+        tanU.x * m.dirX + tanV.x * m.dirY,
+        tanU.y * m.dirX + tanV.y * m.dirY,
+        tanU.z * m.dirX + tanV.z * m.dirY
+      );
+      // Tail vertex
+      _mDir.copy(gemRadVec).multiplyScalar(Math.cos(thetaTail)).addScaledVector(_mTang, Math.sin(thetaTail)).multiplyScalar(148);
+      mPositions[i * 6] = _mDir.x;
+      mPositions[i * 6 + 1] = _mDir.y;
+      mPositions[i * 6 + 2] = _mDir.z;
+      mColors[i * 6] = m.col.r * 0.08 * fade;
+      mColors[i * 6 + 1] = m.col.g * 0.08 * fade;
+      mColors[i * 6 + 2] = m.col.b * 0.08 * fade;
+      // Bright head vertex
+      _mDir.copy(gemRadVec).multiplyScalar(Math.cos(thetaHead)).addScaledVector(_mTang, Math.sin(thetaHead)).multiplyScalar(148);
+      mPositions[i * 6 + 3] = _mDir.x;
+      mPositions[i * 6 + 4] = _mDir.y;
+      mPositions[i * 6 + 5] = _mDir.z;
+      mColors[i * 6 + 3] = m.col.r * fade;
+      mColors[i * 6 + 4] = m.col.g * fade;
+      mColors[i * 6 + 5] = m.col.b * fade;
+    }
+    mGeo.attributes.position.needsUpdate = true;
+    mGeo.attributes.color.needsUpdate = true;
+  }
+
+  return { group, mat, zodiacGroup, zodiacEntries, geminidRadiantVec: gemRadPos, updateZodiacAppearance, updateMeteorShower };
 }
 
 export function buildL0CMB(state) {

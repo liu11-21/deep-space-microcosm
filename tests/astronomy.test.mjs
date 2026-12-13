@@ -33,6 +33,7 @@ import {
   OORT_HELIOSPHERE_BODIES,
   MOON_NASA_DATA,
   SOLAR_PROBES_DATA,
+  GEMINID_METEOR_DATA,
   S_STARS_DATA,
   REAL_EXOPLANET_SYSTEMS,
   SPACECRAFT_SCALE_DATA,
@@ -293,14 +294,21 @@ test('comparator entities and guided missions span full physical scales cleanly'
   for (let i = 1; i < COMPARABLE_ENTITIES.length; i++) {
     assert.ok(COMPARABLE_ENTITIES[i].meters > 0);
   }
-  assert.equal(GUIDED_MISSIONS.length, 7);
+  assert.equal(GUIDED_MISSIONS.length, 8);
   assert.ok(GUIDED_MISSIONS.some((m) => m.id === 'roman_carina' && m.photoKey === 'roman_carina'));
   assert.ok(GUIDED_MISSIONS.some((m) => m.id === 'roman_flagships' && m.photoKey === 'roman'));
+  assert.ok(GUIDED_MISSIONS.some((m) => m.id === 'geminids_2026' && m.enableMeteorShower === true && m.photoKey === 'geminids'));
+  assert.ok(COMPARABLE_ENTITIES.some((e) => e.id === 'phaethon' && e.meters === 5800));
   assert.ok(NEARBY_STARS_NEBULAE.some((s) => s.id === 'carina' && s.photoKey === 'roman_carina'));
   assert.ok(NEARBY_STARS_NEBULAE.some((s) => s.id === 'betelgeuse' && s.radSolar > 700));
   assert.ok(SOLAR_PROBES_DATA.some((p) => p.id === 'roman' && p.mirrorDiamM === 2.4));
   assert.ok(SPACECRAFT_SCALE_DATA.some((s) => s.id === 'roman' && s.photoKey === 'roman'));
   assert.ok(SPACECRAFT_SCALE_DATA.some((s) => s.id === 'hubble' && s.photoKey === 'hubble'));
+  assert.equal(GEMINID_METEOR_DATA.id, 'phaethon');
+  assert.ok(GEMINID_METEOR_DATA.e > 0.85 && GEMINID_METEOR_DATA.aAu > 1.2);
+  assert.ok(ASSET_PATHS.geminids && NASA_PHOTO_GALLERY.geminids);
+  const radVec = raDecToEclipticVec3(GEMINID_METEOR_DATA.radiantRaHours, GEMINID_METEOR_DATA.radiantDecDeg, 1.0);
+  assert.ok(Math.abs(Math.hypot(radVec.x, radVec.y, radVec.z) - 1.0) < 1e-6);
   assert.ok(formatRatioReadable(109 / 3).includes('36.3'));
 });
 

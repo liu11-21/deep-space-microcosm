@@ -26,6 +26,7 @@ import {
   OORT_HELIOSPHERE_BODIES,
   MOON_NASA_DATA,
   SOLAR_PROBES_DATA,
+  GEMINID_METEOR_DATA,
   S_STARS_DATA,
   REAL_EXOPLANET_SYSTEMS,
   SPACECRAFT_SCALE_DATA,
@@ -468,8 +469,8 @@ export function buildL3StarSystem(seedStr, state, camera) {
     pois.push(obj);
   });
 
-  // NASA Deep Space Probes inside Solar System (Parker Solar Probe, JWST & Roman at Sun-Earth L2)
-  let parkerObj = null, jwstObj = null, romanObj = null;
+  // NASA Deep Space Probes & (3200) Phaethon Geminid Stream inside Solar System
+  let parkerObj = null, jwstObj = null, romanObj = null, phaethonObj = null;
   if (isSolar) {
     const pSpec = SOLAR_PROBES_DATA[0];
     const pIncR = pSpec.incDeg * deg2rad, pAscR = pSpec.ascDeg * deg2rad, pPeriR = pSpec.periDeg * deg2rad;
@@ -523,6 +524,48 @@ export function buildL3StarSystem(seedStr, state, camera) {
       };
       pois.push(romanObj);
     }
+
+    // (3200) Phaethon & Geminid meteoroid debris orbit
+    const phSpec = GEMINID_METEOR_DATA;
+    const phIncR = phSpec.incDeg * deg2rad, phAscR = phSpec.ascDeg * deg2rad, phPeriR = phSpec.periDeg * deg2rad;
+    const phVisA = 10.7, phVisE = 0.68;
+    const phPts = [];
+    for (let s = 0; s <= 144; s++) phPts.push(keplerPosition3D(phVisA, phVisE, (s / 144) * Math.PI * 2, phIncR, phAscR, phPeriR, new THREE.Vector3()));
+    const phOrbitMat = new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.42 });
+    orbitMats.push(phOrbitMat);
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(phPts), phOrbitMat));
+
+    const debCount = 120;
+    const debPos = new Float32Array(debCount * 3);
+    const debTmp = new THREE.Vector3();
+    for (let d = 0; d < debCount; d++) {
+      const mAng = (d / debCount) * Math.PI * 2 + (rand() - 0.5) * 0.04;
+      keplerPosition3D(phVisA + (rand() - 0.5) * 0.35, phVisE, solveKeplerE(mAng, phVisE), phIncR + (rand() - 0.5) * 0.02, phAscR, phPeriR, debTmp);
+      debPos[d * 3] = debTmp.x;
+      debPos[d * 3 + 1] = debTmp.y + (rand() - 0.5) * 0.16;
+      debPos[d * 3 + 2] = debTmp.z;
+    }
+    const debGeo = new THREE.BufferGeometry();
+    debGeo.setAttribute('position', new THREE.BufferAttribute(debPos, 3));
+    const debMat = new THREE.PointsMaterial({ size: 0.24, map: GLOW_TEX, color: 0x6ee7b7, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false });
+    orbitMats.push(debMat);
+    group.add(new THREE.Points(debGeo, debMat));
+
+    const phGlowMat = new THREE.SpriteMaterial({ map: GLOW_TEX, color: 0x34d399, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+    orbitMats.push(phGlowMat);
+    const phSprite = new THREE.Sprite(phGlowMat);
+    phSprite.scale.set(0.88, 0.88, 1);
+    const phM = (((state.epochJ2000Days + state.simSolarDays) / phSpec.periodDays * Math.PI * 2) + 5.83) % (Math.PI * 2);
+    const phPos = keplerPosition3D(phVisA, phVisE, solveKeplerE(phM, phVisE), phIncR, phAscR, phPeriR, new THREE.Vector3());
+    phSprite.position.copy(phPos);
+    group.add(phSprite);
+    phaethonObj = {
+      index: -53, isInfoOnly: true, mesh: phSprite, aVis: phVisA, e: phVisE, incR: phIncR, ascR: phAscR, periR: phPeriR,
+      meanAnomaly: phM, radPerSimDay: (Math.PI * 2) / phSpec.periodDays,
+      name: `☄️ ${phSpec.name}`, type: `${phSpec.type} • 點擊檢視 2026 流星雨資訊`, desc: phSpec.desc, photoKey: phSpec.photoKey,
+      localPos: phPos.clone(), metrics: phSpec.metrics
+    };
+    pois.push(phaethonObj);
   }
 
   function syncJWSTL2(days) {
@@ -599,11 +642,12 @@ export function buildL3StarSystem(seedStr, state, camera) {
         p.localPos.copy(tmpPos);
       }
     }
-    if (parkerObj) {
-      parkerObj.meanAnomaly = (j2000Days * parkerObj.radPerSimDay) % (Math.PI * 2);
-      keplerPosition3D(parkerObj.aVis, parkerObj.e, solveKeplerE(parkerObj.meanAnomaly, parkerObj.e), parkerObj.incR, parkerObj.ascR, parkerObj.periR, tmpPos);
-      parkerObj.mesh.position.copy(tmpPos);
-      parkerObj.localPos.copy(tmpPos);
+    for (const kp of [parkerObj, phaethonObj]) {
+      if (!kp) continue;
+      kp.meanAnomaly = ((j2000Days * kp.radPerSimDay) + (kp === phaethonObj ? 5.83 : 0)) % (Math.PI * 2);
+      keplerPosition3D(kp.aVis, kp.e, solveKeplerE(kp.meanAnomaly, kp.e), kp.incR, kp.ascR, kp.periR, tmpPos);
+      kp.mesh.position.copy(tmpPos);
+      kp.localPos.copy(tmpPos);
     }
     syncJWSTL2(j2000Days);
     syncBirthdaySightlines(true);
@@ -632,11 +676,12 @@ export function buildL3StarSystem(seedStr, state, camera) {
           p.localPos.copy(tmpPos);
           p.spinMesh.rotation.y += simSecDelta * p.radPerSimSecSpin;
         }
-        if (parkerObj) {
-          parkerObj.meanAnomaly = (parkerObj.meanAnomaly + simDaysDelta * parkerObj.radPerSimDay) % (Math.PI * 2);
-          keplerPosition3D(parkerObj.aVis, parkerObj.e, solveKeplerE(parkerObj.meanAnomaly, parkerObj.e), parkerObj.incR, parkerObj.ascR, parkerObj.periR, tmpPos);
-          parkerObj.mesh.position.copy(tmpPos);
-          parkerObj.localPos.copy(tmpPos);
+        for (const kp of [parkerObj, phaethonObj]) {
+          if (!kp) continue;
+          kp.meanAnomaly = (kp.meanAnomaly + simDaysDelta * kp.radPerSimDay) % (Math.PI * 2);
+          keplerPosition3D(kp.aVis, kp.e, solveKeplerE(kp.meanAnomaly, kp.e), kp.incR, kp.ascR, kp.periR, tmpPos);
+          kp.mesh.position.copy(tmpPos);
+          kp.localPos.copy(tmpPos);
         }
         syncJWSTL2(state.epochJ2000Days + state.simSolarDays);
         syncBirthdaySightlines();

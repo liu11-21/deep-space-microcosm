@@ -11,6 +11,7 @@ export const COMPARABLE_ENTITIES = [
   { id: 'colosseum', name: '羅馬競技場 (189 m)', meters: 189.0, color: '#d6c3a5', note: '古羅馬最大橢圓石灰華露天圓形劇場長軸', layerKey: 'surface', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 4, focusMode: 'surface' } },
   { id: 'giza', name: '胡夫大金字塔底邊 (230 m)', meters: 230.3, color: '#fbbf24', note: '約為國際太空站全長的 2.1 倍', layerKey: 'surface', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 1, focusMode: 'surface' } },
   { id: 'taipei101', name: '台北 101 摩天大樓 (508 m)', meters: 508.0, color: '#34d399', note: '世界著名超高層結構地標', layerKey: 'surface', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' } },
+  { id: 'phaethon', name: '小行星 (3200) 法厄同 (5.8 km)', meters: 5800, color: '#34d399', note: '雙子座流星雨母天體，約台北 101 高度的 11.4 倍', layerKey: 'solar_system', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' }, photoKey: 'geminids' },
   { id: 'taiwan', name: '台灣本島南北跨距 (394 km)', meters: 394000, color: '#22d3ee', note: '中央山脈北起三貂角南至鵝鑾鼻總長', layerKey: 'surface', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' } },
   { id: 'olympus', name: '火星奧林帕斯山底徑 (600 km)', meters: 600000, color: '#f97316', note: '底座即可覆蓋整座台灣本島！高達 21.9 km', layerKey: 'surface', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 3, site: 0, focusMode: 'surface' } },
   { id: 'moon', name: '月球直徑 (3,475 km)', meters: 3474800, color: '#cbd5e1', note: '約地球直徑的 27.2%', layerKey: 'surface', branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'moon_surface' } },
@@ -92,6 +93,17 @@ export const GUIDED_MISSIONS = [
     branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'solar_core' },
     targetExp: -15.0,
     dirtyFrom: 'planet'
+  },
+  {
+    id: 'geminids_2026',
+    badge: 'L6 • 2026 雙子座流星雨極大期',
+    title: '追蹤 (3200) 法厄同與雙子座輻射點',
+    desc: '2026/12/13–14 極大期（ZHR 120–150 顆/時、35 km/s），點亮雙子座 α 北河二輻射點流星軌跡並追蹤母體小行星法厄同高離心率軌道 (e=0.89)。',
+    layerKey: 'solar_system',
+    branch: { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' },
+    enableMeteorShower: true,
+    photoKey: 'geminids',
+    dirtyFrom: 'local_group'
   }
 ];
 

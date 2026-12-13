@@ -104,7 +104,7 @@ import {
     timeScaleIdx: 0, timeMultiplier: 1,
     customEarthTarget: null, pointerDownX: 0, pointerDownY: 0,
     epochJ2000Days: dateStrToJ2000Days(TODAY_STR),
-    showZodiac: true, showSatellites: true, rayTraceEnabled: true, selectedZodiacIdx: -1, zodiacFocusActive: false, birthdayInfo: null, photoCardDismissed: false,
+    showZodiac: true, showSatellites: true, meteorShowerActive: false, rayTraceEnabled: true, selectedZodiacIdx: -1, zodiacFocusActive: false, birthdayInfo: null, photoCardDismissed: false,
     simSolarDays: 0, simBhYears: 0, simMoonDays: 0, simGalacticMyr: 0,
     orbitYaw: 0.45, orbitPitch: 0.30, targetYaw: 0.45, targetPitch: 0.30,
     isDragging: false, lastPointerX: 0, lastPointerY: 0,
@@ -130,7 +130,7 @@ import {
     scaleTicks: document.getElementById('scale-ticks'), scaleFill: document.getElementById('scale-progress-fill'),
     fpsBadge: document.getElementById('fps-badge'), nasaBadge: document.getElementById('nasa-badge'), orbitBadge: document.getElementById('orbit-badge'),
     contextHint: document.getElementById('context-hint'),
-    btnBirthday: document.getElementById('btn-birthday'), btnZodiac: document.getElementById('btn-zodiac'), btnSats: document.getElementById('btn-sats'),
+    btnBirthday: document.getElementById('btn-birthday'), btnZodiac: document.getElementById('btn-zodiac'), btnGeminids: document.getElementById('btn-geminids'), btnSats: document.getElementById('btn-sats'),
     birthdayModal: document.getElementById('birthday-modal'), bdayInput: document.getElementById('bday-input'),
     birthdayBanner: document.getElementById('birthday-banner'), bdayBannerDate: document.getElementById('bday-banner-date'),
     bdayBannerSign: document.getElementById('bday-banner-sign'), bdayBannerSummary: document.getElementById('bday-banner-summary'),
@@ -1462,6 +1462,7 @@ import {
       const sunIdx = (inSolarLocalSky && state.birthdayInfo) ? state.birthdayInfo.sunSignIdx : -1;
       const nightIdx = (inSolarLocalSky && state.birthdayInfo) ? state.birthdayInfo.midnightSignIdx : -1;
       skybox.updateZodiacAppearance(zAlpha, sunIdx, nightIdx, inSolarLocalSky ? state.selectedZodiacIdx : -1);
+      if (skybox.updateMeteorShower) skybox.updateMeteorShower(dt, zAlpha);
       if (!inSolarLocalSky && state.zodiacFocusActive) state.zodiacFocusActive = false;
     }
 
@@ -1946,6 +1947,48 @@ import {
       updateScannerUI();
     });
 
+    const setGeminidsMode = (active, jumpToSky = true) => {
+      state.meteorShowerActive = Boolean(active);
+      if (dom.btnGeminids) dom.btnGeminids.classList.toggle('active', state.meteorShowerActive);
+      if (state.meteorShowerActive) {
+        const geminiIdx = ZODIAC_CONSTELLATIONS.findIndex((z) => z.en === 'Gemini');
+        state.showZodiac = true;
+        if (geminiIdx >= 0) state.selectedZodiacIdx = geminiIdx;
+        dom.btnZodiac.classList.toggle('active', true);
+        state.zodiacFocusActive = false;
+        state.autoOrbit = false;
+        dom.btnAutoOrbit.classList.remove('active');
+        if (jumpToSky) {
+          state.customEarthTarget = null;
+          state.autoDive = false;
+          updateAutoDiveUI();
+          state.branch = { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' };
+          state.manualLockL1 = true;
+          refreshScaleTickStyles();
+          markDirtyFromLayer(LAYER_IDX.local_group);
+          ensureLayerBuilt(LAYER_IDX.solar_system);
+          state.targetExp = LAYERS[LAYER_IDX.solar_system].exp;
+          state.pendingMissionPhoto = LAYERS[state.activeLayerIdx].key !== 'solar_system'
+            ? { layerKey: 'solar_system', photoKey: 'geminids' }
+            : null;
+          renderBreadcrumb();
+          updateTopBadge();
+        }
+        if (skybox && skybox.geminidRadiantVec) aimCameraAtDirection(skybox.geminidRadiantVec);
+        showNasaPhotoCard('geminids');
+        audio.playPing(783.99, 0.55);
+        showToast('🌠 2026 雙子座流星雨極大期：12/13–14 凌晨–深夜 ZHR 120–150 顆/時（眉月早落・暗空最佳）！對準雙子座輻射點與母體 (3200) 法厄同');
+      } else {
+        audio.playPing(392.0, 0.4);
+        showToast('已關閉雙子座流星雨輻射流模擬');
+      }
+      updateScannerUI();
+    };
+
+    if (dom.btnGeminids) {
+      dom.btnGeminids.addEventListener('click', () => setGeminidsMode(!state.meteorShowerActive, true));
+    }
+
     dom.btnBirthday.addEventListener('click', () => {
       renderBirthdayPreview(dom.bdayInput.value || '2000-01-01');
       dom.birthdayModal.classList.remove('hidden');
@@ -2214,6 +2257,9 @@ import {
       renderBreadcrumb();
       updateTopBadge();
       updateScannerUI();
+      if (cfg.enableMeteorShower) {
+        setGeminidsMode(true, false);
+      }
       if (state.pendingMissionPhoto && LAYERS[state.activeLayerIdx].key === state.pendingMissionPhoto.layerKey) {
         const pk = state.pendingMissionPhoto.photoKey;
         state.pendingMissionPhoto = null;

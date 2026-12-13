@@ -8,6 +8,7 @@ export const ASSET_PATHS = {
   earth_day: 'assets/earth_day.jpg',
   earth_night: 'assets/earth_night.jpg',
   earth_water: 'assets/earth_water.jpg',
+  geminids: 'assets/geminids.jpg',
   hudf: 'assets/hudf.jpg',
   iss: 'assets/iss.jpg',
   jwst: 'assets/jwst.jpg',
@@ -206,6 +207,12 @@ export const NASA_PHOTO_GALLERY = {
     title: '月球實拍與近正面測繪 Galileo / LRO (PIA00405)',
     tag: 'NASA MOON FACT SHEET • 384,400 km',
     desc: '直徑 3,474.8 km（0.272 D⊕），質量 0.0123 M⊕、體積 0.0203 V⊕；軌道偏心率 0.0549、相對黃道傾角 5.145°，公轉均速 1.022 km/s。'
+  },
+  geminids: {
+    assetKey: 'geminids',
+    title: '雙子座流星雨 Geminid Meteor Shower (2026 極大期)',
+    tag: '12/13–14 極大期 • ZHR 120–150/時 • 3200 法厄同',
+    desc: '全年最穩定且規模最大的流星雨！母天體為罕見的活躍近地小行星「(3200) 法厄同」(Phaethon, 5.8 km)，地球於每年 12 月 13–14 日穿越其塵埃帶；流星入氣速度約 35 km/s、常現明亮火流星。2026 年極大期預測於 12/14 14:00 UT（台灣 22:00）前後，逢初四眉月早落，台灣 21:30 至黎明前幾乎全夜無月害！'
   }
 };
 
@@ -711,6 +718,37 @@ export const SOLAR_PROBES_DATA = [
     metrics: { '軌道位置': '日地 L2 (距地 ~150 萬 km)', '寬場視場': '0.281 deg² (300.8 MP WFI)', '發射質量': '4,166 kg (Falcon Heavy)', '主鏡 / 狀態': '2.4 m • 2026/8 發射入軌' }
   }
 ];
+
+// Geminid Meteor Shower & Parent Asteroid (3200) Phaethon (NASA JPL / IMO 2026)
+export const GEMINID_METEOR_DATA = {
+  id: 'phaethon',
+  name: '(3200) 法厄同 • 雙子座流星雨母天體',
+  shortName: '3200 Phaethon',
+  type: '岩石彗星阿波羅小行星 • ZHR 120–150/時',
+  radiantRaHours: 7.47,
+  radiantDecDeg: 32.2,
+  zhrPeak: '120–150 顆/時',
+  entryVelKms: 35.0,
+  peakWindow2026: '2026/12/13 深夜 – 12/15 凌晨 (極大 12/14 22:00 CST)',
+  moon2026: '農曆初四–五眉月 (22%–29%)，21:00 前後西沉，午夜零月害',
+  aAu: 1.271,
+  e: 0.890,
+  incDeg: 22.29,
+  ascDeg: 265.15,
+  periDeg: 322.24,
+  periodDays: 523.5,
+  perihelionAu: 0.140,
+  aphelionAu: 2.402,
+  diamKm: 5.8,
+  photoKey: 'geminids',
+  desc: '雙子座流星雨的母天體「(3200) 法厄同」是少見的非彗星型近地小行星（直徑 ~5.8 km，偏心率高達 0.890、傾角 22.29°），每 1.43 年以近日點僅 0.140 AU（比水星還近太陽！）劇烈受熱達 ~1,025 K 並剝落鈉塵與岩石碎屑。每年 12 月 13–14 日地球穿越其流星體軌道帶，以 35 km/s 入氣形成高火流星率的雙子座流星雨（2026 極大期逢初四眉月早落，台灣 21:30–05:00 極佳觀測）。',
+  metrics: {
+    '母天體 / 直徑': '(3200) 法厄同 • ~5.8 km',
+    '近/遠日點': '0.140 / 2.402 AU (e=0.890)',
+    '輻射點 / 速度': '♊ 北河二旁 • 35 km/s (ZHR 150)',
+    '2026 極大期': '12/13–14 夜 (初四眉月早落)'
+  }
+};
 
 // Gillessen et al. 2017 & GRAVITY Collaboration verified orbital elements around Sgr A* (4.297e6 M☉)
 export const S_STARS_DATA = [
