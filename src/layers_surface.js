@@ -419,20 +419,44 @@ export function buildL7Surface(seedStr, state, onLiveStatusChange) {
     sampleTelemetryAt(localPt) {
       const y = localPt.y;
       const scaleM = isTaiwan ? 4000 : Math.max(1200, maxPeakMeters);
-      const meters = useRealSat
-        ? Math.round(y > 0 ? Math.pow(y / 3.85, 1 / 1.08) * scaleM : (y / 0.22) * 3000)
-        : Math.round((y > 0 ? Math.pow(y / 3.7, 1 / 1.18) : y / 0.25) * maxPeakMeters);
+      const meters = isMoonLanding
+        ? Math.round((y / 3.1) * maxPeakMeters)
+        : (isMars
+          ? Math.round((y / 4.4) * (state.branch.site === 1 ? -7000 : 21900))
+          : (useRealSat
+            ? Math.round(y > 0 ? Math.pow(y / 3.85, 1 / 1.08) * scaleM : (y / 0.22) * 3000)
+            : Math.round((y > 0 ? Math.pow(y / 3.7, 1 / 1.18) : y / 0.25) * maxPeakMeters)));
       const latSpan = isCustomEarth ? 1.1 : 1.98;
       const lonSpan = isCustomEarth ? 1.1 / Math.max(0.25, Math.cos(baseLat * Math.PI / 180)) : 2.18;
       const latVal = baseLat - (localPt.z / (planeSize * 0.5)) * latSpan;
       const lonVal = baseLon + (localPt.x / (planeSize * 0.5)) * lonSpan;
-      let biome = useRealSat ? '深海海盆' : '系外深海盆地';
-      if (meters > 3200) biome = useRealSat ? '高山寒原 / 主脊' : '冰岩高峰脊';
-      else if (meters > 1800) biome = useRealSat ? '高山山地帶' : '高海拔裸岩帶';
-      else if (meters > 550) biome = useRealSat ? '丘陵與山地' : '中海拔丘陵帶';
-      else if (meters > 15) biome = useRealSat ? '平原 / 盆地 / 台地' : '沿岸台地';
-      else if (meters > -180) biome = '大陸棚淺海';
-      return { '地理座標': `${Math.abs(latVal).toFixed(2)}°${latVal >= 0 ? 'N' : 'S'}, ${Math.abs(lonVal).toFixed(2)}°${lonVal >= 0 ? 'E' : 'W'}`, 'SRTM 海拔': meters >= 0 ? `+${meters.toLocaleString()} m` : `${meters.toLocaleString()} m`, '地貌分帶': biome, '圖資來源': satSourceLabel };
+      const coordLabel = isMoonLanding ? '月球座標' : (isMars ? '火星座標' : (useRealSat ? '地理座標' : '系外座標'));
+      const altLabel = isMoonLanding ? 'LRO 高程' : (isMars ? 'MOLA 高程' : (useRealSat ? 'SRTM 海拔' : '模擬高程'));
+      let biome = '高海拔裸岩帶';
+      if (isMoonLanding) {
+        if (meters > 1800) biome = '環形山噴發緣壁';
+        else if (meters > 450) biome = '玄武岩月海丘陵';
+        else if (meters > -400) biome = '寧靜海玄武岩平原';
+        else biome = '撞擊坑內凹盆底';
+      } else if (isMars) {
+        if (meters > 12000) biome = '奧林帕斯山火山斜坡';
+        else if (meters > 2500) biome = '玄武岩高原熔岩區';
+        else if (meters > -1500) biome = '氧化鐵礫石平原';
+        else biome = '水手號峽谷裂谷底';
+      } else {
+        biome = useRealSat ? '深海海盆' : '系外深海盆地';
+        if (meters > 3200) biome = useRealSat ? '高山寒原 / 主脊' : '冰岩高峰脊';
+        else if (meters > 1800) biome = useRealSat ? '高山山地帶' : '高海拔裸岩帶';
+        else if (meters > 550) biome = useRealSat ? '丘陵與山地' : '中海拔丘陵帶';
+        else if (meters > 15) biome = useRealSat ? '平原 / 盆地 / 台地' : '沿岸台地';
+        else if (meters > -180) biome = '大陸棚淺海';
+      }
+      return {
+        [coordLabel]: `${Math.abs(latVal).toFixed(2)}°${latVal >= 0 ? 'N' : 'S'}, ${Math.abs(lonVal).toFixed(2)}°${lonVal >= 0 ? 'E' : 'W'}`,
+        [altLabel]: meters >= 0 ? `+${meters.toLocaleString()} m` : `${meters.toLocaleString()} m`,
+        '地貌分帶': biome,
+        '圖資來源': satSourceLabel
+      };
     },
     update(dt, elapsed, skyHorizonCol) {
       terrainMat.uniforms.uTime.value = elapsed;

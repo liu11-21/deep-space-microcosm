@@ -134,6 +134,11 @@ import {
   const dom = {
     container: document.getElementById('canvas-container'), poiLayer: document.getElementById('poi-layer'), zodiacLayer: document.getElementById('zodiac-layer'),
     groundLabels: document.getElementById('ground-sky-labels'), groundBar: document.getElementById('ground-controls-bar'),
+    topHeader: document.getElementById('top-hud-header'), topCard: document.getElementById('top-hud-card'),
+    bottomHud: document.getElementById('bottom-hud'), scaleBarAside: document.getElementById('scale-bar-aside'),
+    onboardingBanner: document.getElementById('onboarding-banner'),
+    btnToolsToggle: document.getElementById('btn-tools-toggle'), toolsPopover: document.getElementById('tools-popover'),
+    btnResetView: document.getElementById('btn-reset-view'), btnResetToday: document.getElementById('btn-reset-today'), btnResetTodayTop: document.getElementById('btn-reset-today-top'),
     btnRaytrace: document.getElementById('btn-raytrace'),
     breadcrumb: document.getElementById('breadcrumb-bar'), seedInput: document.getElementById('seed-input'),
     layerBadge: document.getElementById('layer-badge'), layerTitle: document.getElementById('layer-title'), layerDesc: document.getElementById('layer-desc'),
@@ -159,8 +164,9 @@ import {
     btnContour: document.getElementById('btn-contour'), btnAudio: document.getElementById('btn-audio'), audioIcon: document.getElementById('audio-icon'), audioLabel: document.getElementById('audio-label'),
     btnToggleHud: document.getElementById('btn-toggle-hud'), hudBody: document.getElementById('hud-collapsible-body'),
     btnZoomOutMini: document.getElementById('btn-zoom-out-mini'), btnDiveNextMini: document.getElementById('btn-dive-next-mini'),
-    wonderPhotoCard: document.getElementById('wonder-photo-card'), wphotoTitle: document.getElementById('wphoto-title'),
-    wphotoImg: document.getElementById('wphoto-img'), wphotoSub: document.getElementById('wphoto-sub'),
+    wonderPhotoCard: document.getElementById('wonder-photo-card'), wphotoFrame: document.getElementById('wphoto-frame'),
+    wphotoTitle: document.getElementById('wphoto-title'), wphotoImg: document.getElementById('wphoto-img'),
+    wphotoSub: document.getElementById('wphoto-sub'), wphotoBadge: document.getElementById('wphoto-badge'),
     wphotoSwitcher: document.getElementById('wphoto-switcher'),
     photoLightbox: document.getElementById('photo-lightbox'), lbImg: document.getElementById('lb-img'),
     lbBadge: document.getElementById('lb-badge'),
@@ -183,7 +189,7 @@ import {
       return !isSolarSystemBranch(state);
     }
     if (k === 'orbital' || k === 'regional') {
-      return isRealEarthBranch(state) || fm === 'spacecraft_earth' || fm === 'spacecraft_solar' || fm === 'solar_core';
+      return isBlackHoleBranch(state) || fm === 'moon_surface' || fm === 'spacecraft_earth' || fm === 'spacecraft_solar' || fm === 'solar_core';
     }
     if (isBlackHoleBranch(state) && (k === 'planet' ? false : (k === 'orbital' || k === 'regional' || k === 'surface' || k === 'spacecraft' || k === 'micro'))) {
       return true;
@@ -226,7 +232,7 @@ import {
     const prev = prevActiveIdx(i);
     const next = nextActiveIdx(i);
     const spanNeg = prev >= 0 ? -(LAYERS[prev].exp - LAYERS[i].exp) * 0.85 : -3.5;
-    const spanPos = next >= 0 ? (LAYERS[i].exp - LAYERS[next].exp) * 0.85 : 6.0;
+    const spanPos = next >= 0 ? (LAYERS[i].exp - LAYERS[next].exp) * 0.85 : (i === LAYER_IDX.micro ? 12.0 : 6.0);
     return [spanNeg, spanPos];
   }
 
@@ -278,23 +284,89 @@ import {
   }
 
   let lastShownPhotoSiteId = null;
+  let wphotoLoadSeq = 0;
+
+  function setPhotoFrameSrc(srcUri, mediaType = 'photo', customLbBadge = null) {
+    const seq = ++wphotoLoadSeq;
+    const isRender = mediaType === 'render';
+    if (dom.wphotoBadge) {
+      dom.wphotoBadge.textContent = isRender ? 'NASA 概念渲染' : 'REAL PHOTO';
+      dom.wphotoBadge.className = isRender
+        ? 'text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0'
+        : 'text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 shrink-0';
+    }
+    if (dom.lbBadge) {
+      dom.lbBadge.textContent = customLbBadge || (isRender
+        ? 'NASA / JPL MISSION CONCEPT RENDER • ILLUSTRATION'
+        : 'REAL ASTRONOMICAL PHOTOGRAPHY • NASA / ESA / JPL');
+    }
+    if (dom.wphotoFrame) dom.wphotoFrame.classList.add('is-loading');
+    if (dom.wphotoImg) {
+      dom.wphotoImg.removeAttribute('src');
+      dom.wphotoImg.onload = () => {
+        if (seq !== wphotoLoadSeq) return;
+        dom.wphotoFrame?.classList.remove('is-loading');
+      };
+      dom.wphotoImg.onerror = () => {
+        if (seq !== wphotoLoadSeq) return;
+        dom.wphotoFrame?.classList.remove('is-loading');
+      };
+      dom.wphotoImg.src = srcUri;
+      if (dom.wphotoImg.complete && dom.wphotoImg.naturalWidth > 0) {
+        dom.wphotoFrame?.classList.remove('is-loading');
+      }
+    }
+    if (dom.lbImg) {
+      dom.lbImg.removeAttribute('src');
+      dom.lbImg.src = srcUri;
+    }
+  }
+
+  function setDirectJumpExp(destExp) {
+    state.targetExp = destExp;
+    if (Math.abs(state.currentExp - destExp) > 0.8) {
+      state.currentExp = destExp + (state.currentExp > destExp ? 0.38 : -0.38);
+    }
+  }
+
+  function syncLayerHeaderImmediate(targetIdx) {
+    if (typeof targetIdx === 'number' && targetIdx >= 0 && targetIdx < LAYERS.length && !isLayerSkipped(targetIdx)) {
+      state.activeLayerIdx = targetIdx;
+    }
+    state.hoveredPoi = null;
+    state.hoveredTerrainData = null;
+    lastPoiLayerIdx = -1;
+    prevBadgeText = '';
+    prevTitleText = '';
+    prevScaleReadable = '';
+    prevScaleExp = '';
+    prevClockLabel = '';
+    prevClockValue = '';
+    refreshScaleTickStyles();
+    renderBreadcrumb();
+    updateTopBadge();
+    if (typeof updateLayerHeaderTexts === 'function') updateLayerHeaderTexts();
+    if (typeof syncZodiacLabels === 'function' && camera) syncZodiacLabels();
+    updateOrbitalClockUI();
+    updateScannerUI();
+  }
 
   function jumpToEarthLandmark(siteIdx) {
     state.customEarthTarget = null;
     state.photoCardDismissed = false;
+    state.zodiacFocusActive = false;
     state.branch = { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: siteIdx, focusMode: 'surface' };
     state.manualLockL1 = true;
     state.autoDive = false;
     updateAutoDiveUI();
-    refreshScaleTickStyles();
     markDirtyFromLayer(LAYER_IDX.local_group);
     ensureLayerBuilt(LAYER_IDX.surface);
-    state.targetExp = LAYERS[LAYER_IDX.surface].exp;
+    setDirectJumpExp(LAYERS[LAYER_IDX.surface].exp);
+    syncLayerHeaderImmediate(LAYER_IDX.surface);
     audio.playPing(659.25, 0.5);
     const site = EARTH_SITES[siteIdx];
     if (site) showToast(`已切換至真實景觀：${site.shortName}`);
     syncWonderPhotoUI(true);
-    updateScannerUI();
   }
 
   function renderLandmarkSwitchers(activeSiteIdx) {
@@ -325,11 +397,10 @@ import {
     if (!item || !srcUri) return;
     state.photoCardDismissed = false;
     lastShownPhotoSiteId = 'nasa_' + photoKey;
-    dom.wphotoImg.src = srcUri;
+    const mediaType = item.mediaType || 'photo';
+    setPhotoFrameSrc(srcUri, mediaType);
     dom.wphotoTitle.textContent = item.title;
     dom.wphotoSub.textContent = `${item.tag} • 點擊放大全螢幕`;
-    dom.lbImg.src = srcUri;
-    if (dom.lbBadge) dom.lbBadge.textContent = 'REAL ASTRONOMICAL PHOTOGRAPHY • NASA / ESA / JPL';
     dom.lbTitle.textContent = item.title;
     dom.lbCoords.textContent = item.tag;
     dom.lbDesc.textContent = item.desc;
@@ -381,25 +452,27 @@ import {
     }
     if (lastShownPhotoSiteId && lastShownPhotoSiteId.startsWith('nasa_')) {
       const nKey = lastShownPhotoSiteId.slice(5);
-      // Keep NASA card visible on the same layer or if active POI explicitly references it
+      // Keep NASA card visible only if active layer/branch still references it (never keep geminids on BH/other branches)
       const inst = layerInstances[state.activeLayerIdx];
       const hasSamePhoto = inst && inst.pois && inst.pois.some((p) => p.photoKey === nKey);
-      if (hasSamePhoto) {
+      const validGeminids = nKey === 'geminids' && state.meteorShowerActive && activeKey === 'solar_system' && !isBlackHoleBranch(state);
+      if (hasSamePhoto || validGeminids) {
         dom.wonderPhotoCard.classList.toggle('hidden', state.photoCardDismissed);
         return;
       }
     }
     const isSatCard = activeKey === 'planet' && isRealEarthBranch(state) && lastShownPhotoSiteId && lastShownPhotoSiteId.startsWith('sat_');
-    const isPresetSurface = activeKey === 'surface' && isRealEarthBranch(state) && !state.customEarthTarget;
+    const isPresetSurface = activeKey === 'surface' && isRealEarthBranch(state) && state.branch.focusMode !== 'moon_surface' && !state.customEarthTarget;
     if (!isPresetSurface && !isSatCard) {
-      // Auto-show curated NASA imagery when entering CMB, M31/LMC, Oort, or Spacecraft scales
+      // Auto-show curated NASA imagery when entering CMB, M31/LMC, Oort, Spacecraft, Moon surface, or planets
       let autoNasaKey = null;
       if (activeKey === 'cmb') autoNasaKey = 'planck_cmb';
       else if (activeKey === 'local_group') {
         const lg = getActiveLocalGalaxy(state);
         autoNasaKey = (lg && lg.photoKey) ? lg.photoKey : (state.branch.sc === 0 ? 'm31' : null);
       } else if (activeKey === 'oort') autoNasaKey = 'voyager1';
-      else if (activeKey === 'spacecraft') autoNasaKey = 'iss';
+      else if (activeKey === 'spacecraft') autoNasaKey = state.branch.focusMode === 'spacecraft_solar' ? 'parker' : 'iss';
+      else if (activeKey === 'surface' && state.branch.focusMode === 'moon_surface') autoNasaKey = 'moon';
       else if (activeKey === 'planet') {
         const sp = getActiveSolarPlanet(state);
         if (sp && sp.photoKey) autoNasaKey = sp.photoKey;
@@ -426,11 +499,9 @@ import {
     if (forceOpen || lastShownPhotoSiteId !== site.id) {
       state.photoCardDismissed = false;
       lastShownPhotoSiteId = site.id;
-      dom.wphotoImg.src = srcUri;
+      setPhotoFrameSrc(srcUri, 'photo', 'GROUND-LEVEL REAL PHOTOGRAPH • WIKIMEDIA COMMONS');
       dom.wphotoTitle.textContent = `${site.shortName} • 地面實景實拍`;
       dom.wphotoSub.textContent = `${site.metrics['地理座標']} • 點擊放大全螢幕`;
-      dom.lbImg.src = srcUri;
-      if (dom.lbBadge) dom.lbBadge.textContent = 'GROUND-LEVEL REAL PHOTOGRAPH • WIKIMEDIA COMMONS';
       dom.lbTitle.textContent = site.name;
       dom.lbCoords.textContent = site.metrics['地理座標'];
       dom.lbDesc.textContent = site.desc;
@@ -450,10 +521,10 @@ import {
     if (!uri) return;
     state.photoCardDismissed = false;
     lastShownPhotoSiteId = 'sat_' + sat.id;
-    dom.wphotoImg.src = uri;
-    dom.wphotoTitle.textContent = `🛰 ${sat.name} • 真實衛星圖資`;
+    const mType = sat.mediaType || 'photo';
+    setPhotoFrameSrc(uri, mType, mType === 'render' ? 'SATELLITE CONCEPT VISUALIZATION' : 'REAL SATELLITE PHOTOGRAPH • NASA / NOAA');
+    dom.wphotoTitle.textContent = `🛰 ${sat.name} • ${mType === 'render' ? '衛星視覺模型' : '真實衛星圖資'}`;
     dom.wphotoSub.textContent = `NORAD #${sat.catnr} • 高度 ${sat.altKm.toLocaleString()} km • 速度 ${sat.vKms} km/s`;
-    dom.lbImg.src = uri;
     dom.lbTitle.textContent = `🛰 ${sat.name} (NORAD #${sat.catnr})`;
     dom.lbCoords.textContent = `${sat.altKm.toLocaleString()} km • 傾角 ${sat.inc.toFixed(2)}°`;
     dom.lbDesc.textContent = sat.desc;
@@ -490,7 +561,7 @@ import {
 
   function updateTopBadge() {
     if (!dom.nasaBadge) return;
-    const sc = getActiveSupercluster(state), bh = getBlackHoleType(state), key = LAYERS[state.activeLayerIdx].key;
+    const sc = getActiveSupercluster(state), bh = getBlackHoleType(state), solarP = getActiveSolarPlanet(state), key = LAYERS[state.activeLayerIdx].key;
     if (key === 'cmb') dom.nasaBadge.textContent = 'ESA/NASA PLANCK';
     else if (key === 'cosmic_web') dom.nasaBadge.textContent = state.branch.focusMode === 'hudf' ? 'HST / JWST HUDF' : sc.badge;
     else if (key === 'local_group') dom.nasaBadge.textContent = state.branch.sc === 1 ? 'NASA VIRGO NED' : 'LOCAL GROUP';
@@ -500,9 +571,16 @@ import {
     else if (key === 'solar_system' && isSolarSystemBranch(state)) dom.nasaBadge.textContent = 'NASA JPL HORIZONS';
     else if (key === 'solar_system') dom.nasaBadge.textContent = 'EXOPLANET ARCHIVE';
     else if (key === 'planet' && isRealEarthBranch(state)) dom.nasaBadge.textContent = 'NASA BLUE MARBLE';
+    else if (key === 'planet' && bh) dom.nasaBadge.textContent = 'RELATIVISTIC HORIZON';
+    else if (key === 'planet' && solarP) dom.nasaBadge.textContent = solarP.key === 'mars' ? 'NASA MRO / VIKING' : 'NASA PLANETARY OBS';
+    else if (key === 'planet') dom.nasaBadge.textContent = 'EXOPLANET ARCHIVE';
+    else if (key === 'orbital' || key === 'regional') dom.nasaBadge.textContent = isRealEarthBranch(state) ? 'NASA EARTH OBS' : (solarP && solarP.key === 'mars' ? 'MRO ORBITER' : 'PLANETARY ORBIT');
     else if (key === 'surface' && state.branch.focusMode === 'moon_surface') dom.nasaBadge.textContent = 'NASA LRO / APOLLO 11';
     else if (key === 'surface' && isRealTaiwanBranch(state)) dom.nasaBadge.textContent = 'ESRI SAT + SRTM DEM';
     else if (key === 'surface' && isWorldWonderBranch(state)) dom.nasaBadge.textContent = 'ESRI 3D WONDER';
+    else if (key === 'surface' && solarP && solarP.key === 'mars') dom.nasaBadge.textContent = 'NASA MGS / MOLA DEM';
+    else if (key === 'surface' && solarP) dom.nasaBadge.textContent = 'PLANETARY TERRAIN SIM';
+    else if (key === 'surface') dom.nasaBadge.textContent = 'EXOPLANET TERRAIN SIM';
     else if (key === 'spacecraft') dom.nasaBadge.textContent = 'NASA 1:1 CAD SCALE';
     else if (key === 'micro') dom.nasaBadge.textContent = 'QUANTUM PHYSICS SIM';
     else dom.nasaBadge.textContent = sc.badge;
@@ -605,25 +683,28 @@ import {
   const toSupStr = (val) => String(val).split('').map((ch) => SUP_CHARS[ch] || ch).join('');
 
   let scaleTickEls = [];
+
+  function getLayerUnreachableHint(idx) {
+    const lk = LAYERS[idx].key;
+    if (isBlackHoleBranch(state)) return '黑洞視界內無行星或地表（可選 L6 其他恆星）';
+    if (lk === 'interstellar') return '需在 L4 選擇銀河系核心主幹';
+    if (lk === 'oort') return '僅太陽系主幹包含歐特雲';
+    if (lk === 'orbital' || lk === 'regional') return '僅地球／行星降落主幹可進入軌道與低空';
+    if (lk === 'spacecraft') return '從 L6 點 Parker/JWST 或 L7 點 ISS 進入';
+    if (lk === 'micro') return '從 L6 點「太陽 (G2V)」深入太陽核心';
+    return `當前物理分支不包含「${LAYERS[idx].zh}」`;
+  }
+
   function initScaleTicksUI() {
     scaleTickEls = LAYERS.map((layer, idx) => {
       const btn = document.createElement('button');
       btn.className = 'scale-tick flex items-center gap-1.5 text-right bg-transparent border-0 p-0';
       btn.dataset.layer = idx;
       btn.title = `${layer.code} • ${layer.zh}`;
-      btn.innerHTML = `<span class="tick-label text-[9.5px] font-mono-tech text-slate-400">${layer.code} <span class="text-[9px] opacity-80">10${toSupStr(layer.exp)}</span></span><span class="tick-dot w-2 h-2 rounded-full bg-slate-600 transition-all z-10"></span>`;
+      btn.innerHTML = `<span class="tick-label text-[9.5px] font-mono-tech text-slate-400">${layer.code} <span class="text-[9px] opacity-80">10${toSupStr(layer.exp)}</span></span><span class="tick-lock" aria-hidden="true">🔒</span><span class="tick-dot w-2 h-2 rounded-full bg-slate-600 transition-all z-10"></span>`;
       btn.addEventListener('click', () => {
         if (isLayerSkipped(idx)) {
-          const lk = LAYERS[idx].key;
-          if (isBlackHoleBranch(state)) {
-            showToast('黑洞事件視界內不可觀測，不存在行星海洋或地表！');
-          } else if (lk === 'spacecraft') {
-            showToast('請從 L6 點選 Parker/JWST 或於 L7 地球軌道點選 ISS，才可進入 1:1 太空載具尺度');
-          } else if (lk === 'micro') {
-            showToast('請從 L6 太陽系點選「太陽 Sun (G2V)」，從太陽內部深入氫原子與質子核融合尺度');
-          } else {
-            showToast(`當前物理分支不包含「${layer.zh}」`);
-          }
+          showToast(getLayerUnreachableHint(idx));
           audio.playPing(311.13, 0.4);
           return;
         }
@@ -632,7 +713,9 @@ import {
         updateAutoDiveUI();
         if (idx <= LAYER_IDX.cosmic_web) state.manualLockL1 = false;
         exitFocusBranchIfAbove(idx);
-        state.targetExp = layer.exp;
+        setDirectJumpExp(layer.exp);
+        syncLayerHeaderImmediate(idx);
+        syncWonderPhotoUI();
         audio.playPing(440 + idx * 38, 0.48);
       });
       dom.scaleTicks.appendChild(btn);
@@ -643,8 +726,15 @@ import {
 
   function refreshScaleTickStyles() {
     scaleTickEls.forEach((el, idx) => {
+      const unreachable = isLayerSkipped(idx);
+      const layer = LAYERS[idx];
       el.classList.toggle('current', idx === state.activeLayerIdx);
-      el.classList.toggle('opacity-50', isLayerSkipped(idx));
+      el.classList.toggle('opacity-50', unreachable);
+      el.classList.toggle('unreachable', unreachable);
+      el.setAttribute('aria-disabled', unreachable ? 'true' : 'false');
+      el.title = unreachable
+        ? `${layer.code} • ${layer.zh} (🔒 ${getLayerUnreachableHint(idx)})`
+        : `${layer.code} • ${layer.zh}`;
     });
   }
 
@@ -670,11 +760,11 @@ import {
     } else if (fm === 'spacecraft_solar' && isSolarSystemBranch(state)) {
       items.push({ label: '太空載具 1:1', layerIdx: LAYER_IDX.spacecraft, exp: LAYERS[LAYER_IDX.spacecraft].exp, active: state.activeLayerIdx === LAYER_IDX.spacecraft });
     } else {
-      items.push({ label: isRealEarthBranch(state) ? '地球' : (solarP ? solarP.shortName : '行星'), layerIdx: LAYER_IDX.planet, exp: LAYERS[LAYER_IDX.planet].exp, active: state.activeLayerIdx === LAYER_IDX.planet });
+      items.push({ label: isRealEarthBranch(state) ? '地球' : (solarP ? solarP.shortName : (sc.exoplanet ? sc.exoplanet.name.split(' ')[0] : '行星')), layerIdx: LAYER_IDX.planet, exp: LAYERS[LAYER_IDX.planet].exp, active: state.activeLayerIdx === LAYER_IDX.planet });
       if (fm === 'spacecraft_earth' && isRealEarthBranch(state)) {
         items.push({ label: 'ISS 載具 1:1', layerIdx: LAYER_IDX.spacecraft, exp: LAYERS[LAYER_IDX.spacecraft].exp, active: state.activeLayerIdx === LAYER_IDX.spacecraft });
       } else {
-        items.push({ label: fm === 'moon_surface' ? '月球寧靜海' : (earthSite ? earthSite.shortName : '地表'), layerIdx: LAYER_IDX.surface, exp: LAYERS[LAYER_IDX.surface].exp, active: state.activeLayerIdx >= LAYER_IDX.orbital && state.activeLayerIdx <= LAYER_IDX.surface });
+        items.push({ label: fm === 'moon_surface' ? '月球寧靜海' : (isRealEarthBranch(state) ? (earthSite ? earthSite.shortName : '地表') : (solarP && solarP.key === 'mars' ? (state.branch.site === 1 ? '水手號峽谷' : '奧林帕斯山') : '地貌實景')), layerIdx: LAYER_IDX.surface, exp: LAYERS[LAYER_IDX.surface].exp, active: state.activeLayerIdx >= LAYER_IDX.orbital && state.activeLayerIdx <= LAYER_IDX.surface });
       }
     }
     items.forEach((it, idx) => {
@@ -692,7 +782,9 @@ import {
         updateAutoDiveUI();
         if (idx <= 1) state.manualLockL1 = false;
         exitFocusBranchIfAbove(it.layerIdx);
-        state.targetExp = it.exp;
+        setDirectJumpExp(it.exp);
+        syncLayerHeaderImmediate(it.layerIdx);
+        syncWonderPhotoUI();
         audio.playPing(523.25, 0.45);
       });
       dom.breadcrumb.appendChild(btn);
@@ -704,7 +796,7 @@ import {
     if (!dom.orbitalClockLabel || !dom.orbitalClockValue) return;
     const key = LAYERS[state.activeLayerIdx].key;
     let lbl = '', val = '';
-    if (key === 'cmb') { lbl = '宇宙微波背景歷元'; val = '大爆炸後 38 萬年 • 138 億年'; }
+    if (key === 'cmb') { lbl = '宇宙微波背景歷元'; val = '大爆炸後 38 萬年 • 137.97 億年'; }
     else if (key === 'cosmic_web' || key === 'local_group') { lbl = '哈伯膨脹參數 (Planck)'; val = 'H₀ = 67.4 km/s/Mpc'; }
     else if (key === 'galaxy') { lbl = '銀河年 (2.25 億年/圈)'; val = `${state.simGalacticMyr.toFixed(1)} 百萬年`; }
     else if (key === 'interstellar') { lbl = '雙星週期 (α Cen / Sirius)'; val = '79.91 年 / 50.09 年'; }
@@ -767,8 +859,11 @@ import {
     }
     const inst = layerInstances[state.activeLayerIdx], sc = getActiveSupercluster(state), earthSite = getActiveEarthSite(state), solarP = getActiveSolarPlanet(state);
     const key = LAYERS[state.activeLayerIdx].key;
+    const targetWorldName = isRealEarthBranch(state)
+      ? (state.customEarthTarget ? state.customEarthTarget.label : (earthSite ? earthSite.shortName : '台灣本島'))
+      : (solarP ? solarP.shortName : (sc.exoplanet ? sc.exoplanet.name : sc.shortName));
     let title = '光譜遙測掃描', metrics = null;
-    const selZodiac = (state.selectedZodiacIdx >= 0 && state.showZodiac && (key === 'solar_system' || key === 'planet')) ? ZODIAC_CONSTELLATIONS[state.selectedZodiacIdx] : null;
+    const selZodiac = (!isBlackHoleBranch(state) && isSolarSystemBranch(state) && state.selectedZodiacIdx >= 0 && state.showZodiac && (key === 'solar_system' || key === 'planet')) ? ZODIAC_CONSTELLATIONS[state.selectedZodiacIdx] : null;
     if (key === 'surface' && state.hoveredTerrainData) { title = isWorldWonderBranch(state) ? '奇景實景掃描' : '雷射測高儀'; metrics = state.hoveredTerrainData; }
     else if (state.hoveredPoi) { title = `鎖定 • ${state.hoveredPoi.name}`; metrics = state.hoveredPoi.metrics; }
     else if (selZodiac) {
@@ -780,16 +875,46 @@ import {
       title = `鎖定 • ${lk.name}`;
       metrics = lk.metrics;
     } else if (key === 'orbital') {
-      title = isRealEarthBranch(state) ? 'ISS 軌道遙測' : `${solarP ? solarP.shortName : sc.shortName} • 軌道`;
+      const isMars = solarP && solarP.key === 'mars';
+      title = isRealEarthBranch(state)
+        ? `ISS 近地軌道 • ${targetWorldName}`
+        : (isMars ? 'MRO 火星軌道偵測遙測' : `${targetWorldName} • 行星軌道掃描`);
       metrics = isRealEarthBranch(state)
-        ? { '降落目標': earthSite ? earthSite.shortName : '台灣本島', '軌道高度': '408 km', '相對亮度': '1.00×', '大氣動態': '流動雲帶' }
-        : { '所屬分支': solarP ? solarP.shortName : sc.shortName, '軌道高度': '450 km', '相對亮度': solarP ? `${solarP.relFlux}×` : '系外照度', '地殼特徵': '活躍板塊' };
+        ? { '降落目標': targetWorldName, '軌道高度': '408 km', '相對亮度': '1.00×', '大氣動態': '流動對流雲帶' }
+        : (isMars
+          ? { '火星目標': state.branch.site === 1 ? '水手號峽谷' : '奧林帕斯山', '軌道高度': '300 km', '相對照度': '0.43×', '大氣': '稀薄 CO₂ 塵霧' }
+          : { '目標天體': targetWorldName, '軌道高度': '450 km', '相對照度': solarP ? `${solarP.relFlux}×` : (sc.exoplanet ? `${sc.exoplanet.tempK} K` : '系外照度'), '特徵': solarP ? '太陽系行星軌道' : '系外行星極區' });
     } else if (key === 'regional') {
-      title = isRealEarthBranch(state) ? `低空 • ${earthSite ? earthSite.shortName : '地表'}` : '低空區域掃描';
-      metrics = { '目標': earthSite ? earthSite.shortName : (solarP ? solarP.shortName : sc.shortName), '能見度': '85 km', '雲底高': '2,800 m', '狀態': '即將降落' };
+      const isMars = solarP && solarP.key === 'mars';
+      title = isRealEarthBranch(state)
+        ? `低空進近 • ${targetWorldName}`
+        : (isMars ? `低空掃描 • ${state.branch.site === 1 ? '水手號峽谷' : '奧林帕斯山'}` : `低空掃描 • ${targetWorldName}`);
+      metrics = isRealEarthBranch(state)
+        ? { '目標區域': targetWorldName, '能見度': '85 km', '雲底高度': '2,800 m', '狀態': '即將降落實景' }
+        : (isMars
+          ? { '火星地標': state.branch.site === 1 ? '水手號峽谷' : '奧林帕斯山', '能見度': '60 km', '沙塵層高': '14 km', '資料來源': 'NASA MOLA' }
+          : { '目標區域': targetWorldName, '大氣壓力': solarP && solarP.pressureBar ? `${solarP.pressureBar} bar` : '異星大氣', '表面溫度': solarP ? solarP.temp : (sc.exoplanet ? `${sc.exoplanet.tempK} K` : '模擬中'), '狀態': '低空下降中' });
     } else if (key === 'surface' && inst) {
-      if (isWorldWonderBranch(state) && earthSite) { title = `3D 實景 • ${earthSite.shortName}`; metrics = earthSite.metrics; }
-      else { title = isRealTaiwanBranch(state) ? '終局 • 台灣本島' : `終局 • ${solarP ? solarP.shortName : sc.shortName}`; metrics = { '南北縱長': '395 km', '東西最寬': '144 km', '最高主峰': `${(inst.maxPeakMeters || 3952).toLocaleString()} m`, '分支': isRealTaiwanBranch(state) ? '地球/台灣' : (solarP ? solarP.shortName : sc.shortName) }; }
+      if (isRealEarthBranch(state) && state.branch.focusMode === 'moon_surface') {
+        title = '月球表面 • 寧靜海 (Apollo 11)';
+        metrics = { '著陸座標': '0.674°N, 23.473°E', '月表海拔': '-1,850 m', '地形尺度': '400 km × 400 km', '資料來源': 'NASA LRO' };
+      } else if (isRealEarthBranch(state) && state.customEarthTarget) {
+        title = `全球實景 • ${state.customEarthTarget.label}`;
+        metrics = { '經緯座標': state.customEarthTarget.label, '網格尺度': '144 km × 395 km', '最高海拔': `${(inst.maxPeakMeters || 3500).toLocaleString()} m`, '影像來源': 'ESRI + SRTM' };
+      } else if (isWorldWonderBranch(state) && earthSite) {
+        title = `3D 實景 • ${earthSite.shortName}`;
+        metrics = earthSite.metrics;
+      } else if (solarP && solarP.key === 'mars') {
+        const isValles = state.branch.site === 1;
+        title = isValles ? '火星實景 • 水手號峽谷' : '火星實景 • 奧林帕斯山';
+        metrics = { '地質奇觀': isValles ? '太陽系最大裂谷' : '太陽系最高火山', '極限高程': isValles ? '-7,000 m' : '+21,900 m', '網格尺度': '400 km × 400 km', '資料來源': 'NASA MOLA' };
+      } else if (isRealTaiwanBranch(state)) {
+        title = '終局 • 台灣本島';
+        metrics = { '南北縱長': '395 km', '東西最寬': '144 km', '最高主峰': `${(inst.maxPeakMeters || 3952).toLocaleString()} m`, '影像來源': 'ESRI + SRTM' };
+      } else {
+        title = `行星地貌 • ${targetWorldName}`;
+        metrics = { '目標天體': targetWorldName, '網格尺度': '400 km × 400 km', '最高地形': `${(inst.maxPeakMeters || 5800).toLocaleString()} m`, '表面氣候': solarP ? solarP.temp : (sc.exoplanet ? `${sc.exoplanet.tempK} K` : '模擬地形') };
+      }
     }
 
     const curLayerObj = LAYERS[state.activeLayerIdx];
@@ -797,6 +922,10 @@ import {
     if (state.hoveredPoi && state.hoveredPoi.desc) descText = state.hoveredPoi.desc;
     else if (selZodiac) descText = selZodiac.desc;
     else if (key === 'surface' && isWorldWonderBranch(state) && earthSite) descText = earthSite.desc;
+    else if (key === 'surface' && state.branch.focusMode === 'moon_surface') descText = '阿波羅 11 號 1969 年人類首度登月寧靜海基地（0.674°N, 23.473°E）3D 月表地貌，含玄武岩月海與環形山撞擊坑。';
+    else if (key === 'surface' && solarP && solarP.key === 'mars') descText = solarP.desc;
+    else if (key === 'surface' && !isRealEarthBranch(state)) descText = `${targetWorldName} 400 km 區域地貌與軌道高度雷射掃描實景（非台灣座標數據）。`;
+    else if (key === 'orbital' || key === 'regional') descText = `正沿「${targetWorldName}」軌道雲層與低空大氣下降中，即將進入高精度地表實景。`;
     else if (key === 'cosmic_web') descText = `準星對準「${sc.name}」— ${sc.desc}`;
     else if (key === 'galaxy') descText = (getActiveLocalGalaxy(state) || sc).desc;
     else if (key === 'planet' && solarP) descText = solarP.desc;
@@ -827,6 +956,39 @@ import {
   const _poiWorldVec = new THREE.Vector3();
   const _poiDirVec = new THREE.Vector3();
   const _poiCamDir = new THREE.Vector3();
+  const _satRayD = new THREE.Vector3();
+  const _satRelC = new THREE.Vector3();
+  const _earthCenterW = new THREE.Vector3();
+
+  function collectHudObstacles(width, height, opts = {}) {
+    const rects = [];
+    const pushEl = (el, pad = 6) => {
+      if (!el || el.classList.contains('hidden')) return;
+      const cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return;
+      const r = el.getBoundingClientRect();
+      if (r.width > 8 && r.height > 8) {
+        rects.push({ lx: r.left - pad, rx: r.right + pad, ty: r.top - pad, by: r.bottom + pad });
+      }
+    };
+    pushEl(document.querySelector('header'), 6);
+    if (width >= 640 || !state.hudCollapsed) pushEl(dom.bottomHud, 6);
+    else {
+      // Even collapsed mobile bottom HUD still occupies space
+      pushEl(dom.bottomHud, 6);
+    }
+    pushEl(dom.wonderPhotoCard, 6);
+    pushEl(document.getElementById('scale-bar-aside'), 6);
+    pushEl(dom.contextHint, 6);
+    pushEl(dom.birthdayBanner, 6);
+    pushEl(document.getElementById('micro-controls-bar'), 6);
+    pushEl(dom.speedControlBar, 6);
+    pushEl(document.getElementById('onboarding-banner'), 6);
+    if (opts.includeGroundBar) pushEl(dom.groundBar, 6);
+    // Reserve small safe top/bottom margins
+    rects.push({ lx: 0, rx: width, ty: 0, by: Math.min(height, 58) });
+    return rects;
+  }
 
   function syncPoiMarkers() {
     const idx = state.activeLayerIdx, inst = layerInstances[idx], key = LAYERS[idx].key;
@@ -867,6 +1029,7 @@ import {
             e.stopPropagation();
             if (poi.focusBranch) {
               state.autoDive = false;
+              state.meteorShowerActive = false;
               updateAutoDiveUI();
               const fmVal = poi.focusBranch === 'hudf'
                 ? 'hudf'
@@ -881,25 +1044,21 @@ import {
                 : (poi.focusBranch === 'moon_surface'
                   ? LAYER_IDX.surface
                   : (poi.focusBranch === 'spacecraft' ? LAYER_IDX.spacecraft : LAYER_IDX.micro));
-              refreshScaleTickStyles();
-              renderBreadcrumb();
-              updateTopBadge();
-              if (poi.isSatellite && poi.satData) {
-                state.pendingMissionPhoto = (poi.photoKey && LAYERS[targetIdx].key !== LAYERS[state.activeLayerIdx].key)
-                  ? { layerKey: LAYERS[targetIdx].key, photoKey: poi.photoKey }
-                  : null;
-                showSatellitePhotoCard(poi.satData);
-              } else if (poi.photoKey) {
-                state.pendingMissionPhoto = LAYERS[targetIdx].key !== LAYERS[state.activeLayerIdx].key
-                  ? { layerKey: LAYERS[targetIdx].key, photoKey: poi.photoKey }
-                  : null;
-                showNasaPhotoCard(poi.photoKey);
-              }
               markDirtyFromLayer(targetIdx);
               ensureLayerBuilt(targetIdx);
+              setDirectJumpExp(LAYERS[targetIdx].exp);
+              syncLayerHeaderImmediate(targetIdx);
               state.hoveredPoi = poi;
               updateScannerUI();
-              state.targetExp = LAYERS[targetIdx].exp;
+              if (poi.isSatellite && poi.satData) {
+                state.pendingMissionPhoto = null;
+                showSatellitePhotoCard(poi.satData);
+              } else if (poi.photoKey) {
+                state.pendingMissionPhoto = null;
+                showNasaPhotoCard(poi.photoKey);
+              } else {
+                syncWonderPhotoUI();
+              }
               audio.playPing(659.25, 0.55);
               showToast(poi.focusBranch === 'hudf'
                 ? '已潛入哈伯極深空場 (Hubble XDF)：回溯至 134.3 億年前早期宇宙星系'
@@ -946,7 +1105,8 @@ import {
             prevOp: '',
             prevTransform: '',
             prevZ: '',
-            prevLabelDy: 0,
+            prevLabelTransform: '',
+            prevLabelHidden: false,
             sx: 0,
             sy: 0,
             prio: 0
@@ -958,18 +1118,12 @@ import {
     if (!hasPois || !inst.group || !inst.group.visible) return;
     const width = dom.container.clientWidth || window.innerWidth;
     const height = dom.container.clientHeight || window.innerHeight;
-    // Measure static HUD obstacle rects BEFORE writing any POI transforms to avoid forced synchronous reflow
-    const hudObstacles = [];
-    if (width >= 640 && dom.bottomHud) {
-      const r = dom.bottomHud.getBoundingClientRect();
-      if (r.width > 10 && r.height > 10) hudObstacles.push({ lx: r.left - 4, rx: r.right + 4, ty: r.top - 4, by: r.bottom + 4 });
-    }
-    if (dom.wonderPhotoCard && !dom.wonderPhotoCard.classList.contains('hidden')) {
-      const r = dom.wonderPhotoCard.getBoundingClientRect();
-      if (r.width > 10 && r.height > 10) hudObstacles.push({ lx: r.left - 4, rx: r.right + 4, ty: r.top - 4, by: r.bottom + 4 });
-    }
+    const hudObstacles = collectHudObstacles(width, height);
     let closestScIdx = state.branch.sc, closestScreenDist = Infinity;
-    _poiCamDir.copy(camera.position).normalize();
+    _earthCenterW.set(0, 0, 0);
+    inst.group.localToWorld(_earthCenterW);
+    _poiCamDir.copy(camera.position).sub(_earthCenterW).normalize();
+    const camDistFromPlanet = camera.position.distanceTo(_earthCenterW);
 
     const visibleItems = [];
     for (const item of activePoiElements) {
@@ -978,9 +1132,26 @@ import {
       else inst.group.localToWorld(_poiWorldVec);
 
       let occluded = !!(item.poi.isSatellite && !state.showSatellites);
-      if (key === 'planet' && !item.poi.isMoon) {
-        _poiDirVec.copy(_poiWorldVec).normalize();
-        if (_poiDirVec.dot(_poiCamDir) < 0.05) occluded = true;
+      if (!occluded && key === 'planet' && !item.poi.isMoon) {
+        if (item.poi.isSatellite) {
+          // Ray-sphere test from camera to satellite against Earth's surface (r=3.38)
+          _satRelC.copy(camera.position).sub(_earthCenterW);
+          _satRayD.copy(_poiWorldVec).sub(camera.position);
+          const dLenSq = _satRayD.lengthSq();
+          if (dLenSq > 1e-4) {
+            const tStar = -_satRelC.dot(_satRayD) / dLenSq;
+            if (tStar > 0 && tStar < 1) {
+              const closestSq = _satRelC.lengthSq() - tStar * tStar * dLenSq;
+              if (closestSq < 3.38 * 3.38) occluded = true;
+            }
+          }
+        } else {
+          // Surface landmark: horizon cosine threshold = rEff / camDist + margin
+          const rEff = Math.max(2.5, _poiWorldVec.distanceTo(_earthCenterW));
+          const horizonDot = (camDistFromPlanet > rEff + 0.5) ? (rEff / camDistFromPlanet + 0.04) : 0.16;
+          _poiDirVec.copy(_poiWorldVec).sub(_earthCenterW).normalize();
+          if (_poiDirVec.dot(_poiCamDir) < horizonDot) occluded = true;
+        }
       }
       _poiWorldVec.project(camera);
       const visible = !occluded && _poiWorldVec.z < 1 && Math.abs(_poiWorldVec.x) < 0.96 && Math.abs(_poiWorldVec.y) < 0.92;
@@ -1000,7 +1171,7 @@ import {
       } else {
         const px = (_poiWorldVec.x * 0.5 + 0.5) * width;
         const py = (-_poiWorldVec.y * 0.5 + 0.5) * height;
-        const bw = Math.min(item.boxW || 185, Math.min(260, width * 0.46));
+        const bw = Math.min(item.boxW || 185, Math.min(250, width * 0.44));
         const flipLeft = px > width * 0.55 && (px + bw + 14 > width);
         const nextTransform = flipLeft
           ? `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(calc(-100% + 10px), -50%)`
@@ -1020,10 +1191,11 @@ import {
         item.sy = py;
         item.effLx = flipLeft ? (px - 10 - bw) : (px + 10);
         item.effBw = bw;
-        item.prio = isHov ? 1000 : (isLocked ? 500 : (item.poi.focusBranch ? 200 : (item.poi.isInfoOnly ? 10 : 100)));
+        item.isImportant = !!(isHov || isLocked || item.poi.focusBranch);
+        item.prio = isHov ? 1000 : (isLocked ? 500 : (item.poi.focusBranch ? 250 : (item.poi.isInfoOnly ? 10 : 100)));
         visibleItems.push(item);
 
-        const targetOp = (key === 'solar_system' && !isLocked && !isHov) ? '0.88' : '1';
+        const targetOp = (key === 'solar_system' && !isLocked && !isHov) ? '0.92' : '1';
         if (item.prevVisible !== true) {
           if (item.reticleEl) item.reticleEl.style.pointerEvents = 'auto';
           if (item.labelEl) item.labelEl.style.pointerEvents = 'auto';
@@ -1039,34 +1211,48 @@ import {
     if (visibleItems.length > 0) {
       visibleItems.sort((a, b) => b.prio - a.prio);
       const placed = hudObstacles.slice();
-      const dyCandidates = [0, -32, 32, -64, 64, -96, 96, -128, 128, -160, 160];
       const boxH = 30;
       for (const item of visibleItems) {
-        let chosenDy = 0;
-        if (item.labelEl) {
-          const bw = item.effBw || 185;
-          const lx = item.effLx !== undefined ? item.effLx : (item.sx + 10);
-          let bestOverlap = Infinity;
-          for (const dy of dyCandidates) {
-            const ty = item.sy + dy - boxH * 0.5;
-            if (ty < 72 || ty + boxH > height - 54) continue;
-            const rx = lx + bw;
-            const by = ty + boxH;
-            let overlap = 0;
-            for (const b of placed) {
-              const ox = Math.min(rx, b.rx) - Math.max(lx, b.lx);
-              const oy = Math.min(by, b.by) - Math.max(ty, b.ty);
-              if (ox > 0 && oy > 0) overlap += ox * oy;
-            }
-            if (overlap === 0) { chosenDy = dy; bestOverlap = 0; break; }
-            if (overlap < bestOverlap) { bestOverlap = overlap; chosenDy = dy; }
+        if (!item.labelEl) continue;
+        const bw = item.effBw || 185;
+        const baseLx = item.effLx !== undefined ? item.effLx : (item.sx + 10);
+        const shiftAltX = item.prevFlip ? (bw + 24) : -(bw + 24);
+        const candOffsets = [
+          [0, 0], [0, -34], [0, 34], [0, -68], [0, 68],
+          [shiftAltX, 0], [shiftAltX, -34], [shiftAltX, 34],
+          [0, -102], [0, 102], [shiftAltX, -68], [shiftAltX, 68]
+        ];
+        let chosenDx = 0, chosenDy = 0, bestOverlap = Infinity;
+        for (const [dx, dy] of candOffsets) {
+          const lx = baseLx + dx;
+          const ty = item.sy + dy - boxH * 0.5;
+          if (lx < 8 || lx + bw > width - 8 || ty < 60 || ty + boxH > height - 38) continue;
+          const rx = lx + bw;
+          const by = ty + boxH;
+          let overlap = 0;
+          for (const b of placed) {
+            const ox = Math.min(rx, b.rx) - Math.max(lx, b.lx);
+            const oy = Math.min(by, b.by) - Math.max(ty, b.ty);
+            if (ox > 0 && oy > 0) overlap += ox * oy;
           }
+          if (overlap === 0) { chosenDx = dx; chosenDy = dy; bestOverlap = 0; break; }
+          if (overlap < bestOverlap) { bestOverlap = overlap; chosenDx = dx; chosenDy = dy; }
+        }
+        const hideDenseSecondary = bestOverlap > 140 && !item.isImportant;
+        if (!hideDenseSecondary) {
+          const lxFinal = baseLx + chosenDx;
           const tyFinal = item.sy + chosenDy - boxH * 0.5;
-          placed.push({ lx, rx: lx + bw, ty: tyFinal, by: tyFinal + boxH });
-          if (chosenDy !== item.prevLabelDy) {
-            item.labelEl.style.transform = chosenDy ? `translateY(${chosenDy}px)` : '';
-            item.prevLabelDy = chosenDy;
-          }
+          placed.push({ lx: lxFinal, rx: lxFinal + bw, ty: tyFinal, by: tyFinal + boxH });
+        }
+        const nextLTransform = (chosenDx || chosenDy) ? `translate(${chosenDx}px, ${chosenDy}px)` : '';
+        if (nextLTransform !== item.prevLabelTransform) {
+          item.labelEl.style.transform = nextLTransform;
+          item.prevLabelTransform = nextLTransform;
+        }
+        if (hideDenseSecondary !== item.prevLabelHidden) {
+          item.labelEl.style.opacity = hideDenseSecondary ? '0' : '';
+          item.labelEl.style.pointerEvents = hideDenseSecondary ? 'none' : 'auto';
+          item.prevLabelHidden = hideDenseSecondary;
         }
       }
     }
@@ -1092,18 +1278,20 @@ import {
       return;
     }
     state.zodiacFocusActive = false;
+    state.meteorShowerActive = false;
+    state.hoveredPoi = null;
+    state.hoveredTerrainData = null;
     const slot = LAYER_BRANCH_SLOT[key];
     if (slot) resetBranchFromSlot(slot, poi.index);
     else if (key === 'cmb' && state.branch.focusMode === 'hudf') state.branch.focusMode = 'surface';
     if (key === 'cosmic_web') state.manualLockL1 = true;
-    refreshScaleTickStyles();
-    renderBreadcrumb();
-
-    if (poi.photoKey) showNasaPhotoCard(poi.photoKey);
 
     markDirtyFromLayer(layerIdx + 1);
     const nextIdx = nextActiveIdx(layerIdx);
-    if (nextIdx >= 0) ensureLayerBuilt(nextIdx);
+    const destIdx = (key === 'planet' && isWorldWonderBranch(state))
+      ? LAYER_IDX.surface
+      : (nextIdx >= 0 ? nextIdx : layerIdx);
+    if (destIdx >= 0) ensureLayerBuilt(destIdx);
     audio.playPing(659.25, 0.6);
 
     if (key === 'planet') {
@@ -1119,7 +1307,9 @@ import {
     } else {
       showToast(`已鎖定觀測：${poi.name}`);
     }
-    updateScannerUI();
+    syncLayerHeaderImmediate(destIdx);
+    if (poi.photoKey) showNasaPhotoCard(poi.photoKey);
+    else syncWonderPhotoUI();
   }
 
   function updateAutoDiveUI() {
@@ -1166,12 +1356,14 @@ import {
 
     const w = dom.container.clientWidth || window.innerWidth;
     const h = dom.container.clientHeight || window.innerHeight;
+    const placed = collectHudObstacles(w, h);
     const sunIdx = state.birthdayInfo ? state.birthdayInfo.sunSignIdx : -1;
     const nightIdx = state.birthdayInfo ? state.birthdayInfo.midnightSignIdx : -1;
     const stateKey = `${sunIdx}_${nightIdx}_${state.selectedZodiacIdx}`;
     const stateChanged = stateKey !== prevZodiacStateKey;
     if (stateChanged) prevZodiacStateKey = stateKey;
 
+    const candidates = [];
     skybox.zodiacEntries.forEach((entry, idx) => {
       const item = zodiacTagEls[idx];
       if (!item) return;
@@ -1185,20 +1377,41 @@ import {
         el.innerHTML = `<span class="${symColor} font-semibold">${entry.data.symbol}</span><span>${entry.data.zh}${badge}</span>`;
       }
       _zProj.copy(entry.centroid).project(camera);
-      const isVis = _zProj.z <= 1 && _zProj.x >= -1.06 && _zProj.x <= 1.06 && _zProj.y >= -1.06 && _zProj.y <= 1.06;
+      const isVis = _zProj.z <= 1 && _zProj.x >= -0.94 && _zProj.x <= 0.94 && _zProj.y >= -0.88 && _zProj.y <= 0.88;
       if (!isVis) {
         if (item.visible !== false) { el.style.display = 'none'; item.visible = false; }
         return;
       }
-      if (item.visible !== true) { el.style.display = 'flex'; item.visible = true; }
       const px = (_zProj.x * 0.5 + 0.5) * w;
       const py = (-_zProj.y * 0.5 + 0.5) * h;
-      const nextZt = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%)`;
-      if (nextZt !== item.prevTransform) {
-        el.style.transform = nextZt;
-        item.prevTransform = nextZt;
-      }
+      const prio = idx === state.selectedZodiacIdx ? 100 : (idx === sunIdx || idx === nightIdx ? 80 : 10);
+      candidates.push({ item, el, px, py, prio });
     });
+
+    candidates.sort((a, b) => b.prio - a.prio);
+    const tagW = 86, tagH = 24;
+    for (const c of candidates) {
+      const lx = c.px - tagW * 0.5, rx = c.px + tagW * 0.5;
+      const ty = c.py - tagH * 0.5, by = c.py + tagH * 0.5;
+      let blocked = false;
+      for (const b of placed) {
+        if (Math.min(rx, b.rx) - Math.max(lx, b.lx) > 0 && Math.min(by, b.by) - Math.max(ty, b.ty) > 0) {
+          blocked = true;
+          break;
+        }
+      }
+      if (blocked && c.prio < 50) {
+        if (c.item.visible !== false) { c.el.style.display = 'none'; c.item.visible = false; }
+        continue;
+      }
+      placed.push({ lx, rx, ty, by });
+      if (c.item.visible !== true) { c.el.style.display = 'flex'; c.item.visible = true; }
+      const nextZt = `translate3d(${c.px.toFixed(1)}px, ${c.py.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      if (nextZt !== c.item.prevTransform) {
+        c.el.style.transform = nextZt;
+        c.item.prevTransform = nextZt;
+      }
+    }
   }
 
   function aimCameraAtDirection(dirVec) {
@@ -1210,6 +1423,99 @@ import {
     state.targetPitch = Math.max(-1.35, Math.min(1.35, desiredPitch));
   }
 
+  function focusEarthMoonInPlanetView() {
+    state.zodiacFocusActive = false;
+    state.autoOrbit = false;
+    dom.btnAutoOrbit?.classList.remove('active');
+    const lSys = layerInstances[LAYER_IDX.solar_system];
+    if (lSys && typeof lSys.update === 'function') lSys.update(0, 0);
+    const lPlanet = layerInstances[LAYER_IDX.planet];
+    if (lSys && lSys.planetObjs && lPlanet && lPlanet.sunDir) {
+      const selP = lSys.planetObjs.find((p) => p.index === (state.branch.planet || 0));
+      if (selP && selP.localPos && selP.localPos.lengthSq() > 0.01) {
+        lPlanet.sunDir.copy(selP.localPos).negate().normalize();
+      }
+    }
+    if (lPlanet && lPlanet.moonPos && lPlanet.moonPos.lengthSq() > 1) {
+      const mDir = lPlanet.moonPos.clone().setY(0).normalize();
+      const sDir = lPlanet.sunDir ? lPlanet.sunDir.clone().setY(0).normalize() : new THREE.Vector3(1, 0, 0.3).normalize();
+      if (mDir.lengthSq() < 0.01) mDir.set(1, 0, 0);
+      if (sDir.lengthSq() < 0.01) sDir.set(0, 0, 1);
+      // Perpendicular direction to Moon-Earth axis ensures Moon always appears cleanly beside Earth's limb
+      const perp = new THREE.Vector3(-mDir.z, 0, mDir.x).normalize();
+      if (perp.dot(sDir) < 0) perp.negate();
+      const mWeight = mDir.dot(sDir) < -0.35 ? 0.12 : 0.48;
+      const viewDir = mDir.clone().multiplyScalar(mWeight).add(perp.multiplyScalar(0.82)).add(sDir.clone().multiplyScalar(0.35)).normalize();
+      const desiredYaw = Math.atan2(viewDir.x, viewDir.z);
+      const deltaYaw = ((desiredYaw - state.targetYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      state.targetYaw += deltaYaw;
+      state.orbitYaw = state.targetYaw;
+      state.targetPitch = 0.22;
+      state.orbitPitch = 0.22;
+    } else {
+      state.targetPitch = 0.26;
+      state.orbitPitch = 0.26;
+    }
+  }
+
+  function resetViewCamera() {
+    if (state.groundSkyActive) {
+      state.gsTargetAzDeg = 52;
+      state.gsTargetAltDeg = 18;
+      state.gsTargetFov = 70;
+      audio.playPing(523.25, 0.35);
+      showToast('⟲ 已重置地面觀星視角');
+      return;
+    }
+    state.zodiacFocusActive = false;
+    state.autoOrbit = false;
+    state.autoDive = false;
+    dom.btnAutoOrbit?.classList.remove('active');
+    updateAutoDiveUI();
+    state.targetYaw = 0.32;
+    state.targetPitch = LAYERS[state.activeLayerIdx]?.key === 'surface' && isWorldWonderBranch(state) ? 0.38 : 0.30;
+    audio.playPing(523.25, 0.38);
+    showToast('⟲ 已重置 3D 觀測視角 (快捷鍵 R)');
+  }
+
+  function returnToToday() {
+    state.birthdayInfo = null;
+    state.selectedZodiacIdx = -1;
+    state.meteorShowerActive = false;
+    state.epochJ2000Days = dateStrToJ2000Days(TODAY_STR);
+    state.simSolarDays = 0;
+    state.simMoonDays = 0;
+    state.simGalacticMyr = 0;
+    state.simBhYears = 0;
+    if (dom.btnGeminids) dom.btnGeminids.classList.remove('active');
+    dom.btnBirthday?.classList.remove('active');
+    dom.birthdayBanner?.classList.add('hidden');
+    if (state.groundSkyActive) {
+      state.gsDateStr = TODAY_STR;
+      const nowTw = new Date(Date.now() + 8 * 3600000);
+      const hr = nowTw.getUTCHours() + nowTw.getUTCMinutes() / 60;
+      state.gsHour = hr < 17 ? (hr + 24) : hr;
+      const gsD = document.getElementById('gs-date-input');
+      const gsH = document.getElementById('gs-hour-slider');
+      if (gsD) gsD.value = TODAY_STR;
+      if (gsH) gsH.value = String(state.gsHour);
+      showToast(`↻ 已同步地面觀星至今日 (${TODAY_STR})`);
+    } else {
+      setTimeMultiplier(1);
+      markDirtyFromLayer(LAYER_IDX.solar_system);
+      if (state.activeLayerIdx === LAYER_IDX.solar_system || state.activeLayerIdx === LAYER_IDX.planet) {
+        ensureLayerBuilt(state.activeLayerIdx);
+      }
+      updateTopBadge();
+      updateOrbitalClockUI();
+      updateScannerUI();
+      audio.playPing(587.33, 0.45);
+      showToast(`↻ 已回到今天 (${TODAY_STR}) 1× 即時宇宙星曆`);
+    }
+  }
+
+  const wrapDeg360 = (deg) => ((Math.round(deg) % 360) + 360) % 360;
+
   function renderBirthdayPreview(dateStr) {
     const info = computeDateUniverse(dateStr);
     dom.bdayPrevTropical.textContent = `${info.sunZodiac.symbol} ${info.sunZodiac.zh} (${info.sunZodiac.en}) • 太陽黃經 ${info.sunLonDeg.toFixed(1)}°`;
@@ -1217,25 +1523,28 @@ import {
     dom.bdayPrevMidnight.textContent = `${info.midnightZodiac.symbol} ${info.midnightZodiac.zh}（${info.midnightZodiac.brightest.split(' ')[0]}）`;
     dom.bdayPrevMoon.textContent = `${info.moonPhaseName} • 亮面 ${info.illumPct}%`;
     const pSummary = [
-      `水星 ${Math.round(info.planetLongitudes.mercury)}°`,
-      `金星 ${Math.round(info.planetLongitudes.venus)}°`,
-      `地球 ${Math.round(info.planetLongitudes.earth)}°`,
-      `火星 ${Math.round(info.planetLongitudes.mars)}°`,
-      `木星 ${Math.round(info.planetLongitudes.jupiter)}°`,
-      `土星 ${Math.round(info.planetLongitudes.saturn)}°`
+      `水星 ${wrapDeg360(info.planetLongitudes.mercury)}°`,
+      `金星 ${wrapDeg360(info.planetLongitudes.venus)}°`,
+      `地球 ${wrapDeg360(info.planetLongitudes.earth)}°`,
+      `火星 ${wrapDeg360(info.planetLongitudes.mars)}°`,
+      `木星 ${wrapDeg360(info.planetLongitudes.jupiter)}°`,
+      `土星 ${wrapDeg360(info.planetLongitudes.saturn)}°`
     ].join(' · ');
     dom.bdayPrevPlanets.innerHTML = `<span class="text-slate-400">當日日心黃經 (JD ${info.jd})：</span>${pSummary}`;
     return info;
   }
 
   function activateBirthdayCosmos(dateStr, targetLayerIdx = LAYER_IDX.solar_system) {
+    if (state.groundSkyActive) document.getElementById('btn-gs-exit')?.click();
     const info = computeDateUniverse(dateStr);
     state.birthdayInfo = info;
     state.epochJ2000Days = info.j2000Days;
     state.simSolarDays = 0;
-    state.showZodiac = true;
-    state.selectedZodiacIdx = info.sunSignIdx;
-    dom.btnZodiac.classList.add('active');
+    state.meteorShowerActive = false;
+    state.zodiacFocusActive = false;
+    state.showZodiac = targetLayerIdx === LAYER_IDX.solar_system;
+    state.selectedZodiacIdx = targetLayerIdx === LAYER_IDX.solar_system ? info.sunSignIdx : -1;
+    dom.btnZodiac.classList.toggle('active', state.showZodiac);
     dom.btnBirthday.classList.add('active');
     setTimeMultiplier(0);
 
@@ -1243,15 +1552,19 @@ import {
     state.manualLockL1 = true;
     state.autoDive = false;
     updateAutoDiveUI();
-    refreshScaleTickStyles();
     markDirtyFromLayer(LAYER_IDX.local_group);
     ensureLayerBuilt(LAYER_IDX.solar_system);
     if (targetLayerIdx === LAYER_IDX.planet) ensureLayerBuilt(LAYER_IDX.planet);
     state.targetExp = LAYERS[targetLayerIdx].exp;
+    state.currentExp = LAYERS[targetLayerIdx].exp;
 
-    const sunRad = info.sunLonDeg * (Math.PI / 180);
-    aimCameraAtDirection(new THREE.Vector3(Math.cos(sunRad), 0.16, -Math.sin(sunRad)));
-    state.targetPitch = 0.28;
+    if (targetLayerIdx === LAYER_IDX.planet) {
+      focusEarthMoonInPlanetView();
+    } else {
+      const sunRad = info.sunLonDeg * (Math.PI / 180);
+      aimCameraAtDirection(new THREE.Vector3(Math.cos(sunRad), 0.16, -Math.sin(sunRad)));
+      state.targetPitch = 0.28;
+    }
 
     dom.bdayBannerDate.textContent = info.dateStr;
     dom.bdayBannerSign.textContent = `${info.sunZodiac.symbol} ${info.sunZodiac.zh}`;
@@ -1260,15 +1573,26 @@ import {
 
     dom.birthdayModal.classList.add('hidden');
     dom.birthdayModal.classList.remove('flex');
+    syncLayerHeaderImmediate(targetLayerIdx);
+    if (targetLayerIdx === LAYER_IDX.planet) {
+      const lP = layerInstances[LAYER_IDX.planet];
+      const moonPoi = lP && lP.pois ? lP.pois.find((p) => p.isMoon) : null;
+      if (moonPoi) state.hoveredPoi = moonPoi;
+      updateScannerUI();
+      showNasaPhotoCard('moon');
+    } else {
+      syncWonderPhotoUI();
+    }
     audio.playPing(659.25, 0.7);
-    showToast(`✦ 已穿越至 ${info.dateStr} 宇宙！金色為生日太陽星座 ${info.sunZodiac.zh}，青色為當夜中天星空 ${info.midnightZodiac.zh}`);
-    updateTopBadge();
-    updateScannerUI();
+    showToast(targetLayerIdx === LAYER_IDX.planet
+      ? `✦ 已穿越至 ${info.dateStr} 地月視角！當日真實月相：${info.moonPhaseName} (${info.illumPct}%)`
+      : `✦ 已穿越至 ${info.dateStr} 宇宙！金色為生日太陽星座 ${info.sunZodiac.zh}，青色為當夜中天星空 ${info.midnightZodiac.zh}`);
   }
 
   function exitBirthdayMode() {
     state.birthdayInfo = null;
     state.selectedZodiacIdx = -1;
+    state.zodiacFocusActive = false;
     state.epochJ2000Days = dateStrToJ2000Days(TODAY_STR);
     state.simSolarDays = 0;
     setTimeMultiplier(1);
@@ -1277,6 +1601,7 @@ import {
     markDirtyFromLayer(LAYER_IDX.solar_system);
     if (state.activeLayerIdx === LAYER_IDX.solar_system || state.activeLayerIdx === LAYER_IDX.planet) ensureLayerBuilt(state.activeLayerIdx);
     updateTopBadge();
+    updateOrbitalClockUI();
     updateScannerUI();
     showToast('已恢復即時宇宙模擬模式');
   }
@@ -1397,11 +1722,34 @@ import {
     if (!dom.groundLabels || !camera) return;
     const w = dom.container.clientWidth || window.innerWidth;
     const h = dom.container.clientHeight || window.innerHeight;
-    let used = 0;
+    const placed = collectHudObstacles(w, h, { includeGroundBar: true });
+    const prioMarkers = [];
     for (let i = 0; i < markers.length; i++) {
       const m = markers[i];
       _gsProj.copy(m.pos).project(camera);
-      if (_gsProj.z > 1 || _gsProj.x < -1.04 || _gsProj.x > 1.04 || _gsProj.y < -1.04 || _gsProj.y > 1.04) continue;
+      if (_gsProj.z > 1 || _gsProj.x < -0.95 || _gsProj.x > 0.95 || _gsProj.y < -0.90 || _gsProj.y > 0.90) continue;
+      const px = (_gsProj.x * 0.5 + 0.5) * w;
+      const py = (-_gsProj.y * 0.5 + 0.5) * h;
+      const prio = m.kind === 'radiant' ? 100 : (m.kind === 'sun' || m.kind === 'moon' || m.kind === 'planet' ? 85 : (m.kind === 'compass_hi' ? 75 : (m.kind === 'compass' ? 60 : 20)));
+      prioMarkers.push({ m, px, py, prio });
+    }
+    prioMarkers.sort((a, b) => b.prio - a.prio);
+
+    let used = 0;
+    const tagW = 84, tagH = 20;
+    for (let i = 0; i < prioMarkers.length; i++) {
+      const { m, px, py, prio } = prioMarkers[i];
+      const lx = px - tagW * 0.5, rx = px + tagW * 0.5;
+      const ty = py - tagH * 0.5, by = py + tagH * 0.5;
+      let blocked = false;
+      for (const b of placed) {
+        if (Math.min(rx, b.rx) - Math.max(lx, b.lx) > 0 && Math.min(by, b.by) - Math.max(ty, b.ty) > 0) {
+          blocked = true;
+          break;
+        }
+      }
+      if (blocked && prio < 70) continue;
+      placed.push({ lx, rx, ty, by });
       let el = gsLabelPool[used];
       if (!el) {
         el = document.createElement('div');
@@ -1411,14 +1759,67 @@ import {
       el.className = `gs-tag ${m.kind === 'compass_hi' || m.kind === 'compass' ? 'compass' : (m.kind === 'radiant' ? 'radiant' : (m.kind === 'sun' || m.kind === 'moon' || m.kind === 'planet' ? 'body' : ''))}`;
       el.textContent = m.label;
       el.style.display = 'block';
-      const px = (_gsProj.x * 0.5 + 0.5) * w;
-      const py = (-_gsProj.y * 0.5 + 0.5) * h;
       el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%)`;
       used++;
     }
     for (let i = used; i < gsLabelPool.length; i++) {
       gsLabelPool[i].style.display = 'none';
     }
+  }
+
+  function updateLayerHeaderTexts() {
+    const curL = LAYERS[state.activeLayerIdx], sc = getActiveSupercluster(state), localGal = getActiveLocalGalaxy(state), earthSite = getActiveEarthSite(state), solarP = getActiveSolarPlanet(state), bh = getBlackHoleType(state);
+    const targetWorldName = isRealEarthBranch(state)
+      ? (state.customEarthTarget ? state.customEarthTarget.label : (earthSite ? earthSite.shortName : '台灣本島'))
+      : (solarP ? solarP.shortName : (sc.exoplanet ? sc.exoplanet.name : sc.shortName));
+    let dynTitle = curL.zh, dynEn = curL.en;
+    if (curL.key === 'cosmic_web' && state.branch.focusMode === 'hudf') {
+      dynTitle = '哈伯極深空場 3D 觀測視場 (z = 14.18)';
+      dynEn = 'HUBBLE XDF / JADES';
+    } else if (curL.key === 'local_group') {
+      dynTitle = sc.id === 1 ? '室女座星系團核心 • M87 / M49 / M86' : '本星系群 • 銀河系與仙女座 M31 / LMC';
+      dynEn = sc.id === 1 ? 'VIRGO CLUSTER' : 'LOCAL GROUP (Mly)';
+    } else if (curL.key === 'galaxy') {
+      dynTitle = isMilkyWayBranch(state) ? '銀河系 • 棒旋結構與暗塵埃帶' : `${localGal ? localGal.name : sc.galaxyName}`;
+      dynEn = isMilkyWayBranch(state) ? 'MILKY WAY (SBbc)' : 'GALAXY DISK';
+    } else if (curL.key === 'solar_system') {
+      if (bh) { dynTitle = bh === 'ngc4889' ? 'NGC 4889* 極端黑洞 (210 億 M☉)' : (bh === 'm87' ? 'M87* 黑洞與相對論噴流' : '人馬座 A* 黑洞與真實 S 星軌道'); dynEn = 'RELATIVISTIC BLACK HOLE'; }
+      else { dynTitle = isSolarSystemBranch(state) ? '太陽系 • 八大行星 + 冥王星與深空探測器' : `${sc.shortName} • NASA 確認系外行星系`; dynEn = isSolarSystemBranch(state) ? 'KEPLERIAN SOLAR SYSTEM' : 'CONFIRMED EXOPLANETS'; }
+    } else if (curL.key === 'planet') {
+      dynTitle = bh ? '事件視界邊界 • 不可再深入' : (isRealEarthBranch(state) ? '地球 • NASA 衛星圖資與世界奇景' : (solarP ? `${solarP.name} • 行星軌道實景` : `${sc.exoplanet ? sc.exoplanet.name : sc.shortName} • 系外行星`));
+      dynEn = bh ? 'EVENT HORIZON LIMIT' : (isRealEarthBranch(state) ? 'BLUE MARBLE EARTH' : (solarP ? `FLUX ${solarP.relFlux}x` : 'EXOPLANET'));
+    } else if (curL.key === 'orbital') {
+      dynTitle = isRealEarthBranch(state)
+        ? `近地衛星軌道 • ${targetWorldName} 雲帶`
+        : (solarP && solarP.key === 'mars' ? `MRO 火星軌道 • ${state.branch.site === 1 ? '水手號峽谷' : '奧林帕斯山'}` : `${targetWorldName} • 大氣環流軌道`);
+      dynEn = isRealEarthBranch(state) ? 'ORBITAL APPROACH' : 'PLANETARY ORBIT';
+    } else if (curL.key === 'regional') {
+      dynTitle = isRealEarthBranch(state)
+        ? `低空區域掃描 • ${targetWorldName}`
+        : (solarP && solarP.key === 'mars' ? `火星低空 • ${state.branch.site === 1 ? '水手號峽谷' : '奧林帕斯山'}` : `低空掃描 • ${targetWorldName}`);
+      dynEn = 'REGIONAL DESCENT';
+    } else if (curL.key === 'surface') {
+      if (isRealEarthBranch(state) && state.branch.focusMode === 'moon_surface') { dynTitle = '月球表面 3D • 寧靜海 (Apollo 11)'; dynEn = 'NASA LRO / APOLLO 11'; }
+      else if (isRealEarthBranch(state) && state.customEarthTarget) { dynTitle = `全球真實地表 • ${state.customEarthTarget.label}`; dynEn = 'GLOBAL SAT + SRTM'; }
+      else if (isWorldWonderBranch(state) && earthSite) { dynTitle = `世界奇景 3D 實景 • ${earthSite.shortName}`; dynEn = '3D WONDER'; }
+      else if (solarP && solarP.key === 'mars') { dynTitle = state.branch.site === 1 ? '火星水手號峽谷 (-7 km • MOLA 模擬)' : '火星奧林帕斯山 (+21.9 km • MOLA 模擬)'; dynEn = 'MARS MOLA TERRAIN'; }
+      else { dynTitle = isRealTaiwanBranch(state) ? '台灣真實衛星與 SRTM 地形' : `${targetWorldName} 400km 地貌`; dynEn = isRealTaiwanBranch(state) ? 'TAIWAN SRTM' : 'SURFACE 400KM'; }
+    } else if (curL.key === 'micro') {
+      const isNuc = state.currentExp < -12.8;
+      const orbLabel = state.microOrbitalMode === '2p' ? '2p_z 啞鈴形' : (state.microOrbitalMode === '3d' ? '3d_z² 環葉瓣' : '1s 球對稱');
+      const fNames = ['太陽 p-p 核融合全鏈', '① p+p → ²H+e⁺+ν', '② ²H+p → ³He+γ', '③ ³He+³He → ⁴He+2p'];
+      dynTitle = isNuc
+        ? `質子 (0.84 fm) • ${fNames[state.microFusionStep || 0]}`
+        : `氫原子 ${orbLabel} 電子機率雲 (1.06 Å • 物理模擬)`;
+      dynEn = isNuc ? 'PROTON / P-P FUSION' : `HYDROGEN ${state.microOrbitalMode.toUpperCase()} WAVEFN`;
+    }
+    const microBar = document.getElementById('micro-controls-bar');
+    if (microBar) microBar.classList.toggle('hidden', curL.key !== 'micro');
+    document.body.classList.toggle('micro-active', curL.key === 'micro');
+
+    const badgeTxt = `${curL.code} • ${dynEn}`;
+    if (badgeTxt !== prevBadgeText && dom.layerBadge) { dom.layerBadge.textContent = badgeTxt; prevBadgeText = badgeTxt; }
+    if (dynTitle !== prevTitleText && dom.layerTitle) { dom.layerTitle.textContent = dynTitle; prevTitleText = dynTitle; }
   }
 
   function updateScaleEngine(dt, elapsedTime) {
@@ -1564,10 +1965,11 @@ import {
 
     let camDist = 28.0;
     if (activeKeyNow === 'cmb') camDist = 35.0;
-    else if (activeKeyNow === 'cosmic_web' || activeKeyNow === 'local_group') camDist = 31.0;
+    else if (activeKeyNow === 'cosmic_web') camDist = 31.0;
+    else if (activeKeyNow === 'local_group') camDist = 36.5;
     else if (activeKeyNow === 'interstellar' || activeKeyNow === 'oort') camDist = 32.0;
-    else if (activeKeyNow === 'solar_system') camDist = isBlackHoleBranch(state) ? 32.0 : 35.0;
-    else if (activeKeyNow === 'planet') camDist = 21.0;
+    else if (activeKeyNow === 'solar_system') camDist = isBlackHoleBranch(state) ? 32.0 : 37.5;
+    else if (activeKeyNow === 'planet') camDist = 26.5;
     else if (activeKeyNow === 'surface') camDist = isWorldWonderBranch(state) ? 19.5 : 24.5;
     else if (activeKeyNow === 'spacecraft') camDist = 23.0;
     else if (activeKeyNow === 'micro') camDist = 20.0;
@@ -1704,18 +2106,25 @@ import {
       if (!inst) continue;
 
       inst.group.visible = true;
-      const prevI = prevActiveIdx(i);
-      const rateIdx = deltaE >= 0 ? i : (prevI >= 0 ? prevI : i);
-      const visualRate = getTransitionVisualRate(rateIdx);
-      inst.group.scale.setScalar(Math.max(0.015, Math.min(32, Math.pow(10, deltaE * visualRate))));
+      const isMicroSubZoom = layer.key === 'micro' && deltaE > 0;
+      if (isMicroSubZoom) {
+        inst.group.scale.setScalar(1.0);
+      } else {
+        const prevI = prevActiveIdx(i);
+        const rateIdx = deltaE >= 0 ? i : (prevI >= 0 ? prevI : i);
+        const visualRate = getTransitionVisualRate(rateIdx);
+        inst.group.scale.setScalar(Math.max(0.015, Math.min(32, Math.pow(10, deltaE * visualRate))));
+      }
 
       let alpha = 1.0;
-      if (deltaE < spanNeg * 0.32) {
-        const u = Math.max(0, Math.min(1, (deltaE - spanNeg) / (spanNeg * 0.32 - spanNeg)));
-        alpha = u * u * (3 - 2 * u);
-      } else if (deltaE > spanPos * 0.32) {
-        const u = Math.max(0, Math.min(1, (spanPos - deltaE) / (spanPos - spanPos * 0.32)));
-        alpha = u * u * (3 - 2 * u);
+      if (!isMicroSubZoom) {
+        if (deltaE < spanNeg * 0.32) {
+          const u = Math.max(0, Math.min(1, (deltaE - spanNeg) / (spanNeg * 0.32 - spanNeg)));
+          alpha = u * u * (3 - 2 * u);
+        } else if (deltaE > spanPos * 0.32) {
+          const u = Math.max(0, Math.min(1, (spanPos - deltaE) / (spanPos - spanPos * 0.32)));
+          alpha = u * u * (3 - 2 * u);
+        }
       }
       layerAlphas[i] = alpha;
       if (alpha <= 0.015) {
@@ -1826,45 +2235,7 @@ import {
       }
     }
 
-    const curL = LAYERS[state.activeLayerIdx], sc = getActiveSupercluster(state), localGal = getActiveLocalGalaxy(state), star = getActiveNearbyStar(state), earthSite = getActiveEarthSite(state), solarP = getActiveSolarPlanet(state), bh = getBlackHoleType(state);
-    let dynTitle = curL.zh, dynEn = curL.en;
-    if (curL.key === 'cosmic_web' && state.branch.focusMode === 'hudf') {
-      dynTitle = '哈伯極深空場 3D 觀測視場 (z = 14.18)';
-      dynEn = 'HUBBLE XDF / JADES';
-    } else if (curL.key === 'local_group') {
-      dynTitle = sc.id === 1 ? '室女座星系團核心 • M87 / M49 / M86' : '本星系群 • 銀河系與仙女座 M31 / LMC';
-      dynEn = sc.id === 1 ? 'VIRGO CLUSTER' : 'LOCAL GROUP (Mly)';
-    } else if (curL.key === 'galaxy') {
-      dynTitle = isMilkyWayBranch(state) ? '銀河系 • 棒旋結構與暗塵埃帶' : `${localGal ? localGal.name : sc.galaxyName}`;
-      dynEn = isMilkyWayBranch(state) ? 'MILKY WAY (SBbc)' : 'GALAXY DISK';
-    } else if (curL.key === 'solar_system') {
-      if (bh) { dynTitle = bh === 'ngc4889' ? 'NGC 4889* 極端黑洞 (210 億 M☉)' : (bh === 'm87' ? 'M87* 黑洞與相對論噴流' : '人馬座 A* 黑洞與真實 S 星軌道'); dynEn = 'RELATIVISTIC BLACK HOLE'; }
-      else { dynTitle = isSolarSystemBranch(state) ? '太陽系 • 八大行星 + 冥王星與深空探測器' : `${sc.shortName} • NASA 確認系外行星系`; dynEn = isSolarSystemBranch(state) ? 'KEPLERIAN SOLAR SYSTEM' : 'CONFIRMED EXOPLANETS'; }
-    } else if (curL.key === 'planet') {
-      dynTitle = bh ? '事件視界邊界 • 不可再深入' : (isRealEarthBranch(state) ? '地球 • NASA 衛星圖資與世界奇景' : (solarP ? `${solarP.name} • 軌道實景` : `${sc.shortName} • 確認系外行星`));
-      dynEn = bh ? 'EVENT HORIZON LIMIT' : (isRealEarthBranch(state) ? 'BLUE MARBLE EARTH' : (solarP ? `FLUX ${solarP.relFlux}x` : 'EXOPLANET'));
-    } else if (curL.key === 'surface') {
-      if (isRealEarthBranch(state) && state.branch.focusMode === 'moon_surface') { dynTitle = '月球表面 3D • 寧靜海 (Apollo 11)'; dynEn = 'NASA LRO / APOLLO 11'; }
-      else if (isRealEarthBranch(state) && state.customEarthTarget) { dynTitle = `全球真實地表 • ${state.customEarthTarget.label}`; dynEn = 'GLOBAL SAT + SRTM'; }
-      else if (isWorldWonderBranch(state) && earthSite) { dynTitle = `世界奇景 3D 實景 • ${earthSite.shortName}`; dynEn = '3D WONDER'; }
-      else if (solarP && solarP.key === 'mars') { dynTitle = state.branch.site === 1 ? '火星水手號峽谷 (-7 km • MOLA 模擬)' : '火星奧林帕斯山 (+21.9 km • MOLA 模擬)'; dynEn = 'MARS MOLA TERRAIN'; }
-      else { dynTitle = isRealTaiwanBranch(state) ? '台灣真實衛星與 SRTM 地形' : `${solarP ? solarP.shortName : sc.shortName} 400km 地貌`; dynEn = isRealTaiwanBranch(state) ? 'TAIWAN SRTM' : 'SURFACE 400KM'; }
-    } else if (curL.key === 'micro') {
-      const isNuc = state.currentExp < -12.8;
-      const orbLabel = state.microOrbitalMode === '2p' ? '2p_z 啞鈴形' : (state.microOrbitalMode === '3d' ? '3d_z² 環葉瓣' : '1s 球對稱');
-      const fNames = ['太陽 p-p 核融合全鏈', '① p+p → ²H+e⁺+ν', '② ²H+p → ³He+γ', '③ ³He+³He → ⁴He+2p'];
-      dynTitle = isNuc
-        ? `質子 (0.84 fm) • ${fNames[state.microFusionStep || 0]}`
-        : `氫原子 ${orbLabel} 電子機率雲 (1.06 Å • 物理模擬)`;
-      dynEn = isNuc ? 'PROTON / P-P FUSION' : `HYDROGEN ${state.microOrbitalMode.toUpperCase()} WAVEFN`;
-    }
-    const microBar = document.getElementById('micro-controls-bar');
-    if (microBar) microBar.classList.toggle('hidden', curL.key !== 'micro');
-    document.body.classList.toggle('micro-active', curL.key === 'micro');
-
-    const badgeTxt = `${curL.code} • ${dynEn}`;
-    if (badgeTxt !== prevBadgeText) { dom.layerBadge.textContent = badgeTxt; prevBadgeText = badgeTxt; }
-    if (dynTitle !== prevTitleText) { dom.layerTitle.textContent = dynTitle; prevTitleText = dynTitle; }
+    updateLayerHeaderTexts();
 
     const readableTxt = formatScaleReadable(state.currentExp);
     const expTxt = formatSciNotation(state.currentExp);
@@ -2011,6 +2382,11 @@ import {
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (dom.toolsPopover && !dom.toolsPopover.classList.contains('hidden')) {
+          dom.toolsPopover.classList.add('hidden');
+          dom.btnToolsToggle?.classList.remove('active');
+          return;
+        }
         if (dom.photoLightbox && !dom.photoLightbox.classList.contains('hidden')) { closePhotoLightbox(); return; }
         const calM = document.getElementById('calendar-modal');
         if (calM && !calM.classList.contains('hidden')) { calM.classList.add('hidden'); calM.classList.remove('flex'); return; }
@@ -2025,6 +2401,10 @@ import {
         if (state.groundSkyActive) { document.getElementById('btn-gs-exit')?.click(); return; }
       }
       if (document.activeElement === dom.seedInput || document.activeElement === dom.bdayInput || document.activeElement === document.getElementById('gs-date-input')) return;
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.code === 'KeyR') { resetViewCamera(); return; }
+        if (e.code === 'KeyT') { returnToToday(); return; }
+      }
       state.keysDown[e.code] = true;
     });
     window.addEventListener('keyup', (e) => { state.keysDown[e.code] = false; });
@@ -2157,15 +2537,11 @@ import {
           updateAutoDiveUI();
           state.branch = { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' };
           state.manualLockL1 = true;
-          refreshScaleTickStyles();
           markDirtyFromLayer(LAYER_IDX.local_group);
           ensureLayerBuilt(LAYER_IDX.solar_system);
-          state.targetExp = LAYERS[LAYER_IDX.solar_system].exp;
-          state.pendingMissionPhoto = LAYERS[state.activeLayerIdx].key !== 'solar_system'
-            ? { layerKey: 'solar_system', photoKey: 'geminids' }
-            : null;
-          renderBreadcrumb();
-          updateTopBadge();
+          setDirectJumpExp(LAYERS[LAYER_IDX.solar_system].exp);
+          state.pendingMissionPhoto = null;
+          syncLayerHeaderImmediate(LAYER_IDX.solar_system);
         }
         if (skybox && skybox.geminidRadiantVec) aimCameraAtDirection(skybox.geminidRadiantVec);
         showNasaPhotoCard('geminids');
@@ -2223,31 +2599,51 @@ import {
     });
     document.getElementById('btn-bday-earth').addEventListener('click', () => {
       if (!state.birthdayInfo) return;
+      if (state.groundSkyActive) document.getElementById('btn-gs-exit')?.click();
       state.branch = { sc: 0, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' };
-      refreshScaleTickStyles();
+      state.showZodiac = false;
+      dom.btnZodiac?.classList.remove('active');
       markDirtyFromLayer(LAYER_IDX.local_group);
+      ensureLayerBuilt(LAYER_IDX.solar_system);
       ensureLayerBuilt(LAYER_IDX.planet);
       state.targetExp = LAYERS[LAYER_IDX.planet].exp;
+      state.currentExp = LAYERS[LAYER_IDX.planet].exp;
+      focusEarthMoonInPlanetView();
+      syncLayerHeaderImmediate(LAYER_IDX.planet);
+      const lP = layerInstances[LAYER_IDX.planet];
+      const moonPoi = lP && lP.pois ? lP.pois.find((p) => p.isMoon) : null;
+      if (moonPoi) state.hoveredPoi = moonPoi;
+      updateScannerUI();
+      showNasaPhotoCard('moon');
       audio.playPing(523.25, 0.45);
       showToast(`切換至 ${state.birthdayInfo.dateStr} 地月視角（${state.birthdayInfo.moonPhaseName}）`);
     });
 
     dom.btnJumpBh.addEventListener('click', () => {
+      if (state.groundSkyActive) document.getElementById('btn-gs-exit')?.click();
       state.autoDive = false;
+      state.zodiacFocusActive = false;
+      state.selectedZodiacIdx = -1;
+      state.meteorShowerActive = false;
+      state.customEarthTarget = null;
+      state.pendingMissionPhoto = null;
+      lastShownPhotoSiteId = null;
+      if (dom.btnGeminids) dom.btnGeminids.classList.remove('active');
       updateAutoDiveUI();
       const curBh = getBlackHoleType(state);
-      if (curBh === 'sgra') { state.branch = { sc: 1, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' }; showToast('已飛往室女座 M87* 黑洞 (65 億 M☉)'); }
-      else if (curBh === 'm87') { state.branch = { sc: 4, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' }; showToast('已飛往后髮座 NGC 4889* 極端黑洞 (210 億 M☉)'); }
-      else { state.branch = { sc: 0, localGal: 0, galCore: 3, star: 0, planet: 0, site: 0, focusMode: 'surface' }; showToast('已飛往銀河核心人馬座 A* 黑洞 (429.7 萬 M☉)'); }
+      let bhMsg = '';
+      if (curBh === 'sgra') { state.branch = { sc: 1, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' }; bhMsg = '已飛往室女座 M87* 黑洞 (65 億 M☉)'; }
+      else if (curBh === 'm87') { state.branch = { sc: 4, localGal: 0, galCore: 0, star: 0, planet: 0, site: 0, focusMode: 'surface' }; bhMsg = '已飛往后髮座 NGC 4889* 極端黑洞 (210 億 M☉)'; }
+      else { state.branch = { sc: 0, localGal: 0, galCore: 3, star: 0, planet: 0, site: 0, focusMode: 'surface' }; bhMsg = '已飛往銀河核心人馬座 A* 黑洞 (429.7 萬 M☉)'; }
       state.manualLockL1 = true;
-      refreshScaleTickStyles();
       markDirtyFromLayer(LAYER_IDX.local_group);
       ensureLayerBuilt(LAYER_IDX.solar_system);
       state.targetExp = LAYERS[LAYER_IDX.solar_system].exp;
+      state.currentExp = LAYERS[LAYER_IDX.solar_system].exp;
+      syncLayerHeaderImmediate(LAYER_IDX.solar_system);
+      syncWonderPhotoUI();
       audio.playPing(523.25, 0.65);
-      renderBreadcrumb();
-      updateTopBadge();
-      updateScannerUI();
+      showToast(bhMsg);
     });
 
     dom.btnTimeScale.addEventListener('click', () => {
@@ -2317,18 +2713,77 @@ import {
     });
     document.getElementById('btn-copy-seed').addEventListener('click', () => {
       const b = state.branch;
-      const fullCode = `${state.masterSeed} [${b.sc}-${b.localGal}-${b.galCore}-${b.star}-${b.planet}-${b.site}]`;
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(fullCode).catch(() => {});
+      const sc = getActiveSupercluster(state), solarP = getActiveSolarPlanet(state), earthSite = getActiveEarthSite(state), bh = getBlackHoleType(state);
+      const curCode = LAYERS[state.activeLayerIdx]?.code || 'L0';
+      const worldTag = bh
+        ? bh.toUpperCase()
+        : (isRealEarthBranch(state)
+          ? (state.customEarthTarget ? state.customEarthTarget.label : (earthSite ? earthSite.shortName : '地球/台灣'))
+          : (solarP ? solarP.shortName : (sc.exoplanet ? sc.exoplanet.name.split(' ')[0] : sc.shortName)));
+      const params = new URLSearchParams({
+        seed: state.masterSeed,
+        sc: String(b.sc),
+        lg: String(b.localGal),
+        gc: String(b.galCore),
+        st: String(b.star),
+        pl: String(b.planet),
+        si: String(b.site),
+        exp: state.currentExp.toFixed(2),
+        fm: b.focusMode || 'surface'
+      });
+      const newHash = `#${params.toString()}`;
+      try { window.history.replaceState(null, '', newHash); } catch {}
+      const shareStr = `${state.masterSeed} • ${curCode}@${worldTag} ${window.location.href}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(window.location.href).catch(() => {});
       else {
         const ta = document.createElement('textarea');
-        ta.value = fullCode;
+        ta.value = window.location.href;
         document.body.appendChild(ta);
         ta.select();
         try { document.execCommand('copy'); } catch {}
         document.body.removeChild(ta);
       }
-      showToast(`已複製宇宙座標碼：${fullCode}`);
+      showToast(`已複製分享連結：${curCode} • ${worldTag}`);
     });
+
+    if (dom.btnToolsToggle && dom.toolsPopover) {
+      dom.btnToolsToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = dom.toolsPopover.classList.contains('hidden');
+        dom.toolsPopover.classList.toggle('hidden', !willOpen);
+        dom.btnToolsToggle.classList.toggle('active', willOpen);
+      });
+      document.getElementById('btn-close-tools')?.addEventListener('click', () => {
+        dom.toolsPopover.classList.add('hidden');
+        dom.btnToolsToggle.classList.remove('active');
+      });
+      document.addEventListener('click', (e) => {
+        if (dom.toolsPopover.classList.contains('hidden')) return;
+        if (!dom.toolsPopover.contains(e.target) && e.target !== dom.btnToolsToggle && !dom.btnToolsToggle.contains(e.target)) {
+          dom.toolsPopover.classList.add('hidden');
+          dom.btnToolsToggle.classList.remove('active');
+        }
+      });
+    }
+    if (dom.btnResetView) dom.btnResetView.addEventListener('click', resetViewCamera);
+    if (dom.btnResetToday) dom.btnResetToday.addEventListener('click', returnToToday);
+    if (dom.btnResetTodayTop) dom.btnResetTodayTop.addEventListener('click', returnToToday);
+
+    const onboardingEl = document.getElementById('onboarding-banner');
+    const dismissBtn = document.getElementById('btn-dismiss-onboarding');
+    try {
+      if (onboardingEl && window.localStorage && localStorage.getItem('dsm_onboarded') === '1') {
+        onboardingEl.classList.add('hidden');
+        onboardingEl.style.display = 'none';
+      }
+    } catch {}
+    if (dismissBtn && onboardingEl) {
+      dismissBtn.addEventListener('click', () => {
+        onboardingEl.classList.add('hidden');
+        onboardingEl.style.display = 'none';
+        try { localStorage.setItem('dsm_onboarded', '1'); } catch {}
+      });
+    }
 
     document.getElementById('wphoto-frame').addEventListener('click', openPhotoLightbox);
     document.getElementById('btn-wphoto-expand').addEventListener('click', openPhotoLightbox);
@@ -2590,29 +3045,31 @@ import {
       state.customEarthTarget = null;
       state.autoDive = false;
       state.zodiacFocusActive = false;
+      state.meteorShowerActive = false;
+      lastShownPhotoSiteId = null;
+      if (dom.btnGeminids) dom.btnGeminids.classList.remove('active');
       updateAutoDiveUI();
       state.branch = { ...cfg.branch };
       state.manualLockL1 = true;
       const dirtyStart = LAYER_IDX[cfg.dirtyFrom || 'cosmic_web'];
       const targetIdx = LAYER_IDX[cfg.layerKey || 'surface'];
-      refreshScaleTickStyles();
       markDirtyFromLayer(dirtyStart);
       ensureLayerBuilt(targetIdx);
-      state.targetExp = cfg.targetExp !== undefined ? cfg.targetExp : LAYERS[targetIdx].exp;
+      const destExp = cfg.targetExp !== undefined ? cfg.targetExp : LAYERS[targetIdx].exp;
+      setDirectJumpExp(destExp);
+      syncLayerHeaderImmediate(targetIdx);
       audio.playPing(659.25, 0.6);
-      state.pendingMissionPhoto = cfg.photoKey
-        ? { layerKey: cfg.layerKey || 'surface', photoKey: cfg.photoKey }
-        : null;
-      renderBreadcrumb();
-      updateTopBadge();
-      updateScannerUI();
       if (cfg.enableMeteorShower) {
-        setGeminidsMode(true, false);
-      }
-      if (state.pendingMissionPhoto && LAYERS[state.activeLayerIdx].key === state.pendingMissionPhoto.layerKey) {
-        const pk = state.pendingMissionPhoto.photoKey;
         state.pendingMissionPhoto = null;
-        showNasaPhotoCard(pk);
+        setGeminidsMode(true, false);
+        return;
+      }
+      if (cfg.photoKey) {
+        state.pendingMissionPhoto = null;
+        showNasaPhotoCard(cfg.photoKey);
+      } else {
+        state.pendingMissionPhoto = null;
+        syncWonderPhotoUI();
       }
     };
 
@@ -2991,9 +3448,15 @@ import {
       showToast('📷 已匯出 1600×900 深空微觀紀念明信片 (.png)');
     });
 
+    let autoCollapsedByResize = false;
     window.addEventListener('resize', () => {
       if (window.innerWidth < 640 && !state.hudCollapsed && dom.wonderPhotoCard && !dom.wonderPhotoCard.classList.contains('hidden')) {
         state.hudCollapsed = true;
+        autoCollapsedByResize = true;
+        syncHudCollapseUI();
+      } else if (window.innerWidth >= 640 && state.hudCollapsed && autoCollapsedByResize) {
+        state.hudCollapsed = false;
+        autoCollapsedByResize = false;
         syncHudCollapseUI();
       }
       if (!renderer || !camera) return;
@@ -3093,17 +3556,50 @@ import {
       globalDirLight.position.set(24, 16, 18);
       scene.add(globalDirLight);
 
+      if (window.location.hash && window.location.hash.includes('seed=')) {
+        try {
+          const hp = new URLSearchParams(window.location.hash.slice(1));
+          const hs = hp.get('seed');
+          if (hs) {
+            state.masterSeed = hs.slice(0, 24);
+            if (dom.seedInput) dom.seedInput.value = state.masterSeed;
+          }
+          const numOr0 = (k) => Math.max(0, parseInt(hp.get(k) || '0', 10) || 0);
+          state.branch = {
+            sc: numOr0('sc'),
+            localGal: numOr0('lg'),
+            galCore: numOr0('gc'),
+            star: numOr0('st'),
+            planet: numOr0('pl'),
+            site: numOr0('si'),
+            focusMode: hp.get('fm') || 'surface'
+          };
+          const hexp = parseFloat(hp.get('exp'));
+          if (!Number.isNaN(hexp)) {
+            const clampedExp = Math.max(MIN_EXP, Math.min(MAX_EXP, hexp));
+            state.currentExp = clampedExp;
+            state.targetExp = clampedExp;
+            if (clampedExp < 25.0 || state.branch.sc > 0) state.manualLockL1 = true;
+          }
+          let bestIdx = 0, bestDist = Infinity;
+          for (let i = 0; i < LAYERS.length; i++) {
+            if (isLayerSkipped(i)) continue;
+            const d = Math.abs(LAYERS[i].exp - state.currentExp);
+            if (d < bestDist) { bestDist = d; bestIdx = i; }
+          }
+          state.activeLayerIdx = bestIdx;
+        } catch {}
+      }
+
       skybox = buildDeepSpaceSkybox(state);
       scene.add(skybox.group);
       buildLandingClouds();
       initScaleTicksUI();
-      if (scaleTickEls[0]) scaleTickEls[0].classList.add('current');
+      if (scaleTickEls[state.activeLayerIdx]) scaleTickEls[state.activeLayerIdx].classList.add('current');
       initZodiacTagsUI();
-      ensureLayerBuilt(0);
+      ensureLayerBuilt(state.activeLayerIdx);
       setTimeMultiplier(1);
-      renderBreadcrumb();
-      updateTopBadge();
-      updateScannerUI();
+      syncLayerHeaderImmediate(state.activeLayerIdx);
       if (window.innerWidth < 640) {
         state.hudCollapsed = true;
         syncHudCollapseUI();

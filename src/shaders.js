@@ -373,7 +373,9 @@ export const MOON_FRAGMENT_SHADER = `
         bloodTint = vec3(0.42, 0.09, 0.03) * (1.0 - lunarEclipse) * ndl;
       }
     }
-    gl_FragColor = vec4(col * (0.035 + 1.12 * ndl * lunarEclipse) + col * bloodTint, uOpacity);
+    float earthshine = (1.0 - ndl) * 0.085;
+    vec3 nightTint = col * vec3(0.72, 0.84, 1.0) * (0.06 + earthshine);
+    gl_FragColor = vec4(col * (1.16 * ndl * lunarEclipse) + nightTint + col * bloodTint, uOpacity);
   }
 `;
 

@@ -90,128 +90,149 @@ export const SAT_PHOTO_KEY = {
 export const NASA_PHOTO_GALLERY = {
   planck_cmb: {
     assetKey: 'planck_cmb',
+    mediaType: 'photo',
     title: 'Planck 宇宙微波背景輻射全天圖 (PIA16873)',
     tag: 'ESA / NASA PLANCK • 38 萬年餘暉',
     desc: '普朗克衛星於 2013 年發布的全天宇宙微波背景（CMB）溫度漲落圖（均溫 2.7255 K，漲落 ±100 μK），記錄大爆炸後約 38 萬年原初電漿最後散射面的密度種子。'
   },
   hudf: {
     assetKey: 'hudf',
+    mediaType: 'photo',
     title: '哈伯極深空場 Hubble eXtreme Deep Field',
     tag: 'NASA / ESA HST • 132 億光年深空',
     desc: '哈伯太空望遠鏡累積 200 萬秒曝光影像，僅在天爐座微小天區即揭露約 5,500 座可追溯至宇宙誕生初期（紅移 z > 10）的遠古星系。'
   },
   m31: {
     assetKey: 'm31',
+    mediaType: 'photo',
     title: '仙女座星系 Messier 31 (GALEX PIA04921)',
     tag: 'NASA GALEX • 距離 253.7 萬光年',
     desc: '本星系群質量與直徑最大成員（15.2 萬光年，約 1 兆太陽質量），正以 -110 km/s 徑向速度逼近銀河系，將於約 45 億年後交會合併。'
   },
   m33: {
     assetKey: 'm33',
+    mediaType: 'photo',
     title: '三角座星系 Messier 33 (WISE PIA11970)',
     tag: 'NASA WISE • 距離 288 萬光年',
     desc: '本星系群第三大成員（SAcd 無棒螺旋星系，直徑 6.11 萬光年），盤面恆星形成率極高，包含巨型電離氫區 NGC 604。'
   },
   lmc: {
     assetKey: 'lmc',
+    mediaType: 'photo',
     title: '大麥哲倫星系 Large Magellanic Cloud (ISS071E418742)',
     tag: 'NASA ISS 軌道攝影 • 距離 16.3 萬光年',
     desc: '銀河系最大衛星星系（總質量約 1.38×10¹¹ M☉），盤面傾角 34.7°，著名的蜘蛛星雲恆星育嬰室及 1987A 超新星皆位於此。'
   },
   m87: {
     assetKey: 'm87',
+    mediaType: 'photo',
     title: '室女座 A 星系 M87 (Spitzer / NASA PIA23122)',
     tag: 'NASA SPITZER • 距離 5,380 萬光年',
     desc: '室女座星系團中央的巨型橢圓星系（直徑約 12 萬光年），中心擁有 65 億倍太陽質量的超大質量黑洞 M87* 並噴發 5,000 光年相對論噴流。'
   },
   alpha_centauri: {
     assetKey: 'alpha_centauri',
+    mediaType: 'photo',
     title: '南門二雙星 Alpha Centauri A & B (Hubble WFPC2)',
     tag: 'NASA / ESA HST • 距離 4.366 光年',
     desc: '距離太陽最近的恆星雙星系統，A 星（1.08 M☉，G2V）與 B 星（0.91 M☉，K1V）以偏心率 0.5179、傾角 79.2° 互繞（週期 79.91 年）。'
   },
   m42: {
     assetKey: 'm42_orion',
+    mediaType: 'photo',
     title: '獵戶座大星雲 Messier 42 (Hubble PIA01322)',
     tag: 'NASA / ESA HST • 距離 1,344 光年',
     desc: '距離地球最近的巨型恆星誕生區（跨距 24 光年，質量 ~2,000 M☉），核心四合星群強烈紫外輻射照亮氫氣雲與原行星盤。'
   },
   m16: {
     assetKey: 'm16_eagle',
+    mediaType: 'photo',
     title: '鷹狀星雲「創生之柱」M16 (JWST NIRCam PIA25433)',
     tag: 'NASA / ESA JWST • 距離 ~5,700 光年',
     desc: '韋伯太空望遠鏡近紅外相機穿透塵埃拍攝高約 4–5 光年的分子雲柱，內部正在誕生數十顆高質量年輕原恆星。'
   },
   roman_carina: {
     assetKey: 'roman_carina',
+    mediaType: 'photo',
     title: '船底座大星雲綜合區 Carina Nebula Complex (Roman 2026 首拍)',
-    tag: 'NASA ROMAN WFI • 2026/12/7 首曝十億像素影像',
+    tag: 'NASA ROMAN WFI • 2026/12/7 首曝十億像素實測',
     desc: 'NASA 羅曼太空望遠鏡於 2026 年 12 月 7 日公開的首批實測十億像素寬視場影像！僅以 9 小時即拍下橫跨逾 19,000 平方光年的船底座恆星誕生熔爐，中央 Gum 31 電離氣泡與右下「宇宙懸崖」一覽無遺。'
   },
   sun: {
     assetKey: 'sun_sdo',
+    mediaType: 'photo',
     title: '太陽極紫外日冕觀測 Solar Dynamics Observatory',
     tag: 'NASA SDO • 1.00 M☉ / 1.00 L☉',
     desc: '太陽動力學天文台實拍太陽磁場日冕環與日珥活動；表面溫度 5,772 K、質量 1.9885×10³⁰ kg 佔太陽系總質量 99.86%。'
   },
   pluto: {
     assetKey: 'pluto',
+    mediaType: 'photo',
     title: '冥王星全球真彩影像 New Horizons (PIA19952)',
     tag: 'NASA / JHUAPL • 古柏帶 39.48 AU',
     desc: '新視野號於 2015 年飛掠傳回實拍圖，顯現由固態氮冰覆蓋的史普尼克平原「冥王星之心」（直徑 2,377 km，傾角 17.14°）。'
   },
   voyager1: {
     assetKey: 'voyager1',
+    mediaType: 'render',
     title: '航海家一號星際探測器 Voyager 1',
-    tag: 'NASA JPL • ~173 AU (星際介質)',
+    tag: 'NASA JPL 概念圖 • ~173 AU (星際介質)',
     desc: '人類飛得最遠的探測器，以 17.0 km/s 朝黃道面北側 +35.0° 航行（1977 年發射，乾重 721.9 kg），距地已逾 1 光日（259 億公里）。'
   },
   voyager2: {
     assetKey: 'voyager2',
-    title: '航海家二號與遠日飛掠 Voyager 2 (PIA22915)',
-    tag: 'NASA JPL • ~143 AU (星際介質)',
+    mediaType: 'render',
+    title: '航海家二號結構圖 Voyager 2 (JPL Schematic)',
+    tag: 'NASA JPL 構造概念圖 • ~143 AU (星際介質)',
     desc: '唯一造訪木、土、天、海四大巨行星的探測器，現以 15.34 km/s 朝黃道面南側 -48.0° 深入星際空間。'
   },
   parker: {
     assetKey: 'parker',
-    title: '帕克太陽探測器 Parker Solar Probe',
-    tag: 'NASA / JHUAPL • 近日點 0.046 AU',
+    mediaType: 'photo',
+    title: '帕克太陽探測器 Parker Solar Probe (實機組裝)',
+    tag: 'NASA / JHUAPL 實拍 • 近日點 0.046 AU',
     desc: '配備 11.4 cm 碳複合隔熱盾的人類最快飛行器，軌道半長軸 0.388 AU、傾角 3.4°，近日點速度達 192 km/s（約每秒從台北到高雄）。'
   },
   jwst: {
     assetKey: 'jwst',
+    mediaType: 'photo',
     title: '詹姆斯・韋伯太空望遠鏡 JWST 主鏡測試',
-    tag: 'NASA / ESA / CSA • 日地 L2 點',
+    tag: 'NASA / ESA / CSA 實拍 • 日地 L2 點',
     desc: '由 18 片鍍金鈹六角鏡構成的 6.5 公尺主鏡與 21.2×14.2 公尺五層遮陽板（發射重約 6,161 kg），常駐距地 150 萬公里 L2 光暈軌道。'
   },
   roman: {
     assetKey: 'roman',
+    mediaType: 'render',
     title: '南希・格雷絲・羅曼太空望遠鏡 (Roman Space Telescope)',
-    tag: 'NASA • 2026/8/30 發射 • 日地 L2 廣角巡天旗艦',
+    tag: 'NASA 航太概念渲染 • 2.4 m 日地 L2 巡天旗艦',
     desc: '繼哈伯與韋伯後的 NASA 旗艦級紅外望遠鏡（2.4 m 主鏡、4,166 kg），2026 年 8 月 30 日發射進駐日地 L2 光暈軌道，搭載 3 億像素 WFI 廣角儀器（視場為哈伯 100 倍以上）與日冕儀 CGI，12 月公開首批影像。'
   },
   hubble: {
     assetKey: 'sat_photo_hubble',
+    mediaType: 'photo',
     title: '哈伯太空望遠鏡 Hubble Space Telescope (STS-125)',
-    tag: 'NASA / ESA • 2.4 m 主鏡 • LEO ~520 km',
+    tag: 'NASA / ESA 軌道實拍 • 2.4 m 主鏡 • LEO ~520 km',
     desc: '1990 年發射至今服役逾 36 年的經典太空望遠鏡，總長 13.2 公尺、太陽翼寬 12.0 公尺、質量 11.1 公噸，曾五次太空梭維修升級。'
   },
   iss: {
     assetKey: 'iss',
+    mediaType: 'photo',
     title: '國際太空站 International Space Station (ISS056E201248)',
-    tag: 'NASA / ISS • 全長 109 m / ~420 噸',
+    tag: 'NASA / ISS 軌道實拍 • 全長 109 m / ~420 噸',
     desc: '低地球軌道（約 420 km、傾角 51.6°）最大載人實驗室，長 109 m × 寬 73 m，以 7.66 km/s 每 92.9 分鐘繞行地球一圈。'
   },
   moon: {
     assetKey: 'moon_real',
+    mediaType: 'photo',
     title: '月球實拍與近正面測繪 Galileo / LRO (PIA00405)',
     tag: 'NASA MOON FACT SHEET • 384,400 km',
     desc: '直徑 3,474.8 km（0.272 D⊕），質量 0.0123 M⊕、體積 0.0203 V⊕；軌道偏心率 0.0549、相對黃道傾角 5.145°，公轉均速 1.022 km/s。'
   },
   geminids: {
     assetKey: 'geminids',
+    mediaType: 'photo',
     title: '雙子座流星雨 Geminid Meteor Shower (2026 極大期)',
-    tag: '12/13–14 極大期 • ZHR 120–150/時 • 3200 法厄同',
+    tag: '地面天文實拍 • ZHR 120–150/時 • 3200 法厄同',
     desc: '全年最穩定且規模最大的流星雨！母天體為罕見的活躍近地小行星「(3200) 法厄同」(Phaethon, 5.8 km)，地球於每年 12 月 13–14 日穿越其塵埃帶；流星入氣速度約 35 km/s、常現明亮火流星。2026 年極大期預測於 12/14 14:00 UT（台灣 22:00）前後，逢初四眉月早落，台灣 21:30 至黎明前幾乎全夜無月害！'
   }
 };
@@ -538,13 +559,13 @@ export const ZODIAC_CONSTELLATIONS = [
 ];
 
 export const EARTH_SATELLITES_NORAD = [
-  { id: 'iss', catnr: 25544, celestrakGroup: 'stations', name: 'ISS 國際太空站', type: 'LEO 載人太空站 • ~420 km', desc: '人類最大在軌太空實驗室，繞地速度約 7.66 km/s，每 92.9 分鐘繞行地球一圈。', color: '#38bdf8', epoch: '2026-12-05T00:07:04.568736', mm: 15.49723, periodMin: 92.92, e: 0.00073, inc: 51.63, raan: 174.72, argp: 96.234, M0: 263.949, altKm: 425, vKms: 7.66, rVis: 8.31 },
-  { id: 'tiangong', catnr: 48274, celestrakGroup: 'stations', name: '天宮太空站 (CSS)', type: 'LEO 載人太空站 • ~390 km', desc: '由天和核心艙與問天、夢天實驗艙組成的模組化太空站，傾角 41.5°。', color: '#fbbf24', epoch: '2026-12-05T02:42:05.545152', mm: 15.600207, periodMin: 92.31, e: 0.00083, inc: 41.471, raan: 3.223, argp: 357.243, M0: 2.836, altKm: 395, vKms: 7.68, rVis: 8.3 },
-  { id: 'hubble', catnr: 20580, celestrakGroup: 'science', name: '哈伯太空望遠鏡 (HST)', type: 'LEO 光學望遠鏡 • ~520 km', desc: 'NASA/ESA 經典太空望遠鏡，1990 年發射至今已觀測逾 150 萬次深空目標。', color: '#c084fc', epoch: '2026-12-05T05:59:23.043264', mm: 15.325126, periodMin: 93.96, e: 0.00018, inc: 28.475, raan: 349.874, argp: 242.595, M0: 117.445, altKm: 475, vKms: 7.63, rVis: 8.33 },
-  { id: 'f5', catnr: 42920, celestrakGroup: 'resource', name: '福衛五號 (FORMOSAT-5)', type: '台灣首顆自製遙測衛星 • ~720 km', desc: '台灣國家太空中心（TASA）自主研製的光學遙測衛星，採 98.2° 太陽同步極地軌道每日飛越台灣。', color: '#34d399', epoch: '2026-12-05T05:14:41.135424', mm: 14.509308, periodMin: 99.25, e: 0.00102, inc: 98.211, raan: 50.584, argp: 278.626, M0: 81.377, altKm: 730, vKms: 7.49, rVis: 8.42 },
-  { id: 'f7', catnr: 44343, celestrakGroup: 'weather', name: '福衛七號 (FORMOSAT 7-3)', type: '台美掩星氣象衛星 • ~550 km', desc: '由 6 顆衛星組成的氣象觀測星系，利用 GNSS 無線電掩星精準量測大氣溫濕度剖面。', color: '#2dd4bf', epoch: '2026-12-04T15:05:44.041344', mm: 15.109412, periodMin: 95.3, e: 0.00009, inc: 23.999, raan: 84.434, argp: 125.215, M0: 234.845, altKm: 540, vKms: 7.59, rVis: 8.35 },
-  { id: 'himawari9', catnr: 41836, celestrakGroup: 'weather', name: '向日葵九號 (Himawari-9)', type: 'GEO 地球同步氣象衛星 • 35,786 km', desc: '日本氣象廳靜止氣象衛星，懸停於東經 140.7° 赤道上空，與地球自轉同步監測台灣與西太平洋颱風。', color: '#f472b6', epoch: '2026-12-05T05:02:41.179776', mm: 1.002718, periodMin: 1436.1, e: 0.00018, inc: 0.015, raan: 322.599, argp: 349.086, M0: 338.745, altKm: 35794, vKms: 3.07, rVis: 12.2 },
-  { id: 'gps3', catnr: 43873, celestrakGroup: 'gps-ops', name: 'GPS III SV01 (導航衛星)', type: 'MEO 全球定位軌道 • 20,200 km', desc: '美國第三代 GPS 導航衛星，運行於 20,200 公里中地球軌道，每日精準繞行地球兩圈。', color: '#fb923c', epoch: '2026-12-04T18:26:29.372064', mm: 2.005676, periodMin: 717.96, e: 0.00419, inc: 55.799, raan: 85.461, argp: 198.077, M0: 334.61, altKm: 20189, vKms: 3.87, rVis: 10.6 }
+  { id: 'iss', catnr: 25544, celestrakGroup: 'stations', mediaType: 'photo', name: 'ISS 國際太空站', type: 'LEO 載人太空站 • ~420 km', desc: '人類最大在軌太空實驗室，繞地速度約 7.66 km/s，每 92.9 分鐘繞行地球一圈。', color: '#38bdf8', epoch: '2026-12-05T00:07:04.568736', mm: 15.49723, periodMin: 92.92, e: 0.00073, inc: 51.63, raan: 174.72, argp: 96.234, M0: 263.949, altKm: 425, vKms: 7.66, rVis: 8.31 },
+  { id: 'tiangong', catnr: 48274, celestrakGroup: 'stations', mediaType: 'render', name: '天宮太空站 (CSS)', type: 'LEO 載人太空站 • ~390 km', desc: '由天和核心艙與問天、夢天實驗艙組成的模組化太空站，傾角 41.5°。', color: '#fbbf24', epoch: '2026-12-05T02:42:05.545152', mm: 15.600207, periodMin: 92.31, e: 0.00083, inc: 41.471, raan: 3.223, argp: 357.243, M0: 2.836, altKm: 395, vKms: 7.68, rVis: 8.3 },
+  { id: 'hubble', catnr: 20580, celestrakGroup: 'science', mediaType: 'photo', name: '哈伯太空望遠鏡 (HST)', type: 'LEO 光學望遠鏡 • ~520 km', desc: 'NASA/ESA 經典太空望遠鏡，1990 年發射至今已觀測逾 150 萬次深空目標。', color: '#c084fc', epoch: '2026-12-05T05:59:23.043264', mm: 15.325126, periodMin: 93.96, e: 0.00018, inc: 28.475, raan: 349.874, argp: 242.595, M0: 117.445, altKm: 475, vKms: 7.63, rVis: 8.33 },
+  { id: 'f5', catnr: 42920, celestrakGroup: 'resource', mediaType: 'render', name: '福衛五號 (FORMOSAT-5)', type: '台灣首顆自製遙測衛星 • ~720 km', desc: '台灣國家太空中心（TASA）自主研製的光學遙測衛星，採 98.2° 太陽同步極地軌道每日飛越台灣。', color: '#34d399', epoch: '2026-12-05T05:14:41.135424', mm: 14.509308, periodMin: 99.25, e: 0.00102, inc: 98.211, raan: 50.584, argp: 278.626, M0: 81.377, altKm: 730, vKms: 7.49, rVis: 8.42 },
+  { id: 'f7', catnr: 44343, celestrakGroup: 'weather', mediaType: 'photo', name: '福衛七號 (FORMOSAT 7-3)', type: '台美掩星氣象衛星 • ~550 km', desc: '由 6 顆衛星組成的氣象觀測星系，利用 GNSS 無線電掩星精準量測大氣溫濕度剖面。', color: '#2dd4bf', epoch: '2026-12-04T15:05:44.041344', mm: 15.109412, periodMin: 95.3, e: 0.00009, inc: 23.999, raan: 84.434, argp: 125.215, M0: 234.845, altKm: 540, vKms: 7.59, rVis: 8.35 },
+  { id: 'himawari9', catnr: 41836, celestrakGroup: 'weather', mediaType: 'render', name: '向日葵九號 (Himawari-9)', type: 'GEO 地球同步氣象衛星 • 35,786 km', desc: '日本氣象廳靜止氣象衛星，懸停於東經 140.7° 赤道上空，與地球自轉同步監測台灣與西太平洋颱風。', color: '#f472b6', epoch: '2026-12-05T05:02:41.179776', mm: 1.002718, periodMin: 1436.1, e: 0.00018, inc: 0.015, raan: 322.599, argp: 349.086, M0: 338.745, altKm: 35794, vKms: 3.07, rVis: 12.2 },
+  { id: 'gps3', catnr: 43873, celestrakGroup: 'gps-ops', mediaType: 'render', name: 'GPS III SV01 (導航衛星)', type: 'MEO 全球定位軌道 • 20,200 km', desc: '美國第三代 GPS 導航衛星，運行於 20,200 公里中地球軌道，每日精準繞行地球兩圈。', color: '#fb923c', epoch: '2026-12-04T18:26:29.372064', mm: 2.005676, periodMin: 717.96, e: 0.00419, inc: 55.799, raan: 85.461, argp: 198.077, M0: 334.61, altKm: 20189, vKms: 3.87, rVis: 10.6 }
 ];
 
 export const EARTH_SITES = [

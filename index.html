@@ -60,106 +60,110 @@
   <div id="poi-layer"></div>
 
   <!-- COMPACT TOP HUD BAR -->
-  <header class="fixed top-2.5 left-2.5 right-2.5 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
-    <div class="hud-panel rounded-xl px-3 py-2 pointer-events-auto max-w-full sm:max-w-lg">
+  <header id="top-hud-header" class="fixed top-2.5 left-2.5 right-2.5 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+    <div id="top-hud-card" class="hud-panel rounded-xl px-3 py-2 pointer-events-auto max-w-full sm:max-w-lg">
       <div class="flex items-center justify-between gap-2.5">
         <button id="btn-logo-3d" class="flex items-center gap-1.5 group text-left rounded-md px-1 -ml-1 py-0.5 hover:bg-sky-500/15 transition-colors" title="檢視互動 3D Logo 與下載 .glb 3D 模型">
           <img src="assets/logo.svg" alt="深空微觀 Logo" style="width:18px;height:18px;border-radius:4px;flex-shrink:0;" />
           <h1 class="text-xs font-semibold tracking-wider text-sky-100 uppercase">
-            深空微觀 <span class="text-sky-400/80 font-mono-tech text-[10px] font-normal ml-0.5">ASTROPHYSICS</span>
+            深空微觀 <span class="text-sky-400/80 font-mono-tech text-[10px] font-normal ml-0.5 hidden sm:inline">ASTROPHYSICS</span>
           </h1>
-          <span class="font-mono-tech text-[8.5px] text-amber-300/90 bg-amber-500/10 border border-amber-400/30 rounded px-1">3D</span>
+          <span class="font-mono-tech text-[9px] text-amber-300/90 bg-amber-500/10 border border-amber-400/30 rounded px-1">3D</span>
         </button>
         <div class="flex items-center gap-1">
-          <span id="nasa-badge" class="font-mono-tech text-[9.5px] text-amber-300/90 bg-amber-950/60 border border-amber-500/30 px-1.5 py-0.5 rounded">COSMIC HORIZON</span>
-          <span id="orbit-badge" class="font-mono-tech text-[9.5px] text-sky-300/90 bg-sky-950/60 border border-sky-500/30 px-1.5 py-0.5 rounded">360°</span>
-          <span id="fps-badge" class="font-mono-tech text-[9.5px] text-emerald-400/90 bg-emerald-950/60 border border-emerald-500/30 px-1.5 py-0.5 rounded">60 FPS</span>
+          <span id="nasa-badge" class="font-mono-tech text-[10px] text-amber-300/90 bg-amber-950/60 border border-amber-500/30 px-1.5 py-0.5 rounded">ESA/NASA PLANCK</span>
+          <span id="orbit-badge" class="font-mono-tech text-[10px] text-sky-300/90 bg-sky-950/60 border border-sky-500/30 px-1.5 py-0.5 rounded">360°</span>
+          <span id="fps-badge" class="font-mono-tech text-[10px] text-emerald-400/90 bg-emerald-950/60 border border-emerald-500/30 px-1.5 py-0.5 rounded">60 FPS</span>
         </div>
       </div>
 
-      <div id="breadcrumb-bar" class="mt-1 flex flex-wrap items-center gap-0.5 text-[10.5px] text-slate-300"></div>
+      <div id="breadcrumb-bar" class="mt-1 flex flex-wrap items-center gap-0.5 text-[11px] text-slate-300"></div>
 
-      <div class="mt-1.5 flex flex-wrap items-center gap-1">
-        <span class="text-[9.5px] uppercase tracking-wider text-slate-400 font-mono-tech">SEED</span>
+      <div id="seed-bar-row" class="mt-1.5 flex flex-wrap items-center gap-1">
+        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-mono-tech">SEED</span>
         <input id="seed-input" type="text" value="SEED-2026-TW" maxlength="24"
-          class="seed-input font-mono-tech text-[10.5px] bg-slate-950/80 border border-sky-500/30 rounded px-1.5 py-0.5 text-sky-200 w-28 sm:w-32 focus:outline-none focus:border-sky-400" aria-label="宇宙種子碼" />
-        <button id="btn-apply-seed" class="hud-btn text-[10px] px-1.5 py-0.5 rounded">套用</button>
-        <button id="btn-random-seed" class="hud-btn text-[10px] px-1.5 py-0.5 rounded">隨機</button>
-        <button id="btn-copy-seed" class="hud-btn text-[10px] px-1.5 py-0.5 rounded">分享</button>
+          class="seed-input font-mono-tech text-[11px] bg-slate-950/80 border border-sky-500/30 rounded px-1.5 py-0.5 text-sky-200 w-28 sm:w-32 focus:outline-none focus:border-sky-400" aria-label="宇宙種子碼" />
+        <button id="btn-apply-seed" class="hud-btn text-[10.5px] px-1.5 py-0.5 rounded">套用</button>
+        <button id="btn-random-seed" class="hud-btn text-[10.5px] px-1.5 py-0.5 rounded">隨機</button>
+        <button id="btn-copy-seed" class="hud-btn text-[10.5px] px-1.5 py-0.5 rounded" title="複製含當前層級與分支座標的可分享連結">分享</button>
       </div>
 
-      <div id="astro-cal-ticker" class="mt-1.5 pt-1.5 border-t border-sky-500/20 flex items-center justify-between gap-1.5 text-[10.5px]">
+      <div id="astro-cal-ticker" class="mt-1.5 pt-1.5 border-t border-sky-500/20 flex items-center justify-between gap-1.5 text-[11px]">
         <button id="btn-cal-ticker-open" class="min-w-0 flex-1 flex items-center gap-1.5 text-left hover:text-sky-200 transition-colors" title="點擊開啟自動更新天文行事曆">
           <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse shrink-0"></span>
-          <span id="cal-ticker-badge" class="font-mono-tech text-[9px] px-1 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/40 shrink-0">即時天象</span>
+          <span id="cal-ticker-badge" class="font-mono-tech text-[10px] px-1 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/40 shrink-0">即時天象</span>
           <span id="cal-ticker-text" class="truncate text-slate-200 font-medium">同步天文行事曆中…</span>
         </button>
-        <button id="btn-cal-ticker-go" class="hud-btn px-1.5 py-0.5 rounded text-[9.5px] text-amber-200 border-amber-400/45 shrink-0" title="直接飛往此天象 3D 實景現場">現場</button>
+        <button id="btn-cal-ticker-go" class="hud-btn px-1.5 py-0.5 rounded text-[10px] text-amber-200 border-amber-400/45 shrink-0" title="直接飛往此天象 3D 實景現場">現場</button>
       </div>
     </div>
 
-    <div class="hud-top-actions pointer-events-auto">
-      <button id="btn-birthday" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-amber-200 border-amber-400/50" title="輸入生日，計算並展示當日的太陽系排列、12 星座與真實月相">
-        <span>✦ 生日星空</span>
-      </button>
-      <button id="btn-zodiac" class="hud-btn active rounded-lg px-2 py-1 text-[11px] flex items-center gap-1" title="顯示或隱藏黃道 12 星座連線與星名">
-        <span>12 星座</span>
-      </button>
-      <button id="btn-ground-sky" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-emerald-200 border-emerald-400/50" title="切換至地球地面真實仰角與方位角（Alt-Az）仰望星空視角">
-        <span>🌃 地面觀星</span>
-      </button>
-      <button id="btn-geminids" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-emerald-200 border-emerald-400/45" title="切換 2026/12/13–14 雙子座流星雨 3D 輻射點與 (3200) 法厄同母天體">
-        <span>🌠 流星雨</span>
-      </button>
-      <button id="btn-sats" class="hud-btn active rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-emerald-200 border-emerald-400/40" title="顯示或隱藏地球上空真實人造衛星 (NORAD / CelesTrak)">
-        <span>🛰 衛星</span>
-      </button>
-      <button id="btn-raytrace" class="hud-btn active rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-sky-200 border-sky-400/50" title="開啟或關閉即時 GLSL 光線追蹤（日食月影、月食紅月本影、海洋菲涅爾反射與黑洞測地線透鏡）">
-        <span>⚡ 光追 ON</span>
-      </button>
-      <button id="btn-jump-bh" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-amber-300 border-amber-400/40" title="切換觀測人馬座 A*、M87* 或 NGC 4889* 黑洞">
-        <span>黑洞觀測</span>
-      </button>
-      <button id="btn-time-scale" class="hud-btn rounded-lg px-2 py-1 text-[11px] font-mono-tech flex items-center gap-1" title="切換地球真實時間倍率 (1× = 真實自轉與公轉速度)">
-        <span>1× 真實</span>
-      </button>
-      <button id="btn-auto-orbit" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1" title="開啟 360° 軌道自動環繞">
-        <span>360° 環繞</span>
-      </button>
-      <button id="btn-autodive" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1" title="沿目前鎖定的超星系團自動深入巡航">
-        <span id="autodive-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-        <span>自動巡航</span>
-      </button>
-      <button id="btn-contour" class="hud-btn rounded-lg px-2 py-1 text-[11px] hidden items-center gap-1">
-        <span>等高線</span>
-      </button>
-      <button id="btn-audio" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1" title="開啟或靜音宇宙懸空環境音">
-        <span id="audio-icon">🔇</span>
-        <span class="hidden sm:inline" id="audio-label">音效關</span>
-      </button>
-      <button id="btn-comparator" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-sky-200" title="雙天體與建築真實大小並排對照計算器">
-        <span>⚖</span>
-        <span class="hidden sm:inline">比對</span>
-      </button>
-      <button id="btn-missions" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-emerald-200 border-emerald-400/40" title="一鍵進入精選天文探索導覽路線">
-        <span>🧭</span>
-        <span class="hidden sm:inline">導覽</span>
-      </button>
-      <button id="btn-calendar" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-sky-200 border-sky-400/45" title="開啟自動更新天文行事曆（月相、流星雨、行星衝日、節氣與日月食）">
-        <span>📅</span>
-        <span class="hidden sm:inline">行事曆</span>
-        <span id="cal-btn-badge" class="hidden font-mono-tech text-[9px] px-1 rounded bg-amber-500/25 text-amber-200 border border-amber-400/40"></span>
-      </button>
-      <button id="btn-postcard" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1" title="擷取當前宇宙畫面匯出 1600×900 天文明信片 PNG">
-        <span>📷</span>
-      </button>
-      <button id="btn-help" class="hud-btn rounded-lg px-2 py-1 text-[11px]" title="操作說明">?</button>
+    <div class="hud-top-right-wrap pointer-events-auto relative">
+      <div class="hud-top-actions">
+        <button id="btn-missions" class="hud-btn rounded-lg px-2 py-1 text-[11.5px] flex items-center gap-1 text-emerald-200 border-emerald-400/45" title="一鍵進入精選天文探索導覽路線">
+          <span>🧭</span><span>導覽</span>
+        </button>
+        <button id="btn-calendar" class="hud-btn rounded-lg px-2 py-1 text-[11.5px] flex items-center gap-1 text-sky-200 border-sky-400/45" title="開啟自動更新天文行事曆（月相、流星雨、行星衝日、節氣與日月食）">
+          <span>📅</span><span>行事曆</span>
+          <span id="cal-btn-badge" class="hidden font-mono-tech text-[10px] px-1 rounded bg-amber-500/25 text-amber-200 border border-amber-400/40"></span>
+        </button>
+        <button id="btn-ground-sky" class="hud-btn rounded-lg px-2 py-1 text-[11.5px] flex items-center gap-1 text-emerald-200 border-emerald-400/50" title="切換至地球地面真實仰角與方位角（Alt-Az）仰望星空視角">
+          <span>🌃</span><span>地面觀星</span>
+        </button>
+        <button id="btn-birthday" class="hud-btn rounded-lg px-2 py-1 text-[11.5px] flex items-center gap-1 text-amber-200 border-amber-400/50" title="輸入生日，計算並展示當日的太陽系排列、12 星座與真實月相">
+          <span>✦</span><span>生日星空</span>
+        </button>
+        <button id="btn-comparator" class="hud-btn rounded-lg px-2 py-1 text-[11.5px] flex items-center gap-1 text-sky-200" title="雙天體與建築真實大小並排對照計算器">
+          <span>⚖</span><span class="hidden sm:inline">比對</span>
+        </button>
+        <button id="btn-reset-view" class="hud-btn rounded-lg px-2 py-1 text-[11.5px] flex items-center gap-1 text-slate-200" title="重置攝影機視角與準星方向 (快捷鍵 R)">
+          <span>⟲</span><span class="hidden sm:inline">重置視角</span>
+        </button>
+        <button id="btn-tools-toggle" class="hud-btn rounded-lg px-2 py-1 text-[11.5px] flex items-center gap-1 text-sky-200 border-sky-400/40" title="展開天文圖層、光線追蹤、時間速度與匯出工具">
+          <span>⚙</span><span>工具</span>
+        </button>
+        <button id="btn-help" class="hud-btn rounded-lg px-2 py-1 text-[11.5px]" title="快速上手與滑鼠/滾輪/鍵盤操作表">?</button>
+      </div>
+
+      <!-- STREAMLINED SECONDARY TOOLS POPOVER -->
+      <div id="tools-popover" class="hud-panel rounded-xl p-2.5 hidden shadow-2xl border-sky-400/40">
+        <div class="text-[10.5px] font-mono-tech text-sky-300/90 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+          <span>圖層・物理・模擬控制</span>
+          <button id="btn-close-tools" class="hud-btn px-1.5 py-0.5 rounded text-[10px]">✕</button>
+        </div>
+        <div class="tools-popover-grid">
+          <button id="btn-zodiac" class="hud-btn active rounded-lg px-2 py-1 text-[11px] flex items-center gap-1" title="顯示或隱藏黃道 12 星座連線與星名"><span>12 星座</span></button>
+          <button id="btn-geminids" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-emerald-200 border-emerald-400/45" title="切換雙子座流星雨 3D 輻射點與 (3200) 法厄同母天體"><span>🌠 流星雨</span></button>
+          <button id="btn-sats" class="hud-btn active rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-emerald-200 border-emerald-400/40" title="顯示或隱藏地球上空真實人造衛星 (NORAD)"><span>🛰 衛星</span></button>
+          <button id="btn-raytrace" class="hud-btn active rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-sky-200 border-sky-400/50" title="開啟或關閉即時 GLSL 光線追蹤"><span>⚡ 光追 ON</span></button>
+          <button id="btn-jump-bh" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-amber-300 border-amber-400/40" title="切換觀測人馬座 A*、M87* 或 NGC 4889* 黑洞"><span>黑洞觀測</span></button>
+          <button id="btn-time-scale" class="hud-btn rounded-lg px-2 py-1 text-[11px] font-mono-tech flex items-center gap-1" title="切換地球真實時間倍率"><span>1× 真實</span></button>
+          <button id="btn-reset-today-top" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1 text-sky-200 border-sky-400/40" title="將星曆與時間重置回今日真實時間 (快捷鍵 T)"><span>↻ 回到今天</span></button>
+          <button id="btn-auto-orbit" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1" title="開啟 360° 軌道自動環繞"><span>360° 環繞</span></button>
+          <button id="btn-autodive" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1" title="沿目前鎖定的分支自動深入巡航">
+            <span id="autodive-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+            <span>自動巡航</span>
+          </button>
+          <button id="btn-contour" class="hud-btn rounded-lg px-2 py-1 text-[11px] hidden items-center gap-1"><span>等高線</span></button>
+          <button id="btn-audio" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1" title="開啟或靜音宇宙懸空環境音">
+            <span id="audio-icon">🔇</span><span id="audio-label">音效關</span>
+          </button>
+          <button id="btn-postcard" class="hud-btn rounded-lg px-2 py-1 text-[11px] flex items-center gap-1" title="擷取當前宇宙畫面匯出 1600×900 天文明信片 PNG"><span>📷 明信片</span></button>
+        </div>
+      </div>
     </div>
   </header>
 
+  <!-- CONCISE DISMISSIBLE QUICK-START ONBOARDING BAR -->
+  <div id="onboarding-banner" class="hud-panel rounded-xl px-3 py-1.5 text-[11px] text-slate-200 pointer-events-auto border-sky-400/45 shadow-xl flex items-center gap-2">
+    <span class="text-amber-300 shrink-0">💡</span>
+    <span class="truncate">快速上手：<strong>滾輪</strong>縮放 13 尺度 ｜ <strong>拖曳</strong>旋轉 ｜ <strong>點擊發光標籤</strong>切分支 ｜ 右上 <strong>🧭 導覽</strong>／<strong>? 操作表</strong></span>
+    <button id="btn-dismiss-onboarding" class="hud-btn px-1.5 py-0.5 rounded text-[10px] text-sky-200 shrink-0">知道了</button>
+  </div>
+
   <!-- RIGHT VERTICAL LOGARITHMIC SCALE BAR -->
-  <aside class="fixed right-2.5 top-[46%] -translate-y-1/2 z-20 hud-panel rounded-xl px-2 py-2 hidden md:flex flex-col items-end gap-0.5 pointer-events-auto max-h-[calc(100vh-140px)] overflow-y-auto">
-    <div class="text-[9px] font-mono-tech text-sky-400/90 uppercase tracking-widest mb-0.5">LOG₁₀(m)</div>
+  <aside id="scale-bar-aside" class="fixed right-2.5 top-[46%] -translate-y-1/2 z-20 hud-panel rounded-xl px-2 py-2 hidden md:flex flex-col items-end gap-0.5 pointer-events-auto max-h-[calc(100vh-140px)] overflow-y-auto">
+    <div class="text-[10px] font-mono-tech text-sky-400/90 uppercase tracking-widest mb-0.5">LOG₁₀(m)</div>
     <div class="relative flex flex-col gap-1 pr-2" id="scale-ticks">
       <div class="absolute right-[3px] top-1.5 bottom-1.5 w-[2px] bg-slate-700/70 rounded-full overflow-hidden">
         <div id="scale-progress-fill" class="w-full bg-gradient-to-b from-violet-400 via-sky-400 to-emerald-400" style="height: 0%"></div>
@@ -172,29 +176,29 @@
     <div class="flex items-center justify-between gap-1.5">
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-1.5">
-          <span id="layer-badge" class="text-[9.5px] font-mono-tech uppercase tracking-wider text-sky-400 truncate">L0 • COSMIC HORIZON & CMB</span>
+          <span id="layer-badge" class="text-[10.5px] font-mono-tech uppercase tracking-wider text-sky-400 truncate">L0 • COSMIC HORIZON & CMB</span>
         </div>
         <div id="layer-title" class="text-xs font-semibold text-white truncate">可觀測宇宙視界與宇宙微波背景</div>
       </div>
       <div class="text-right shrink-0">
         <div id="scale-readable" class="font-mono-tech text-xs font-semibold text-amber-300">930 億光年</div>
-        <div id="scale-exponent" class="font-mono-tech text-[9.5px] text-slate-400">8.91 × 10²⁶ m</div>
+        <div id="scale-exponent" class="font-mono-tech text-[10px] text-slate-400">8.91 × 10²⁶ m</div>
       </div>
       <div class="flex items-center gap-1 shrink-0">
-        <button id="btn-zoom-out-mini" class="hud-btn w-6 h-6 rounded-md text-[9.5px] flex items-center justify-center" title="上一層宏觀尺度">▲</button>
-        <button id="btn-dive-next-mini" class="hud-btn w-6 h-6 rounded-md text-[9.5px] text-amber-300 border-amber-400/40 flex items-center justify-center" title="下一層微觀推進">▼</button>
+        <button id="btn-zoom-out-mini" class="hud-btn w-6 h-6 rounded-md text-[10px] flex items-center justify-center" title="上一層宏觀尺度">▲</button>
+        <button id="btn-dive-next-mini" class="hud-btn w-6 h-6 rounded-md text-[10px] text-amber-300 border-amber-400/40 flex items-center justify-center" title="下一層微觀推進">▼</button>
         <button id="btn-toggle-hud" class="hud-btn w-6 h-6 rounded-md text-[11px] font-mono-tech flex items-center justify-center" title="收合或展開詳細遙測面板">－</button>
       </div>
     </div>
 
     <div id="hud-collapsible-body" class="mt-1.5 pt-1.5 border-t border-sky-500/20">
-      <div id="orbital-clock-bar" class="bg-slate-950/70 border border-sky-500/20 rounded px-2 py-1 flex items-center justify-between gap-1.5 text-[10px]">
+      <div id="orbital-clock-bar" class="bg-slate-950/70 border border-sky-500/20 rounded px-2 py-1 flex items-center justify-between gap-1.5 text-[11px]">
         <span id="orbital-clock-label" class="text-sky-300/90 truncate">宇宙尺度歷元</span>
-        <span id="orbital-clock-value" class="font-mono-tech text-amber-300 font-medium shrink-0">138 億年</span>
+        <span id="orbital-clock-value" class="font-mono-tech text-amber-300 font-medium shrink-0">137.97 億年</span>
       </div>
 
       <div id="speed-control-bar" class="mt-1.5 bg-slate-950/65 border border-sky-500/20 rounded px-2 py-1">
-        <div class="flex items-center justify-between gap-1 text-[9.5px]">
+        <div class="flex items-center justify-between gap-1 text-[10.5px]">
           <span class="text-slate-400">時間倍率 <span class="text-sky-400/80">(地球 1×)</span></span>
           <span id="speed-readout" class="font-mono-tech text-emerald-300 font-medium">1× 真實即時</span>
         </div>
@@ -203,28 +207,29 @@
             class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-sky-400" aria-label="時間速度倍率滑桿" />
         </div>
         <div class="mt-1 flex items-center gap-1">
-          <button id="btn-spd-pause" class="hud-btn flex-1 py-0.5 rounded text-[9px]">暫停</button>
-          <button id="btn-spd-1x" class="hud-btn active flex-1 py-0.5 rounded text-[9px]">1× 真實</button>
-          <button id="btn-spd-rot" class="hud-btn flex-1 py-0.5 rounded text-[9px]">10⁴× 自轉</button>
-          <button id="btn-spd-orb" class="hud-btn flex-1 py-0.5 rounded text-[9px]">3×10⁶× 公轉</button>
+          <button id="btn-spd-pause" class="hud-btn flex-1 py-0.5 rounded text-[10px]">暫停</button>
+          <button id="btn-spd-1x" class="hud-btn active flex-1 py-0.5 rounded text-[10px]">1× 真實</button>
+          <button id="btn-spd-rot" class="hud-btn flex-1 py-0.5 rounded text-[10px]">10⁴× 自轉</button>
+          <button id="btn-spd-orb" class="hud-btn flex-1 py-0.5 rounded text-[10px]">3×10⁶× 公轉</button>
+          <button id="btn-reset-today" class="hud-btn py-0.5 px-1.5 rounded text-[10px] text-sky-200 border-sky-400/40 shrink-0" title="重置時間回今日即時星曆 (快捷鍵 T)">↻ 今天</button>
         </div>
       </div>
 
-      <p id="layer-desc" class="mt-1.5 text-[10.5px] leading-relaxed text-slate-200/95 border-l-2 border-sky-400/60 pl-2 max-h-24 overflow-y-auto pr-1">
+      <p id="layer-desc" class="mt-1.5 text-[11px] leading-relaxed text-slate-200/95 border-l-2 border-sky-400/60 pl-2 max-h-24 overflow-y-auto pr-1">
         載入中...
       </p>
 
       <div class="mt-1.5">
-        <div class="flex items-center justify-between text-[9px] font-mono-tech text-slate-400 uppercase tracking-wider mb-0.5">
+        <div class="flex items-center justify-between text-[10px] font-mono-tech text-slate-400 uppercase tracking-wider mb-0.5">
           <span id="scanner-header" class="truncate">光譜遙測掃描</span>
           <span id="scanner-status" class="text-emerald-400 shrink-0 ml-1">LIVE</span>
         </div>
-        <div id="scanner-grid" class="grid grid-cols-2 gap-1 text-[10px]"></div>
+        <div id="scanner-grid" class="grid grid-cols-2 gap-1 text-[11px]"></div>
       </div>
 
       <div class="mt-1.5 pt-1.5 border-t border-sky-500/15 flex items-center justify-between gap-1.5">
-        <button id="btn-zoom-out" class="hud-btn flex-1 py-1 rounded-md text-[11px] font-medium active:scale-95">▲ 拉遠宏觀</button>
-        <button id="btn-dive-next" class="hud-btn flex-1 py-1 rounded-md text-[11px] font-medium text-amber-300 border-amber-400/40 active:scale-95">▼ 深入推進</button>
+        <button id="btn-zoom-out" class="hud-btn flex-1 py-1 rounded-md text-[11.5px] font-medium active:scale-95">▲ 拉遠宏觀</button>
+        <button id="btn-dive-next" class="hud-btn flex-1 py-1 rounded-md text-[11.5px] font-medium text-amber-300 border-amber-400/40 active:scale-95">▼ 深入推進</button>
       </div>
     </div>
   </section>
@@ -234,18 +239,19 @@
     <div class="flex items-center justify-between gap-1.5 mb-1.5">
       <div class="flex items-center gap-1.5 min-w-0">
         <span class="text-amber-300 text-xs">📷</span>
-        <span id="wphoto-title" class="text-xs font-semibold text-amber-100 truncate">泰姬瑪哈陵 • 地面實景實拍</span>
+        <span id="wphoto-title" class="text-xs font-semibold text-amber-100 truncate">實測天文影像</span>
       </div>
       <div class="flex items-center gap-1 shrink-0">
-        <button id="btn-wphoto-expand" class="hud-btn px-1.5 py-0.5 rounded text-[9.5px] text-amber-200 border-amber-400/40" title="全螢幕檢視高畫質實拍">全螢幕</button>
-        <button id="btn-wphoto-close" class="hud-btn px-1.5 py-0.5 rounded text-[9.5px] text-slate-300" title="收合實拍圖">✕</button>
+        <button id="btn-wphoto-expand" class="hud-btn px-1.5 py-0.5 rounded text-[10.5px] text-amber-200 border-amber-400/40" title="全螢幕檢視高畫質影像">全螢幕</button>
+        <button id="btn-wphoto-close" class="hud-btn px-1.5 py-0.5 rounded text-[10.5px] text-slate-300" title="收合圖卡">✕</button>
       </div>
     </div>
-    <div id="wphoto-frame" class="relative rounded-lg overflow-hidden border border-sky-500/30 cursor-pointer group">
-      <img id="wphoto-img" src="" alt="真實實拍影像" class="w-full h-32 sm:h-40 object-cover transition-transform duration-500 group-hover:scale-105" />
-      <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent px-2 py-1.5 flex items-end justify-between">
-        <span id="wphoto-sub" class="text-[10px] text-slate-200 truncate">真實實拍 • 點擊放大</span>
-        <span class="text-[9px] font-mono-tech text-emerald-300 bg-slate-950/70 px-1.5 py-0.5 rounded shrink-0 ml-1">REAL PHOTO</span>
+    <div id="wphoto-frame" class="relative rounded-lg overflow-hidden border border-sky-500/30 cursor-pointer group bg-slate-950/90">
+      <div class="wphoto-loading-hint">載入影像中…</div>
+      <img id="wphoto-img" src="" alt="天文與地表觀測影像" class="w-full h-32 sm:h-40 object-cover transition-transform duration-500 group-hover:scale-105" />
+      <div class="wphoto-caption-bar absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent px-2 py-1.5 flex items-end justify-between">
+        <span id="wphoto-sub" class="text-[10.5px] text-slate-200 truncate">真實影像 • 點擊放大</span>
+        <span id="wphoto-badge" class="text-[9.5px] font-mono-tech text-emerald-300 bg-slate-950/75 px-1.5 py-0.5 rounded shrink-0 ml-1">REAL PHOTO</span>
       </div>
     </div>
     <div id="wphoto-switcher" class="mt-1.5 flex flex-wrap gap-1"></div>
@@ -255,15 +261,15 @@
   <div id="photo-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/92 backdrop-blur-md p-4">
     <div class="hud-panel rounded-2xl max-w-3xl w-full overflow-hidden border-amber-400/45 shadow-2xl">
       <div class="relative">
-        <img id="lb-img" src="" alt="全螢幕實景實拍" class="w-full max-h-[68vh] object-cover bg-black" />
-        <button id="btn-lb-close" class="hud-btn absolute top-3 right-3 px-2.5 py-1 rounded-lg text-xs bg-slate-950/80">✕ 返回衛星 3D</button>
+        <img id="lb-img" src="" alt="全螢幕觀測影像" class="w-full max-h-[68vh] object-cover bg-black" />
+        <button id="btn-lb-close" class="hud-btn absolute top-3 right-3 px-2.5 py-1 rounded-lg text-xs bg-slate-950/80">✕ 返回 3D</button>
         <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-transparent p-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div id="lb-badge" class="text-[10px] font-mono-tech text-amber-300 uppercase tracking-wider">REAL ASTRONOMICAL &amp; GROUND PHOTOGRAPHY • NASA / ESA / COMMONS</div>
-              <h3 id="lb-title" class="text-lg font-semibold text-white mt-0.5">泰姬瑪哈陵</h3>
+              <div id="lb-badge" class="text-[10.5px] font-mono-tech text-amber-300 uppercase tracking-wider">REAL ASTRONOMICAL &amp; GROUND PHOTOGRAPHY • NASA / ESA / COMMONS</div>
+              <h3 id="lb-title" class="text-lg font-semibold text-white mt-0.5">實測影像</h3>
             </div>
-            <span id="lb-coords" class="font-mono-tech text-xs text-sky-300 bg-slate-900/80 border border-sky-500/35 px-2.5 py-1 rounded-lg">27.18°N, 78.04°E</span>
+            <span id="lb-coords" class="font-mono-tech text-xs text-sky-300 bg-slate-900/80 border border-sky-500/35 px-2.5 py-1 rounded-lg">—</span>
           </div>
           <p id="lb-desc" class="mt-1.5 text-xs text-slate-200 leading-relaxed"></p>
         </div>
@@ -277,8 +283,8 @@
 
   <!-- COMPACT BOTTOM-RIGHT HINT -->
   <div class="fixed bottom-2.5 right-2.5 z-20 hidden lg:flex flex-col items-end pointer-events-none">
-    <div id="context-hint" class="hud-panel rounded-lg px-2.5 py-1 text-[10px] text-slate-300 pointer-events-auto max-w-[calc(100vw-355px)] truncate">
-      滾輪縮放跨越 13 個尺度（10²⁷m 宇宙視界 → 10⁻¹⁵m 質子核反應）；點擊星球與 NASA 探測器可檢視真實觀測影像與天文參數
+    <div id="context-hint" class="hud-panel rounded-lg px-2.5 py-1 text-[10.5px] text-slate-300 pointer-events-auto max-w-[calc(100vw-355px)] truncate">
+      滾輪縮放跨越 13 個尺度（10²⁷m 宇宙視界 → 10⁻¹⁵m 質子核反應）；點擊發光標籤鎖定分支與實拍圖卡
     </div>
   </div>
 
@@ -352,16 +358,29 @@
 
   <!-- HELP MODAL -->
   <div id="help-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
-    <div class="hud-panel rounded-2xl max-w-md w-full p-5 text-sm">
+    <div class="hud-panel rounded-2xl hud-modal-wide p-5 text-sm max-h-[86vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-sky-500/25 pb-2.5 mb-3">
-        <h2 class="font-semibold text-sky-100 text-base">深空微觀 • 真實天文物理教學指南</h2>
+        <h2 class="font-semibold text-sky-100 text-base">深空微觀 • 操作指南與物理導覽規則</h2>
         <button id="btn-close-help" class="hud-btn w-7 h-7 rounded-lg text-xs">✕</button>
       </div>
-      <ul class="space-y-2 text-xs text-slate-300 leading-relaxed">
-        <li><strong class="text-sky-300">13 個連續天文與微觀尺度（10²⁷m → 10⁻¹⁵m）：</strong>涵蓋宇宙微波背景視界（Planck）、宇宙網與超星系團、本星系群（M31/M33/LMC）、銀河系與 M87*、鄰近恆星與星雲（半人馬座α/M42/M16）、歐特雲與太陽圈（航海家一號/二號）、太陽系與真實 NASA Exoplanet Archive 系外行星（TRAPPIST-1、Kepler-186、Proxima Cen、55 Cnc）、地月系統、國際太空站、太空船 1:1 尺度至氫原子波耳半徑（1 Å）與質子夸克強作用核（0.84 fm）。</li>
-        <li><strong class="text-sky-300">真實數據校對與天文實拍影像：</strong>全部確認存在之天體、探測器（Parker Solar Probe、JWST、Voyager 1/2、冥王星）、銀心 S 恆星軌道（S2/S38/S55/S14）及體積、質量、相對亮度、速度、J2000 座標、軌道傾角與偏心率均對照 NASA / ESA / JPL / CODATA 實測參數，點擊天體即可檢視真實望遠鏡實拍影像。</li>
-        <li><strong class="text-sky-300">理論量子與核反應視覺化說明：</strong>10⁻¹⁰ m 至 10⁻¹⁵ m 屬於次原子量子波函數與太陽質子-質子融合核反應尺度，因高於光學成像極限，畫面採物理機率雲與理論粒子結構模型標示。</li>
-        <li><strong class="text-amber-300">12 黃道星座與生日星空：</strong>點擊右上「✦ 生日星空」輸入任一日期，即可依據 NASA JPL J2000 曆書重現當日太陽系排列、真實月相與天球星座分布。</li>
+
+      <div class="mb-3">
+        <h3 class="text-xs font-semibold text-amber-300 uppercase tracking-wider mb-1.5">⌨ 滑鼠・觸控・鍵盤操作表</h3>
+        <div class="help-shortcut-grid text-xs">
+          <div class="help-shortcut-row"><kbd>左鍵 / 單指拖曳</kbd><span>360° 環繞天體；地面觀星模式為仰角／方位轉頭</span></div>
+          <div class="help-shortcut-row"><kbd>滾輪 / 雙指縮放</kbd><span>跨 13 尺度對數縮放（10²⁷m → 10⁻¹⁵m）；地面模式為變焦</span></div>
+          <div class="help-shortcut-row"><kbd>點擊發光標籤</kbd><span>切換分支目標（如哈伯極深空、ISS 載具、太陽核融合）</span></div>
+          <div class="help-shortcut-row"><kbd>W A S D / 方向鍵</kbd><span>微調攝影機仰角、旋轉方向與推進／拉遠</span></div>
+          <div class="help-shortcut-row"><kbd>R 鍵 / ⟲ 重置視角</kbd><span>重置視角回正中與預設距離</span></div>
+          <div class="help-shortcut-row"><kbd>T 鍵 / ↻ 回到今天</kbd><span>清除時間快轉偏移並同步回今日星曆</span></div>
+          <div class="help-shortcut-row"><kbd>Esc</kbd><span>關閉彈窗、圖片燈箱或退出地面觀星模式</span></div>
+          <div class="help-shortcut-row"><kbd>點擊 L7 地球表面</kbd><span>鎖定任意經緯度，下潛載入真實衛星與 SRTM 地形</span></div>
+        </div>
+      </div>
+
+      <ul class="space-y-2 text-xs text-slate-300 leading-relaxed border-t border-sky-500/20 pt-2.5">
+        <li><strong class="text-sky-300">右側 L0–L12 導覽路徑規則：</strong>白色/亮藍刻度為目前物理分支可直達層級；灰階加鎖（🔒）代表該層位於其他分支：欲進 <strong class="text-amber-300">L11 太空載具</strong>請於 L6 點選 Parker/JWST/Roman 或於 L7 點 ISS/Hubble；欲進 <strong class="text-emerald-300">L12 氫原子與質子核融合</strong>請於 L6 點選「太陽 Sun (G2V)」。</li>
+        <li><strong class="text-sky-300">真實數據校對與圖資標示：</strong>全部確認存在之天體、軌道傾角與偏心率皆對照 NASA / ESA / JPL / CODATA 實測；實拍照片標註 <span class="text-emerald-300 font-mono-tech">REAL PHOTO</span>，航太概念渲染標註 <span class="text-sky-300 font-mono-tech">RENDER</span>，次原子量子雲標註物理模擬。</li>
       </ul>
       <div class="mt-4 flex justify-end">
         <button id="btn-help-ok" class="hud-btn active px-4 py-1.5 rounded-lg text-xs font-medium">開始探索</button>

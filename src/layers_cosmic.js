@@ -418,8 +418,8 @@ export function buildL0CMB(state) {
     {
       index: 0,
       name: '可觀測宇宙視界 (宇宙網核心入口)',
-      type: `直徑 ${COSMIC_HORIZON_DATA.diameterGly} 億光年 • 宇宙年齡 ${COSMIC_HORIZON_DATA.ageGyr} 億年`,
-      desc: `依據 NASA / ESA Planck 衛星實測：宇宙年齡 ${COSMIC_HORIZON_DATA.ageGyr} Gyr、哈伯常數 ${COSMIC_HORIZON_DATA.h0KmSMpc} km/s/Mpc，共動直徑約 ${COSMIC_HORIZON_DATA.diameterGly} 億光年（重子物質 ${COSMIC_HORIZON_DATA.ordinaryMatterPct}%、暗物質 ${COSMIC_HORIZON_DATA.darkMatterPct}%、暗能量 ${COSMIC_HORIZON_DATA.darkEnergyPct}%）。`,
+      type: `直徑 ${COSMIC_HORIZON_DATA.diameterGly} 億光年 • 宇宙年齡 ${(COSMIC_HORIZON_DATA.ageGyr * 10).toFixed(2)} 億年`,
+      desc: `依據 NASA / ESA Planck 衛星實測：宇宙年齡 ${(COSMIC_HORIZON_DATA.ageGyr * 10).toFixed(2)} 億年（${COSMIC_HORIZON_DATA.ageGyr} Gyr）、哈伯常數 ${COSMIC_HORIZON_DATA.h0KmSMpc} km/s/Mpc，共動直徑約 ${COSMIC_HORIZON_DATA.diameterGly} 億光年（重子物質 ${COSMIC_HORIZON_DATA.ordinaryMatterPct}%、暗物質 ${COSMIC_HORIZON_DATA.darkMatterPct}%、暗能量 ${COSMIC_HORIZON_DATA.darkEnergyPct}%）。`,
       localPos: new THREE.Vector3(0, 0, 0),
       photoKey: 'planck_cmb',
       metrics: { '共動直徑': '930 億光年 (8.8×10²⁶ m)', '估計重子質量': '~1.5 × 10⁵³ kg', 'CMB 均溫': '2.7255 K (±100 μK)', '能量組成': '4.9% 物 / 26.8% DM / 68.3% DE' }
@@ -508,14 +508,16 @@ export function buildLocalGroup(seedStr, state) {
       let pos;
       if (i === 0) {
         pos = new THREE.Vector3(0, 0, 0);
+      } else if (isVirgo) {
+        // Spread Virgo galaxies cleanly around M87 within frame
+        const vx = Math.max(-14, Math.min(14, (m.ra - 12.514) * 75 + (i - 1.5) * 6.5));
+        const vy = Math.max(-8, Math.min(8, (m.dec - 12.391) * 1.9));
+        const vz = Math.max(-10, Math.min(10, (m.distMly - 53.8) * 2.2));
+        pos = new THREE.Vector3(vx, vy, vz);
       } else {
-        const refMly = isVirgo ? 53.8 : 0.0;
-        const deltaDist = isVirgo ? Math.max(4.0, Math.abs(m.distMly - refMly) * 3.5 + 8.0) : (6.5 + Math.log10(1 + m.distMly * 12) * 14.5);
+        const deltaDist = 5.4 + Math.log10(1 + m.distMly * 4.5) * 9.0;
         pos = raDecToEclipticVec3(m.ra, m.dec, deltaDist);
-        if (isVirgo) {
-          // Spread Virgo galaxies based on sky offset relative to M87
-          pos = new THREE.Vector3((m.ra - 12.514) * 120 + (i - 1.5) * 9, (m.dec - 12.391) * 3.2, (m.distMly - 53.8) * 3.5);
-        }
+        pos.y = Math.max(-7.5, Math.min(7.5, pos.y * 0.72));
       }
 
       const galNode = new THREE.Group();

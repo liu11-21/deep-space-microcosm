@@ -387,20 +387,32 @@ export function buildMicroScale(state) {
   nucMats.push(gluonMat);
   nucGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gluonPts, 3)), gluonMat));
 
-  // Colliding protons + neutron/He-4 nucleons + gamma photon wave ring for p-p fusion steps
+  // Colliding protons + neutrons + positron/neutrino/He-4 nucleons + gamma photon wave ring for p-p fusion steps
   const fusionColliders = [];
-  const colliderColors = [0xf43f5e, 0xfb7185, 0x38bdf8, 0x94a3b8];
-  colliderColors.forEach((cHex) => {
-    const fm = new THREE.SpriteMaterial({ map: GLOW_TEX, color: cHex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+  const colliderSpecs = [
+    { hex: 0xf43f5e, r: 0.52, glow: 2.8 }, // Proton 1 (p+)
+    { hex: 0xfb7185, r: 0.52, glow: 2.8 }, // Proton 2 (p+)
+    { hex: 0x38bdf8, r: 0.36, glow: 2.4 }, // Positron / Proton 3
+    { hex: 0xcbd5e1, r: 0.48, glow: 2.4 }, // Neutron (n) / Deuteron partner
+    { hex: 0x34d399, r: 0.34, glow: 2.2 }, // Neutrino / Alpha Proton 4
+    { hex: 0xfacc15, r: 0.44, glow: 2.5 }  // Neutron 2 (He-4)
+  ];
+  colliderSpecs.forEach((spec) => {
+    const holder = new THREE.Group();
+    const coreMat = new THREE.MeshBasicMaterial({ color: spec.hex, transparent: true, opacity: 0.98 });
+    nucMats.push(coreMat);
+    holder.add(new THREE.Mesh(new THREE.SphereGeometry(spec.r, 18, 18), coreMat));
+    const fm = new THREE.SpriteMaterial({ map: GLOW_TEX, color: spec.hex, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
     nucMats.push(fm);
     const sp = new THREE.Sprite(fm);
-    sp.scale.set(1.75, 1.75, 1);
-    nucGroup.add(sp);
-    fusionColliders.push(sp);
+    sp.scale.set(spec.glow, spec.glow, 1);
+    holder.add(sp);
+    nucGroup.add(holder);
+    fusionColliders.push(holder);
   });
   const gammaMat = new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
   nucMats.push(gammaMat);
-  const gammaWave = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.75, 48), gammaMat);
+  const gammaWave = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.05, 48), gammaMat);
   nucGroup.add(gammaWave);
 
   group.add(nucGroup);
@@ -440,10 +452,15 @@ export function buildMicroScale(state) {
       const wantedOrb = (state && state.microOrbitalMode) || '1s';
       if (wantedOrb !== activeOrbital) populateOrbitalCloud(wantedOrb);
 
+      const nucBlend = Math.max(0, Math.min(1.0, (-11.6 - state.currentExp) / 2.4));
       const isDeepNuc = state.currentExp < -12.6;
-      const nucBlend = Math.max(0.2, Math.min(1.0, (-12.0 - state.currentExp) / 2.8));
-      const scaleN = isDeepNuc ? (1.0 + Math.max(0, -13.5 - state.currentExp) * 0.9) : 0.35;
+      const cloudScale = 1.0 + nucBlend * 3.8;
+      cloudPts.scale.setScalar(cloudScale);
+      // Scale nucleus cleanly from tiny central speck (0.28 at 1 Å) up to center-stage hero (1.45 at 1 fm)
+      const scaleN = 0.28 + nucBlend * 1.18;
       nucGroup.scale.setScalar(scaleN);
+      nucGroup.rotation.y += dt * 0.22;
+
       quarkSprites.forEach((q, idx) => {
         const a = elapsed * 2.4 + q.phase;
         q.sp.position.set(Math.cos(a) * 1.15, Math.sin(elapsed * 3.1 + idx) * 0.65, Math.sin(a) * 1.15);
@@ -452,38 +469,73 @@ export function buildMicroScale(state) {
       // Animate Solar p-p fusion steps (0=auto cycle across 3 steps, 1..3=locked step)
       const stepSel = (state && state.microFusionStep) || 0;
       const effStep = stepSel > 0 ? stepSel : (1 + (Math.floor(elapsed * 0.35) % 3));
-      const phase = (elapsed * 0.75) % 1;
-      const approach = Math.max(0.45, Math.cos(phase * Math.PI) * 3.4);
-      const flash = Math.exp(-Math.pow((phase - 0.5) / 0.14, 2));
-      if (effStep === 1) {
-        // Step 1: p + p -> Deuterium + e+ + neutrino
-        fusionColliders[0].position.set(-Math.abs(approach), 0, 0);
-        fusionColliders[1].position.set(Math.abs(approach), 0, 0);
-        fusionColliders[2].position.set(phase * 4.2, phase * 2.1, 0);
-        fusionColliders[3].position.set(0, 0, 0);
-        fusionColliders[3].visible = false;
-      } else if (effStep === 2) {
-        // Step 2: 2H + p -> 3He + gamma ray
-        fusionColliders[0].position.set(-Math.abs(approach) * 0.85, 0.3, 0);
-        fusionColliders[3].visible = true;
-        fusionColliders[3].position.set(-Math.abs(approach) * 0.85, -0.35, 0.3);
-        fusionColliders[1].position.set(Math.abs(approach) * 0.9, 0, 0);
-        fusionColliders[2].position.set(0, Math.sin(elapsed * 4) * 0.3, 0);
-      } else {
-        // Step 3: 3He + 3He -> 4He alpha cluster + 2 free protons
-        fusionColliders[0].position.set(0.55, 0.45, 0.3);
-        fusionColliders[1].position.set(-0.55, -0.45, 0.3);
-        fusionColliders[2].position.set(-0.45, 0.45, -0.3);
-        fusionColliders[3].visible = true;
-        fusionColliders[3].position.set(0.45, -0.45, -0.3);
-      }
-      gammaWave.scale.setScalar(1.0 + phase * 4.2);
-      gammaMat.opacity = isDeepNuc ? flash * 0.75 : flash * 0.15;
+      const phase = (elapsed * 0.65) % 1;
+      const clashT = Math.min(1, phase / 0.45);
+      const postT = Math.max(0, (phase - 0.45) / 0.55);
+      const sep = (1 - clashT) * 4.2 + 0.45;
+      const flash = Math.exp(-Math.pow((phase - 0.46) / 0.14, 2));
 
-      if (state.currentExp < -13.2) {
-        cloudMat.opacity = Math.max(0.05, (1.0 - nucBlend) * 0.85);
-        bohrMat.opacity = Math.max(0.05, (1.0 - nucBlend) * 0.45);
+      fusionColliders.forEach((fc) => { fc.visible = true; });
+      if (effStep === 1) {
+        // Step 1: p + p -> Deuteron (p + n) + e+ + neutrino
+        if (phase < 0.45) {
+          fusionColliders[0].position.set(-sep, 0.15, 0);
+          fusionColliders[1].position.set(sep, -0.15, 0);
+          fusionColliders[2].visible = false;
+          fusionColliders[3].visible = false;
+          fusionColliders[4].visible = false;
+          fusionColliders[5].visible = false;
+        } else {
+          fusionColliders[0].position.set(-0.36, 0, 0);
+          fusionColliders[1].visible = false;
+          fusionColliders[3].position.set(0.36, 0, 0); // converted neutron in Deuteron
+          fusionColliders[2].position.set(postT * 5.2, postT * 2.4, 0.4); // e+ positron
+          fusionColliders[4].position.set(-postT * 4.5, -postT * 2.8, -0.4); // neutrino
+          fusionColliders[5].visible = false;
+        }
+      } else if (effStep === 2) {
+        // Step 2: 2H (p+n) + p -> 3He (2p+n) + gamma ray
+        if (phase < 0.45) {
+          fusionColliders[0].position.set(-sep - 0.34, 0.18, 0);
+          fusionColliders[3].position.set(-sep + 0.34, -0.18, 0.2);
+          fusionColliders[1].position.set(sep, 0, 0);
+          fusionColliders[2].visible = false;
+          fusionColliders[4].visible = false;
+          fusionColliders[5].visible = false;
+        } else {
+          fusionColliders[0].position.set(-0.46, 0.32, 0.1);
+          fusionColliders[1].position.set(0.46, 0.32, -0.1);
+          fusionColliders[3].position.set(0, -0.42, 0.18);
+          fusionColliders[2].visible = false;
+          fusionColliders[4].visible = false;
+          fusionColliders[5].visible = false;
+        }
+      } else {
+        // Step 3: 3He + 3He -> 4He alpha core (2p+2n) + 2 energetic protons
+        if (phase < 0.45) {
+          fusionColliders[0].position.set(-sep, 0.38, 0);
+          fusionColliders[3].position.set(-sep + 0.42, -0.3, 0.25);
+          fusionColliders[1].position.set(sep, 0.38, 0);
+          fusionColliders[5].position.set(sep - 0.42, -0.3, -0.25);
+          fusionColliders[2].position.set(-sep - 0.35, -0.22, -0.2);
+          fusionColliders[4].position.set(sep + 0.35, -0.22, 0.2);
+        } else {
+          // Compact 4He alpha tetrahedron at center + 2 escaping protons
+          fusionColliders[0].position.set(0.38, 0.34, 0.26);
+          fusionColliders[1].position.set(-0.38, -0.34, 0.26);
+          fusionColliders[3].position.set(-0.38, 0.34, -0.26);
+          fusionColliders[5].position.set(0.38, -0.34, -0.26);
+          fusionColliders[2].position.set(-postT * 5.0, postT * 2.6, 0.3);
+          fusionColliders[4].position.set(postT * 5.0, -postT * 2.6, -0.3);
+        }
       }
+      gammaWave.scale.setScalar(1.0 + phase * (effStep === 2 ? 4.8 : 3.2));
+      gammaWave.lookAt(0, 0, 20);
+      gammaMat.opacity = isDeepNuc ? flash * (effStep === 2 ? 0.95 : 0.72) : flash * 0.22;
+
+      cloudMat.opacity = Math.max(0.08, (1.0 - nucBlend * 0.88) * 0.85);
+      bohrMat.opacity = Math.max(0.06, (1.0 - nucBlend * 0.92) * 0.45);
+      gluonMat.opacity = 0.25 + nucBlend * 0.65;
     }
   };
 }
