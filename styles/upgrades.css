@@ -58,6 +58,33 @@
   overflow: hidden;
 }
 
+#canvas-container,
+#poi-layer,
+#zodiac-layer {
+  touch-action: none;
+}
+
+#top-hud-header {
+  top: max(0.5rem, env(safe-area-inset-top, 0px)) !important;
+  left: max(0.5rem, env(safe-area-inset-left, 0px)) !important;
+  right: max(0.5rem, env(safe-area-inset-right, 0px)) !important;
+}
+
+#bottom-hud {
+  bottom: calc(0.625rem + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+#missions-modal > .hud-panel,
+#birthday-modal > .hud-panel,
+#comparator-modal > .hud-panel,
+#calendar-modal > .hud-panel,
+#help-modal > .hud-panel,
+#logo-3d-modal > .hud-panel {
+  max-height: min(88dvh, calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .mission-card {
   background: rgba(7, 13, 28, 0.78);
   border: 1px solid rgba(56, 189, 248, 0.24);
@@ -76,11 +103,12 @@
 
 .hud-floating-subbar {
   position: fixed;
-  left: 50%;
-  bottom: 4.45rem;
-  transform: translateX(-50%);
+  left: 0.625rem;
+  right: 0.625rem;
+  width: calc(100vw - 1.25rem);
+  bottom: calc(6.15rem + env(safe-area-inset-bottom, 0px));
+  transform: none;
   z-index: 22;
-  max-width: calc(100vw - 1.25rem);
 }
 
 @media (min-width: 640px) {
@@ -88,6 +116,7 @@
     bottom: 2.75rem;
     left: auto;
     right: 6.8rem;
+    width: auto;
     transform: none;
     max-width: min(58vw, 620px);
   }
@@ -161,7 +190,7 @@ body.micro-active #onboarding-banner,
 }
 
 #wphoto-frame {
-  min-height: 8.5rem;
+  min-height: 5.25rem;
 }
 
 #wphoto-frame .wphoto-loading-hint {
@@ -188,15 +217,19 @@ body.micro-active #onboarding-banner,
   transition: opacity 0.22s ease, transform 0.5s ease;
 }
 
+.scale-tick {
+  min-height: 20px;
+}
+
 .scale-tick .tick-lock {
   display: none;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1;
   opacity: 0.78;
 }
 
 .scale-tick.unreachable {
-  opacity: 0.38;
+  opacity: 0.42;
 }
 
 .scale-tick.unreachable .tick-lock {
@@ -239,7 +272,7 @@ body.micro-active #onboarding-banner,
   display: inline-block;
   align-self: flex-start;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: #7dd3fc;
   background: rgba(14, 116, 144, 0.24);
@@ -249,12 +282,64 @@ body.micro-active #onboarding-banner,
 }
 
 .help-shortcut-row span {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: #cbd5e1;
   line-height: 1.35;
 }
 
+.whitespace-nowrap {
+  white-space: nowrap;
+}
+
+#btn-mobile-scale {
+  display: none;
+}
+
+#cmp-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@media (max-width: 767px) {
+  #btn-mobile-scale {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #scale-bar-aside.mobile-scale-open {
+    display: flex !important;
+    right: max(0.625rem, env(safe-area-inset-right, 0px));
+    top: auto;
+    bottom: calc(6.15rem + env(safe-area-inset-bottom, 0px));
+    transform: none;
+    max-height: 52dvh;
+    min-width: 11.5rem;
+    padding: 0.5rem 0.65rem;
+    z-index: 32;
+  }
+  #scale-bar-aside.mobile-scale-open .scale-tick {
+    min-height: 34px;
+    padding: 0.2rem 0.2rem;
+    width: 100%;
+    justify-content: flex-end;
+  }
+  #scale-bar-aside.mobile-scale-open .tick-label {
+    font-size: 11px !important;
+  }
+}
+
 @media (max-width: 639px) {
+  #orbit-badge,
+  #fps-badge {
+    display: none !important;
+  }
+  #nasa-badge {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   #top-hud-header {
     gap: 0.35rem;
   }
@@ -272,34 +357,160 @@ body.micro-active #onboarding-banner,
   .hud-top-actions {
     width: 100%;
     justify-content: flex-start;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    padding-bottom: 0.15rem;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    gap: 0.3rem;
   }
   .hud-top-actions > button {
-    flex-shrink: 0;
+    min-height: 36px;
+    font-size: 11.5px;
+    padding: 0.32rem 0.5rem;
   }
   #tools-popover {
     right: 0;
     left: auto;
-    width: min(94vw, 310px);
+    width: min(94vw, 320px);
+  }
+  #tools-popover button {
+    min-height: 36px;
+    font-size: 11.5px;
   }
   #birthday-banner {
     top: auto;
-    bottom: 5.75rem;
+    bottom: calc(6.15rem + env(safe-area-inset-bottom, 0px));
     width: calc(100vw - 1.25rem);
   }
   #wonder-photo-card {
-    bottom: 5.75rem !important;
-    max-height: 40vh;
+    bottom: calc(6.15rem + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: 36dvh;
+    padding: 0.45rem;
+  }
+  #wphoto-img {
+    height: 5.5rem !important;
+  }
+  #bottom-hud {
+    max-height: 58dvh;
   }
   #bottom-hud .flex-wrap {
     flex-wrap: nowrap;
   }
   #bottom-hud .realism-badge {
-    font-size: 8.5px;
-    padding: 1px 4px;
+    font-size: 10px;
+    padding: 2px 5px;
+  }
+  #bottom-hud #layer-badge,
+  #bottom-hud #scale-exponent,
+  #bottom-hud #orbital-clock-bar,
+  #bottom-hud #layer-desc,
+  #bottom-hud #scanner-grid {
+    font-size: 11px;
+  }
+  #bottom-hud #btn-zoom-out-mini,
+  #bottom-hud #btn-dive-next-mini,
+  #bottom-hud #btn-toggle-hud {
+    width: 2.15rem;
+    height: 2.15rem;
+    font-size: 12px;
+  }
+  #btn-mobile-scale {
+    height: 2.15rem;
+    padding: 0 0.45rem;
+    font-size: 11px;
+  }
+  #btn-close-bday,
+  #btn-close-help,
+  #btn-close-logo-3d,
+  #btn-close-cmp,
+  #btn-close-missions,
+  #btn-close-calendar,
+  #btn-wphoto-close,
+  #btn-exit-bday {
+    min-width: 38px;
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .hud-pill {
+    min-height: 34px;
+    padding: 0.35rem 0.65rem;
+    font-size: 11.5px;
+  }
+  .cal-event-card .hud-btn,
+  #btn-cal-hl-go,
+  #birthday-modal .hud-btn,
+  #comparator-modal .hud-btn {
+    min-height: 36px;
+    font-size: 11.5px;
+  }
+  .cmp-stage {
+    height: auto;
+    aspect-ratio: 660 / 240;
+  }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  #top-hud-header {
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+  }
+  #top-hud-card {
+    max-width: 17.5rem;
+    flex-shrink: 0;
+    padding: 0.3rem 0.5rem;
+  }
+  #nasa-badge {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #seed-bar-row,
+  #breadcrumb-bar,
+  #orbit-badge,
+  #fps-badge,
+  #onboarding-banner {
+    display: none !important;
+  }
+  #astro-cal-ticker {
+    margin-top: 0.2rem;
+    padding-top: 0.2rem;
+  }
+  .hud-top-right-wrap {
+    flex: 1 1 0%;
+    min-width: 0;
+    align-items: stretch;
+  }
+  .hud-top-actions {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+    padding-right: 0.95rem;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+  }
+  .hud-top-actions > button {
+    flex-shrink: 0;
+    min-height: 32px;
+    padding: 0.2rem 0.45rem;
+  }
+  #scale-bar-aside {
+    max-height: calc(100dvh - 4.75rem);
+    top: 56%;
+    padding: 0.3rem 0.4rem;
+  }
+  #bottom-hud {
+    max-height: 58dvh;
+  }
+  #wonder-photo-card {
+    bottom: 0.625rem !important;
+    max-height: 58dvh;
+    width: 14.5rem;
+  }
+  #wphoto-img {
+    height: 4.75rem !important;
+  }
+  #toast {
+    bottom: 6.5rem;
   }
 }
 
@@ -308,14 +519,17 @@ body.micro-active #onboarding-banner,
 }
 
 body.micro-active #toast {
-  bottom: 9.4rem;
+  bottom: calc(15.2rem + env(safe-area-inset-bottom, 0px));
 }
 
 body.ground-active #toast {
-  bottom: 16.5rem;
+  bottom: calc(16.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 640px) {
+  body.micro-active #toast {
+    bottom: 9.4rem;
+  }
   body.ground-active #toast {
     bottom: 13rem;
   }

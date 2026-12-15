@@ -100,8 +100,9 @@ import {
   let landingClouds = null, landingCloudMats = [];
   let animFrameId = null, runtimeErrorCount = 0, lastRaycastTime = 0;
   let isPageHidden = false, isLightboxOpen = false;
+  const isMobileTier = window.innerWidth < 768 || (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
   let lastTime = performance.now(), elapsed = 0, frameCount = 0, fpsTimer = 0;
-  let curPixelRatioCap = Math.min(window.devicePixelRatio || 1, 1.25), lowFpsStreak = 0, highFpsStreak = 0;
+  let curPixelRatioCap = Math.min(window.devicePixelRatio || 1, isMobileTier ? 1.05 : 1.25), lowFpsStreak = 0, highFpsStreak = 0;
 
   const audio = new CosmicAudioSynth();
   const TODAY_STR = getTodayDateStr();
@@ -750,13 +751,14 @@ import {
       btn.className = 'scale-tick flex items-center gap-1.5 text-right bg-transparent border-0 p-0';
       btn.dataset.layer = idx;
       btn.title = `${layer.code} • ${layer.zh}`;
-      btn.innerHTML = `<span class="tick-label text-[9.5px] font-mono-tech text-slate-400">${layer.code} <span class="text-[9px] opacity-80">10${toSupStr(layer.exp)}</span></span><span class="tick-lock" aria-hidden="true">🔒</span><span class="tick-dot w-2 h-2 rounded-full bg-slate-600 transition-all z-10"></span>`;
+      btn.innerHTML = `<span class="tick-label text-[10.5px] font-mono-tech text-slate-400">${layer.code} <span class="text-[9.5px] opacity-80">10${toSupStr(layer.exp)}</span></span><span class="tick-lock" aria-hidden="true">🔒</span><span class="tick-dot w-2 h-2 rounded-full bg-slate-600 transition-all z-10"></span>`;
       btn.addEventListener('click', () => {
         if (isLayerSkipped(idx)) {
           showToast(getLayerUnreachableHint(idx));
           audio.playPing(311.13, 0.4);
           return;
         }
+        dom.scaleBarAside?.classList.remove('mobile-scale-open');
         if (state.groundSkyActive) document.getElementById('btn-gs-exit')?.click();
         state.autoDive = false;
         updateAutoDiveUI();
@@ -2144,6 +2146,10 @@ import {
       updateTopBadge();
       updateScannerUI();
       syncWonderPhotoUI();
+      if (LAYERS[bestIdx].key === 'micro' && window.innerWidth < 640 && !state.hudCollapsed) {
+        state.hudCollapsed = true;
+        syncHudCollapseUI();
+      }
       const showContour = LAYERS[bestIdx].key === 'surface' && !isWorldWonderBranch(state);
       dom.btnContour.classList.toggle('hidden', !showContour);
       dom.btnContour.classList.toggle('flex', showContour);
@@ -2357,7 +2363,12 @@ import {
       state.targetExp = Math.max(getMinExp(), Math.min(MAX_EXP, state.targetExp - deltaExp));
     }, { passive: false });
 
-    dom.container.addEventListener('pointerdown', (e) => {
+    window.addEventListener('pointerdown', (e) => {
+      if (e.target && e.target.closest && e.target.closest('.hud-panel, header, aside, #tools-popover, .fixed.inset-0, input, select, textarea')) return;
+      dom.scaleBarAside?.classList.remove('mobile-scale-open');
+      const isSecondFingerPinch = activePointers.size === 1;
+      const onOverlayBtn = e.target && e.target.closest && e.target.closest('.poi-marker, .zodiac-tag, button, a');
+      if (onOverlayBtn && !isSecondFingerPinch) return;
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (activePointers.size === 2) {
         const pts = [...activePointers.values()];
@@ -2382,10 +2393,14 @@ import {
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         if (lastPinchDist > 0) {
           const delta = dist - lastPinchDist;
-          state.autoDive = false;
-          state.zodiacFocusActive = false;
-          updateAutoDiveUI();
-          state.targetExp = Math.max(getMinExp(), Math.min(MAX_EXP, state.targetExp - delta * 0.028));
+          if (state.groundSkyActive) {
+            state.gsTargetFov = Math.max(24, Math.min(88, state.gsTargetFov - delta * 0.16));
+          } else {
+            state.autoDive = false;
+            state.zodiacFocusActive = false;
+            updateAutoDiveUI();
+            state.targetExp = Math.max(getMinExp(), Math.min(MAX_EXP, state.targetExp - delta * 0.014));
+          }
         }
         lastPinchDist = dist;
         return;
@@ -2508,7 +2523,17 @@ import {
         state.photoCardDismissed = true;
         dom.wonderPhotoCard.classList.add('hidden');
       }
+      dom.scaleBarAside?.classList.remove('mobile-scale-open');
       audio.playPing(523.25, 0.35);
+    });
+    document.getElementById('btn-mobile-scale')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const opened = dom.scaleBarAside?.classList.toggle('mobile-scale-open');
+      if (opened && window.innerWidth < 640 && !state.hudCollapsed) {
+        state.hudCollapsed = true;
+        syncHudCollapseUI();
+      }
+      audio.playPing(opened ? 587.33 : 440, 0.3);
     });
     if (dom.btnZoomOutMini) dom.btnZoomOutMini.addEventListener('click', () => document.getElementById('btn-zoom-out').click());
     if (dom.btnDiveNextMini) dom.btnDiveNextMini.addEventListener('click', () => document.getElementById('btn-dive-next').click());
@@ -2815,7 +2840,7 @@ import {
         st: String(b.star),
         pl: String(b.planet),
         si: String(b.site),
-        exp: state.currentExp.toFixed(2),
+        exp: state.targetExp.toFixed(2),
         fm: b.focusMode || 'surface'
       });
       const newHash = `#${params.toString()}`;
@@ -3349,12 +3374,12 @@ import {
           calSpotlight.innerHTML = `
             <div class="cal-event-card ${hl.isActiveToday ? 'is-active' : ''}">
               <div class="flex flex-wrap items-center justify-between gap-1.5">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="text-sm">${hl.icon || '🌠'}</span>
-                  <span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/40">${hl.isActiveToday ? '🔥 今日正在發生' : `焦點預報 • ${hl.countdownText}`}</span>
-                  <span class="font-mono-tech text-[10px] text-sky-300">${hl.dateStr} · ${hl.timeCst}</span>
+                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <span class="text-sm shrink-0">${hl.icon || '🌠'}</span>
+                  <span class="font-mono-tech text-[10.5px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/40 whitespace-nowrap shrink-0">${hl.isActiveToday ? '🔥 今日正在發生' : `焦點預報 • ${hl.countdownText}`}</span>
+                  <span class="font-mono-tech text-[10.5px] text-sky-300 whitespace-nowrap">${hl.dateStr} · ${hl.timeCst}</span>
                 </div>
-                <button id="btn-cal-hl-go" class="hud-btn active px-2 py-0.5 rounded text-[10px] text-emerald-200 border-emerald-400/60 shrink-0">${hl.action?.label || '前往 3D'}</button>
+                <button id="btn-cal-hl-go" class="hud-btn active px-2 py-0.5 rounded text-[10.5px] text-emerald-200 border-emerald-400/60 shrink-0">${hl.action?.label || '前往 3D'}</button>
               </div>
               <div class="text-xs font-semibold text-white mt-1">${hl.title}</div>
               <div class="text-[11px] text-slate-300 mt-0.5 leading-snug">${hl.summary}</div>
@@ -3391,12 +3416,12 @@ import {
         card.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-1.5">
             <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-              <span>${ev.icon || '✨'}</span>
-              <span class="font-mono-tech text-[10px] text-amber-300 font-semibold">${dateLabel}</span>
-              <span class="font-mono-tech text-[9.5px] px-1.5 py-0.5 rounded border ${badgeCls}">${ev.countdownText}</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700">${ev.categoryLabel}</span>
+              <span class="shrink-0">${ev.icon || '✨'}</span>
+              <span class="font-mono-tech text-[10.5px] text-amber-300 font-semibold whitespace-nowrap">${dateLabel}</span>
+              <span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded border whitespace-nowrap shrink-0 ${badgeCls}">${ev.countdownText}</span>
+              <span class="text-[10.5px] px-1.5 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-700 whitespace-nowrap shrink-0">${ev.categoryLabel}</span>
             </div>
-            <span class="font-mono-tech text-[10px] text-slate-400">${ev.timeCst}</span>
+            <span class="font-mono-tech text-[10.5px] text-slate-400 whitespace-nowrap">${ev.timeCst}</span>
           </div>
           <div class="text-xs font-semibold text-white mt-1">${ev.title}</div>
           <p class="text-[11px] text-slate-300 mt-0.5 leading-snug">${ev.summary}</p>
@@ -3587,12 +3612,14 @@ import {
         const fps = Math.round(frameCount / fpsTimer);
         dom.fpsBadge.textContent = `${fps} FPS`;
         if (renderer) {
-          const maxCap = Math.min(window.devicePixelRatio || 1, 1.35);
+          const mobileNow = isMobileTier || window.innerWidth < 768;
+          const maxCap = Math.min(window.devicePixelRatio || 1, mobileNow ? 1.15 : 1.35);
+          const minCap = mobileNow ? 0.75 : 0.85;
           if (fps < 34) {
             lowFpsStreak++;
             highFpsStreak = 0;
-            if (lowFpsStreak >= 2 && curPixelRatioCap > 0.88) {
-              curPixelRatioCap = Math.max(0.85, Number((curPixelRatioCap - 0.15).toFixed(2)));
+            if (lowFpsStreak >= 2 && curPixelRatioCap > minCap + 0.03) {
+              curPixelRatioCap = Math.max(minCap, Number((curPixelRatioCap - 0.15).toFixed(2)));
               renderer.setPixelRatio(curPixelRatioCap);
               lowFpsStreak = 0;
             }
