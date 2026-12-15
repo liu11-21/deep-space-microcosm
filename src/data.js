@@ -291,34 +291,35 @@ export const SOLAR_SYSTEM_DATA = [
     desc: '太陽系第三顆行星與唯一已知孕育生命的天體（NASA 實測赤道直徑 12,756 km、質量 5.972×10²⁴ kg、體積 1.083×10¹² km³、平均密度 5.514 g/cm³）。位於黃道基準面（傾角 0°），以平均 29.78 km/s 公轉（恆星年 365.256 天）、自轉週期 23.9345 小時、軸傾角 23.44° 造就四季更迭；強大偶極磁場與氮氧大氣（78% N₂、21% O₂）保護液態海洋，在 1.000 AU 接收 1,361 W/m² 太陽常數照度。',
     au: 1.000, aVis: 9.6, e: 0.0167, inc: 0.00, asc: 0.0, peri: 102.9, L0: 100.464, varpi: 102.947, obliq: 23.44, periodDays: 365.256, rotHours: 23.9345, rad: 0.56,
     massEarth: 1.000, volEarth: 1.000, diamKm: 12756, orbVelKms: 29.78, escVelKms: 11.19,
-    relFlux: 1.00, fluxWm2: '1,361 W/m²', visBrightness: 1.05,
+    relFlux: 1.00, fluxWm2: '1,361 W/m²', visBrightness: 1.05, moonsCount: 1,
     l4Palette: { oceanDeep: [0.012, 0.055, 0.145], oceanMid: [0.025, 0.125, 0.275], shallow: [0.055, 0.345, 0.455], landA: [0.09, 0.27, 0.12], landB: [0.68, 0.56, 0.40], atmo: [0.28, 0.68, 1.0] },
     metrics: { '質量 / 體積': '1.00 M⊕ / 1.00 V⊕', '直徑 / 逃逸': '12,756 km / 11.2 km/s', '公轉 / 速度': '365.26 天 / 29.78 km/s', '相對亮度': '1.00× (1,361 W/m²)' }
   },
   {
     poiIdx: 1, key: 'mercury', name: '水星 Mercury', shortName: '水星', type: '最內側類地星 • 強日照 6.67×',
-    desc: '距離太陽最近且體積質量最小的行星（NASA MESSENGER 實測直徑 4,879 km、質量 3.301×10²³ kg = 0.0553 M⊕、體積 0.056 V⊕、金屬核心佔半徑 85%）。軌道離心率達 0.2056、傾角 7.00°，公轉平均速度高達 47.36 km/s（87.97 天一圈），近日點速度為遠日點的 1.52 倍；採 3:2 自轉公轉軌道共振（恆星自轉 58.65 天），幾乎無大氣，日照強度為地球的 6.67 倍（9,083 W/m²），晝夜溫差逾 600°C。',
+    desc: '距離太陽最近且體積質量最小的行星（NASA MESSENGER 實測直徑 4,879 km、質量 3.301×10²³ kg = 0.0553 M⊕、體積 0.056 V⊕、金屬核心佔半徑 85%，無任何天然衛星）。軌道離心率達 0.2056、傾角 7.00°，公轉平均速度高達 47.36 km/s（87.97 天一圈），近日點速度為遠日點的 1.52 倍；採 3:2 自轉公轉軌道共振（恆星自轉 58.65 天），幾乎無大氣，日照強度為地球的 6.67 倍（9,083 W/m²），晝夜溫差逾 600°C。',
     au: 0.387, aVis: 5.2, e: 0.2056, inc: 7.00, asc: 48.3, peri: 29.1, L0: 252.251, varpi: 77.456, obliq: 0.03, periodDays: 87.969, rotHours: 1407.6, rad: 0.32,
     massEarth: 0.0553, volEarth: 0.0562, diamKm: 4879, orbVelKms: 47.36, escVelKms: 4.25,
-    relFlux: 6.67, fluxWm2: '9,083 W/m²', visBrightness: 2.15,
+    relFlux: 6.67, fluxWm2: '9,083 W/m²', visBrightness: 2.15, moonsCount: 0,
     l4Palette: { oceanDeep: [0.22, 0.21, 0.20], oceanMid: [0.34, 0.33, 0.31], shallow: [0.44, 0.42, 0.40], landA: [0.46, 0.44, 0.42], landB: [0.64, 0.62, 0.58], atmo: [0.75, 0.72, 0.68] },
-    metrics: { '質量 / 體積': '0.055 M⊕ / 0.056 V⊕', '直徑 / 逃逸': '4,879 km / 4.25 km/s', '公轉 / 速度': '87.97 天 / 47.36 km/s', '相對亮度': '6.67× (9,083 W/m²)' }
+    metrics: { '質量 / 體積': '0.055 M⊕ / 0.056 V⊕', '直徑 / 衛星': '4,879 km / 0 顆衛星', '公轉 / 速度': '87.97 天 / 47.36 km/s', '相對亮度': '6.67× (9,083 W/m²)' }
   },
   {
     poiIdx: 2, key: 'venus', name: '金星 Venus', shortName: '金星', type: '逆向自轉類地星 • 日照 1.91×',
-    desc: '體積與質量最接近地球的「姊妹星」（NASA Magellan 雷達測繪直徑 12,104 km、質量 4.867×10²⁴ kg = 0.815 M⊕、體積 0.857 V⊕）。擁有 92 大氣壓濃密 CO₂（96.5%）與硫酸雲層，失控溫室效應使地表均溫高達 464°C（足以熔化鉛）。自轉軸傾角 177.36° 呈極緩慢逆向自轉（-243.02 地球日，長於其 224.70 天公轉週期），平均公轉速度 35.02 km/s；0.723 AU 處太陽照度達地球 1.91 倍（2,601 W/m²）。',
+    desc: '體積與質量最接近地球的「姊妹星」（NASA Magellan 雷達測繪直徑 12,104 km、質量 4.867×10²⁴ kg = 0.815 M⊕、體積 0.857 V⊕，無任何天然衛星）。擁有 92 大氣壓濃密 CO₂（96.5%）與硫酸雲層，失控溫室效應使地表均溫高達 464°C（足以熔化鉛）。自轉軸傾角 177.36° 呈極緩慢逆向自轉（-243.02 地球日，長於其 224.70 天公轉週期），平均公轉速度 35.02 km/s；0.723 AU 處太陽照度達地球 1.91 倍（2,601 W/m²）。',
     au: 0.723, aVis: 7.2, e: 0.0068, inc: 3.39, asc: 76.7, peri: 54.9, L0: 181.980, varpi: 131.533, obliq: 177.36, periodDays: 224.701, rotHours: -5832.5, rad: 0.48,
     massEarth: 0.815, volEarth: 0.857, diamKm: 12104, orbVelKms: 35.02, escVelKms: 10.36,
-    relFlux: 1.91, fluxWm2: '2,601 W/m²', visBrightness: 1.55,
+    relFlux: 1.91, fluxWm2: '2,601 W/m²', visBrightness: 1.55, moonsCount: 0,
     l4Palette: { oceanDeep: [0.65, 0.48, 0.24], oceanMid: [0.78, 0.62, 0.36], shallow: [0.88, 0.76, 0.52], landA: [0.82, 0.66, 0.38], landB: [0.94, 0.84, 0.62], atmo: [0.98, 0.82, 0.48] },
-    metrics: { '質量 / 體積': '0.815 M⊕ / 0.857 V⊕', '直徑 / 逃逸': '12,104 km / 10.4 km/s', '公轉 / 速度': '224.7 天 / 35.02 km/s', '相對亮度': '1.91× (2,601 W/m²)' }
+    metrics: { '質量 / 體積': '0.815 M⊕ / 0.857 V⊕', '直徑 / 衛星': '12,104 km / 0 顆衛星', '公轉 / 速度': '224.7 天 / 35.02 km/s', '相對亮度': '1.91× (2,601 W/m²)' }
   },
   {
     poiIdx: 3, key: 'mars', name: '火星 Mars', shortName: '火星', type: '紅色類地行星 • 日照 0.43×',
-    desc: '地表覆蓋氧化鐵塵埃的紅色類地行星（NASA Viking / MRO / Perseverance 實測直徑 6,792 km、質量 6.417×10²³ kg = 0.107 M⊕、體積 0.151 V⊕），擁有太陽系最高火山「奧林帕斯山（高 21.9 km）」與長逾 4,000 公里的水手號峽谷。自轉週期 24.62 小時與軸傾角 25.19° 極近似地球，以 24.07 km/s 公轉（686.98 天一圈）；1.524 AU 處日照降至地球的 43%（586 W/m²），稀薄 CO₂ 大氣壓僅地球 0.6%。',
+    desc: '地表覆蓋氧化鐵塵埃的紅色類地行星（NASA Viking / MRO / Perseverance 實測直徑 6,792 km、質量 6.417×10²³ kg = 0.107 M⊕、體積 0.151 V⊕），擁有太陽系最高火山「奧林帕斯山（高 21.9 km）」與長逾 4,000 公里的水手號峽谷，並有火衛一（Phobos）與火衛二（Deimos）兩顆小型不規則衛星。自轉週期 24.62 小時與軸傾角 25.19° 極近似地球，以 24.07 km/s 公轉（686.98 天一圈）；1.524 AU 處日照降至地球的 43%（586 W/m²），稀薄 CO₂ 大氣壓僅地球 0.6%。',
     au: 1.524, aVis: 12.2, e: 0.0934, inc: 1.85, asc: 49.6, peri: 286.5, L0: 355.453, varpi: 336.041, obliq: 25.19, periodDays: 686.980, rotHours: 24.6229, rad: 0.40,
     massEarth: 0.107, volEarth: 0.151, diamKm: 6792, orbVelKms: 24.07, escVelKms: 5.03,
-    relFlux: 0.43, fluxWm2: '586 W/m²', visBrightness: 0.78,
+    relFlux: 0.43, fluxWm2: '586 W/m²', visBrightness: 0.78, moonsCount: 2,
+    primaryMoon: { name: '火衛一 Phobos', diamKm: 22.2, distKm: 9376, periodDays: 0.3189, incDeg: 1.09, e: 0.0151, visRadius: 0.36, color: 0xa89f91, desc: '太陽系距母行星最近的大型不規則衛星（平均直徑 22.2 km），軌道距離火星中心僅 9,376 km，每 7.66 小時繞行一圈（比火星自轉還快）。' },
     l4Palette: { oceanDeep: [0.36, 0.14, 0.08], oceanMid: [0.54, 0.22, 0.12], shallow: [0.68, 0.32, 0.18], landA: [0.62, 0.28, 0.15], landB: [0.82, 0.48, 0.28], atmo: [0.92, 0.54, 0.36] },
     metrics: { '質量 / 體積': '0.107 M⊕ / 0.151 V⊕', '直徑 / 逃逸': '6,792 km / 5.03 km/s', '公轉 / 速度': '687.0 天 / 24.07 km/s', '相對亮度': '0.43× (586 W/m²)' }
   },
@@ -327,34 +328,38 @@ export const SOLAR_SYSTEM_DATA = [
     desc: '太陽系質量與體積最大的氣態巨行星（NASA Cassini / Juno 實測赤道直徑 142,984 km、質量 1.898×10²⁷ kg = 317.8 M⊕、體積達地球 1,321 倍，質量超過其餘七大行星總和的 2.5 倍）。自轉僅 9.925 小時（全太陽系最快，比地球快 2.41 倍），高速噴流形成氨冰雲帶與持續逾三百年的反氣旋「大紅斑」；擁有 95 顆已知衛星（含伽利略四大衛星），在 5.204 AU 以 13.07 km/s 公轉（11.86 年一圈），日照僅地球 3.7%（50.3 W/m²）。',
     au: 5.204, aVis: 16.5, e: 0.0489, inc: 1.30, asc: 100.5, peri: 273.9, L0: 34.404, varpi: 14.754, obliq: 3.13, periodDays: 4332.589, rotHours: 9.9250, rad: 1.28,
     massEarth: 317.8, volEarth: 1321.0, diamKm: 142984, orbVelKms: 13.07, escVelKms: 59.5,
-    relFlux: 0.037, fluxWm2: '50.3 W/m²', visBrightness: 0.48,
+    relFlux: 0.037, fluxWm2: '50.3 W/m²', visBrightness: 0.48, moonsCount: 95,
+    primaryMoon: { name: '木衛三 Ganymede', diamKm: 5268, distKm: 1070400, periodDays: 7.155, incDeg: 0.20, e: 0.0013, visRadius: 0.92, color: 0xc2b29b, desc: '太陽系體積最大衛星（直徑 5,268 km，比水星還大！），伽利略四大衛星之一並擁有自身內禀磁場與地下鹽水海洋。' },
     l4Palette: { oceanDeep: [0.46, 0.30, 0.20], oceanMid: [0.66, 0.50, 0.38], shallow: [0.82, 0.72, 0.58], landA: [0.74, 0.54, 0.38], landB: [0.88, 0.78, 0.66], atmo: [0.86, 0.72, 0.56] },
     metrics: { '質量 / 體積': '317.8 M⊕ / 1,321 V⊕', '直徑 / 逃逸': '142,984 km / 59.5 km/s', '公轉 / 速度': '11.86 年 / 13.07 km/s', '相對亮度': '0.037× (50.3 W/m²)' }
   },
   {
     poiIdx: 5, key: 'saturn', name: '土星 Saturn', shortName: '土星', type: '環狀巨行星 • 微光 0.011×',
-    desc: '以壯麗冰晶行星環與卡西尼環縫聞名的氣態巨行星（NASA Cassini 實測赤道直徑 120,536 km、質量 5.683×10²⁶ kg = 95.16 M⊕、體積 763.6 V⊕、平均密度 0.687 g/cm³ 低於液態水）。主環寬逾 28 萬公里但平均厚度僅 10–100 公尺；擁有 274 顆已確認衛星（含具濃厚氮氣與液態甲烷湖的泰坦星與噴發冰泉的恩克拉多斯）。自轉 10.656 小時、軸傾角 26.73°，在 9.582 AU 以 9.68 km/s 公轉（29.46 年一圈），日照僅地球 1.1%（14.8 W/m²）。',
+    desc: '以壯麗冰晶行星環與卡西尼環縫聞名的氣態巨行星（NASA Cassini 實測赤道直徑 120,536 km、質量 5.683×10²⁶ kg = 95.16 M⊕、體積 763.6 V⊕、平均密度 0.687 g/cm³ 低於液態水）。主環（A/B/C 環）跨距外徑達 27.4 萬公里、實際徑向寬約 6.2 萬公里（由 74,500 km 延伸至 136,775 km），但平均厚度僅 10–100 公尺；擁有 274 顆已確認衛星（含具濃厚氮氣與液態甲烷湖的泰坦星與噴發冰泉的恩克拉多斯）。自轉 10.656 小時、軸傾角 26.73°，在 9.582 AU 以 9.68 km/s 公轉（29.46 年一圈），日照僅地球 1.1%（14.8 W/m²）。',
     au: 9.582, aVis: 20.8, e: 0.0565, inc: 2.49, asc: 113.7, peri: 338.7, L0: 49.944, varpi: 92.432, obliq: 26.73, periodDays: 10759.22, rotHours: 10.656, rad: 1.06, ring: 'saturn',
     massEarth: 95.16, volEarth: 763.6, diamKm: 120536, orbVelKms: 9.68, escVelKms: 35.5,
-    relFlux: 0.011, fluxWm2: '14.8 W/m²', visBrightness: 0.36,
+    relFlux: 0.011, fluxWm2: '14.8 W/m²', visBrightness: 0.36, moonsCount: 274,
+    primaryMoon: { name: '土衛六 Titan (泰坦)', diamKm: 5149.5, distKm: 1221870, periodDays: 15.945, incDeg: 0.35, e: 0.0288, visRadius: 0.90, color: 0xe6b86a, desc: '土星最大衛星（直徑 5,150 km），擁有太陽系衛星中唯一濃厚的 1.45 大氣壓氮甲烷大氣與地表液態碳氫化合物湖泊。' },
     l4Palette: { oceanDeep: [0.54, 0.46, 0.32], oceanMid: [0.72, 0.64, 0.48], shallow: [0.86, 0.78, 0.62], landA: [0.78, 0.68, 0.50], landB: [0.90, 0.84, 0.68], atmo: [0.90, 0.80, 0.58] },
     metrics: { '質量 / 體積': '95.2 M⊕ / 764 V⊕', '直徑 / 逃逸': '120,536 km / 35.5 km/s', '公轉 / 速度': '29.46 年 / 9.68 km/s', '相對亮度': '0.011× (14.8 W/m²)' }
   },
   {
     poiIdx: 6, key: 'uranus', name: '天王星 Uranus', shortName: '天王星', type: '橫躺冰巨星 • 微光 0.0027×',
-    desc: '第一顆由望遠鏡發現的行星（NASA Voyager 2 實測赤道直徑 51,118 km、質量 8.681×10²⁵ kg = 14.54 M⊕、體積 63.1 V⊕），內部由水、氨與甲烷高壓冰幔構成，大氣甲烷吸收紅光呈現淡青色。最獨特之處在於自轉軸傾角達 97.77° 幾乎橫躺於公轉軌道面上逆向滾動（-17.24 小時），造成南北極各長達 42 年的極晝與極夜；在 19.201 AU 以 6.80 km/s 公轉（84.02 年一圈），日照僅地球 0.27%（3.69 W/m²）。',
+    desc: '第一顆由望遠鏡發現的行星（NASA Voyager 2 實測赤道直徑 51,118 km、質量 8.681×10²⁵ kg = 14.54 M⊕、體積 63.1 V⊕），內部由水、氨與甲烷高壓冰幔構成，大氣甲烷吸收紅光呈現淡青色，並擁有 28 顆已知衛星。最獨特之處在於自轉軸傾角達 97.77° 幾乎橫躺於公轉軌道面上逆向滾動（-17.24 小時），造成南北極各長達 42 年的極晝與極夜；在 19.201 AU 以 6.80 km/s 公轉（84.02 年一圈），日照僅地球 0.27%（3.69 W/m²）。',
     au: 19.201, aVis: 24.4, e: 0.0457, inc: 0.77, asc: 74.0, peri: 96.9, L0: 313.232, varpi: 170.964, obliq: 97.77, periodDays: 30688.5, rotHours: -17.24, rad: 0.72, ring: 'uranus',
     massEarth: 14.54, volEarth: 63.08, diamKm: 51118, orbVelKms: 6.80, escVelKms: 21.3,
-    relFlux: 0.0027, fluxWm2: '3.69 W/m²', visBrightness: 0.26,
+    relFlux: 0.0027, fluxWm2: '3.69 W/m²', visBrightness: 0.26, moonsCount: 28,
+    primaryMoon: { name: '天衛三 Titania', diamKm: 1577, distKm: 435910, periodDays: 8.706, incDeg: 0.34, e: 0.0011, visRadius: 0.58, color: 0xb9ccd6, desc: '天王星最大衛星（直徑 1,577 km），表面布滿數千公里長的冰岩斷層峽谷，公轉面跟隨天王星 97.77° 橫躺赤道。' },
     l4Palette: { oceanDeep: [0.22, 0.56, 0.64], oceanMid: [0.36, 0.72, 0.80], shallow: [0.58, 0.86, 0.92], landA: [0.46, 0.78, 0.86], landB: [0.74, 0.92, 0.96], atmo: [0.56, 0.88, 0.96] },
     metrics: { '質量 / 體積': '14.5 M⊕ / 63.1 V⊕', '直徑 / 逃逸': '51,118 km / 21.3 km/s', '公轉 / 速度': '84.02 年 / 6.80 km/s', '相對亮度': '0.0027× (3.69 W/m²)' }
   },
   {
     poiIdx: 7, key: 'neptune', name: '海王星 Neptune', shortName: '海王星', type: '最外側冰巨星 • 極暗 0.0011×',
-    desc: '太陽系最外側的大行星，1846 年由軌道攝動數學預測而發現（NASA Voyager 2 實測赤道直徑 49,528 km、質量 1.024×10²⁶ kg = 17.15 M⊕、體積 57.7 V⊕）。雖然距日達 30.047 AU（日照僅地球千分之一，1.51 W/m²），但內部釋放熱量高達吸收陽光的 2.6 倍，驅動時速逾 2,100 公里的太陽系最強超音速風暴；自轉 16.11 小時、以 5.43 km/s 緩慢公轉（164.79 年一圈），最大衛星海衛一為逆行捕獲的古柏帶天體。',
+    desc: '太陽系最外側的大行星，1846 年由軌道攝動數學預測而發現（NASA Voyager 2 實測赤道直徑 49,528 km、質量 1.024×10²⁶ kg = 17.15 M⊕、體積 57.7 V⊕）。雖然距日達 30.047 AU（日照僅地球千分之一，1.51 W/m²），但內部釋放熱量高達吸收陽光的 2.6 倍，驅動時速逾 2,100 公里的太陽系最強超音速風暴；自轉 16.11 小時、以 5.43 km/s 緩慢公轉（164.79 年一圈），擁有 16 顆已知衛星，最大衛星海衛一為逆行捕獲的古柏帶天體。',
     au: 30.047, aVis: 27.6, e: 0.0113, inc: 1.77, asc: 131.8, peri: 273.2, L0: 304.880, varpi: 44.971, obliq: 28.32, periodDays: 60195.0, rotHours: 16.11, rad: 0.70,
     massEarth: 17.15, volEarth: 57.74, diamKm: 49528, orbVelKms: 5.43, escVelKms: 23.5,
-    relFlux: 0.0011, fluxWm2: '1.51 W/m²', visBrightness: 0.20,
+    relFlux: 0.0011, fluxWm2: '1.51 W/m²', visBrightness: 0.20, moonsCount: 16,
+    primaryMoon: { name: '海衛一 Triton (逆行)', diamKm: 2707, distKm: 354759, periodDays: -5.877, incDeg: 156.8, e: 0.000016, visRadius: 0.78, color: 0xd8d0dc, desc: '海王星最大衛星（直徑 2,707 km），採 156.8° 高傾角逆行公轉，為被海王星引力捕獲的古柏帶矮行星天體並具活性氮冰噴泉。' },
     l4Palette: { oceanDeep: [0.06, 0.16, 0.44], oceanMid: [0.12, 0.28, 0.68], shallow: [0.24, 0.46, 0.88], landA: [0.18, 0.36, 0.78], landB: [0.44, 0.64, 0.94], atmo: [0.32, 0.58, 1.0] },
     metrics: { '質量 / 體積': '17.1 M⊕ / 57.7 V⊕', '直徑 / 逃逸': '49,528 km / 23.5 km/s', '公轉 / 速度': '164.8 年 / 5.43 km/s', '相對亮度': '0.0011× (1.51 W/m²)' }
   },
@@ -363,7 +368,8 @@ export const SOLAR_SYSTEM_DATA = [
     desc: '古柏帶已知體積最大矮行星（NASA New Horizons 2015 年飛掠實測直徑 2,377 km、質量 1.303×10²² kg = 0.00218 M⊕、體積 0.0065 V⊕）。軌道高度橢圓且傾斜（a = 39.482 AU、e = 0.2488、傾角 17.14°），247.94 年公轉一圈，均速 4.67 km/s；擁有最大衛星凱倫（直徑逾冥王星一半）與史普尼克平原氮冰「心形」盆地，39.5 AU 處日照僅地球 0.064%（0.87 W/m²）。',
     au: 39.482, aVis: 31.2, e: 0.2488, inc: 17.14, asc: 110.30, peri: 113.83, L0: 238.929, varpi: 224.067, obliq: 122.53, periodDays: 90560.0, rotHours: -153.29, rad: 0.26,
     massEarth: 0.00218, volEarth: 0.0065, diamKm: 2377, orbVelKms: 4.67, escVelKms: 1.21,
-    relFlux: 0.00064, fluxWm2: '0.87 W/m²', visBrightness: 0.16, photoKey: 'pluto',
+    relFlux: 0.00064, fluxWm2: '0.87 W/m²', visBrightness: 0.16, photoKey: 'pluto', moonsCount: 5,
+    primaryMoon: { name: '冥衛一 Charon (凱倫)', diamKm: 1212, distKm: 19591, periodDays: 6.387, incDeg: 0.08, e: 0.0002, visRadius: 0.96, color: 0xbeb5ae, desc: '直徑達冥王星一半以上（1,212 km）的雙星級伴星，兩者質量中心甚至落在冥王星表面之外，彼此永久潮汐雙鎖定。' },
     l4Palette: { oceanDeep: [0.36, 0.26, 0.22], oceanMid: [0.58, 0.44, 0.36], shallow: [0.80, 0.68, 0.56], landA: [0.64, 0.46, 0.36], landB: [0.92, 0.86, 0.78], atmo: [0.58, 0.76, 0.96] },
     metrics: { '質量 / 體積': '0.0022 M⊕ / 0.0065 V⊕', '直徑 / 傾角': '2,377 km / 17.14°', '公轉 / 速度': '247.9 年 / 4.67 km/s', '相對亮度': '0.00064× (0.87 W/m²)' }
   }
@@ -890,20 +896,44 @@ export const MICRO_SCALE_DATA = {
   }
 };
 
+export const REALISM_TIERS = {
+  observed: {
+    key: 'observed',
+    tag: '🟢 實測資料',
+    shortTag: '實測',
+    cssClass: 'realism-badge-observed',
+    desc: '核心方位、座標或遙測數據直接來自 NASA / ESA / JPL / USGS 實測公開資料集。'
+  },
+  hybrid: {
+    key: 'hybrid',
+    tag: '🟡 比例壓縮',
+    shortTag: '壓縮',
+    cssClass: 'realism-badge-hybrid',
+    desc: '軌道根數或相對位置依據實測科學參數計算，但星體半徑或軌道間距採對數／視覺比例壓縮以利同框觀察。'
+  },
+  simulated: {
+    key: 'simulated',
+    tag: '🟣 物理模擬',
+    shortTag: '模擬',
+    cssClass: 'realism-badge-simulated',
+    desc: '依據物理方程式、量子波函數、廣義相對論近似或科學高程基準進行程序化模擬呈現。'
+  }
+};
+
 export const LAYERS = [
-  { id: 0,  key: 'cmb',          code: 'L0',  exp: 26.95, en: 'COSMIC HORIZON & CMB',   zh: '可觀測宇宙與微波背景',       desc: '直徑 930 億光年（8.8×10²⁶ m）可觀測宇宙視界，展示 NASA/ESA Planck 全天宇宙微波背景輻射與哈伯極深空場（HUDF）。' },
-  { id: 1,  key: 'cosmic_web',   code: 'L1',  exp: 25.8,  en: 'COSMIC WEB',             zh: '宇宙網與獨立超星系團',       desc: '五大 NASA/NED 實測超星系團（拉尼亞凱亞、室女、夏普力、英仙-雙魚、后髮），彼此依真實赤經赤緯獨立分佈。' },
-  { id: 2,  key: 'local_group',  code: 'L2',  exp: 22.5,  en: 'LOCAL GROUP GALAXIES',   zh: '本星系群 / 星系團實景',      desc: '約 300–1,000 萬光年尺度：依 J2000 真實方位呈現銀河系、仙女座 M31、三角座 M33 與大小麥哲倫星系（或室女座 M87 等成員）。' },
-  { id: 3,  key: 'galaxy',       code: 'L3',  exp: 21.0,  en: 'GALAXY CORE',            zh: '主星系結構與暗塵埃帶',       desc: '銀河系直徑 10.57 萬光年（10²¹ m），依據 NASA / HST / Chandra 數據呈現棒旋結構與銀心 Sgr A* 分支。' },
-  { id: 4,  key: 'interstellar', code: 'L4',  exp: 17.6,  en: 'STARS & NEBULAE',        zh: '鄰近恆星與發射星雲',         desc: '近域恆星與造星區：太陽、比鄰星、南門二、天狼星、織女星、參宿四（764 R☉）、TRAPPIST-1，以及獵戶、鷹狀與羅曼首拍船底座星雲。' },
-  { id: 5,  key: 'oort',         code: 'L5',  exp: 15.8,  en: 'OORT CLOUD & HELIOPAUSE',zh: '歐特雲與太陽圈邊界',         desc: '約 4,200–100,000 AU：航海家一號（173 AU, +35°）與二號（143 AU, -48°）超越日球層頂（121 AU）進入星際介質。' },
-  { id: 6,  key: 'solar_system', code: 'L6',  exp: 13.5,  en: 'KEPLERIAN SYSTEM',       zh: '太陽系 / 真實系外行星 / S星', desc: '克卜勒軌道視界：太陽系八大行星+冥王星+帕克/JWST/Roman 雙旗艦，或 NASA 實證系外系統（TRAPPIST-1 等），或 Sgr A* S 星群。' },
-  { id: 7,  key: 'planet',       code: 'L7',  exp: 8.5,   en: 'PLANETARY ORBIT',        zh: '地月系統 / 行星軌道視角',    desc: '約 31.6 萬公里：NASA 晝夜地球、流動雲層、真實軌道月球（5.145° 傾角 / 1.022 km/s）、在軌衛星或外行星近景。' },
-  { id: 8,  key: 'orbital',      code: 'L8',  exp: 7.0,   en: 'ORBITAL HORIZON',        zh: '近地軌道與大陸板塊帶',       desc: '1 萬公里尺度俯瞰行星曲率、雲系鋒面與地殼板塊斷層交界。' },
-  { id: 9,  key: 'regional',     code: 'L9',  exp: 6.2,   en: 'REGIONAL BASIN',         zh: '低空區域海域與地表',         desc: '約 1,580 公里尺度穿過平流層雲幕，即將抵達鎖定的地表目標或世界奇景。' },
-  { id: 10, key: 'surface',      code: 'L10', exp: 5.6,   en: 'SURFACE / WONDER',       zh: '地表實景地形與世界奇景',     desc: '約 400 公里島嶼尺度或世界奇景 3D 實景，支援 360° 環景檢視，並可繼續下潛至航太載具與量子微觀尺度。' },
-  { id: 11, key: 'spacecraft',   code: 'L11', exp: 2.0,   en: 'SPACECRAFT SCALE',       zh: '太空載具 1:1 實體對比',      desc: '約 100 公尺尺度：1:1 同場檢視 ISS（109 m）、JWST 韋伯（21.2 m）、Hubble 哈伯（13.2 m）、Roman 羅曼（12.7 m）與 Parker 探測器（3.0 m）。' },
-  { id: 12, key: 'micro',        code: 'L12', exp: -10.0, en: 'QUANTUM & NUCLEAR',      zh: '量子原子與核物理微觀尺度',   desc: '10⁻¹⁰ m（氫原子 1.06 Å / 21 cm 譜線）直抵 10⁻¹⁵ m（質子半徑 0.84 fm 與太陽核心 p-p 核融合），以物理機率模型呈現。' }
+  { id: 0,  key: 'cmb',          code: 'L0',  exp: 26.95, realismTier: 'observed',  en: 'COSMIC HORIZON & CMB',   zh: '可觀測宇宙與微波背景',       desc: '直徑 930 億光年（8.8×10²⁶ m）可觀測宇宙視界，展示 NASA/ESA Planck 全天宇宙微波背景輻射與哈伯極深空場（HUDF）。' },
+  { id: 1,  key: 'cosmic_web',   code: 'L1',  exp: 25.8,  realismTier: 'hybrid',    en: 'COSMIC WEB',             zh: '宇宙網與獨立超星系團',       desc: '五大 NASA/NED 實測超星系團（拉尼亞凱亞、室女、夏普力、英仙-雙魚、后髮），彼此依真實赤經赤緯獨立分佈。' },
+  { id: 2,  key: 'local_group',  code: 'L2',  exp: 22.5,  realismTier: 'observed',  en: 'LOCAL GROUP GALAXIES',   zh: '本星系群 / 星系團實景',      desc: '約 300–1,000 萬光年尺度：依 J2000 真實方位呈現銀河系、仙女座 M31、三角座 M33 與大小麥哲倫星系（或室女座 M87 等成員）。' },
+  { id: 3,  key: 'galaxy',       code: 'L3',  exp: 21.0,  realismTier: 'hybrid',    en: 'GALAXY CORE',            zh: '主星系結構與暗塵埃帶',       desc: '銀河系直徑 10.57 萬光年（10²¹ m），依據 NASA / HST / Chandra 數據呈現棒旋結構與銀心 Sgr A* 分支。' },
+  { id: 4,  key: 'interstellar', code: 'L4',  exp: 17.6,  realismTier: 'hybrid',    en: 'STARS & NEBULAE',        zh: '鄰近恆星與發射星雲',         desc: '近域恆星與造星區：太陽、比鄰星、南門二、天狼星、織女星、參宿四（764 R☉）、TRAPPIST-1，以及獵戶、鷹狀與羅曼首拍船底座星雲。' },
+  { id: 5,  key: 'oort',         code: 'L5',  exp: 15.8,  realismTier: 'hybrid',    en: 'OORT CLOUD & HELIOPAUSE',zh: '歐特雲與太陽圈邊界',         desc: '約 4,200–100,000 AU：航海家一號（173 AU, +35°）與二號（143 AU, -48°）超越日球層頂（121 AU）進入星際介質。' },
+  { id: 6,  key: 'solar_system', code: 'L6',  exp: 13.5,  realismTier: 'hybrid',    en: 'KEPLERIAN SYSTEM',       zh: '太陽系 / 真實系外行星 / S星', desc: '克卜勒軌道視界：太陽系八大行星+冥王星+帕克/JWST/Roman 雙旗艦，或 NASA 實證系外系統（TRAPPIST-1 等），或 Sgr A* S 星群。' },
+  { id: 7,  key: 'planet',       code: 'L7',  exp: 8.5,   realismTier: 'hybrid',    en: 'PLANETARY ORBIT',        zh: '地月系統 / 行星軌道視角',    desc: '約 31.6 萬公里：NASA 晝夜地球、流動雲層、真實軌道月球（5.145° 傾角 / 1.022 km/s）、在軌衛星或外行星近景。' },
+  { id: 8,  key: 'orbital',      code: 'L8',  exp: 7.0,   realismTier: 'hybrid',    en: 'ORBITAL HORIZON',        zh: '近地軌道與大陸板塊帶',       desc: '1 萬公里尺度俯瞰行星曲率、雲系鋒面與地殼板塊斷層交界。' },
+  { id: 9,  key: 'regional',     code: 'L9',  exp: 6.2,   realismTier: 'hybrid',    en: 'REGIONAL BASIN',         zh: '低空區域海域與地表',         desc: '約 1,580 公里尺度穿過平流層雲幕，即將抵達鎖定的地表目標或世界奇景。' },
+  { id: 10, key: 'surface',      code: 'L10', exp: 5.6,   realismTier: 'observed',  en: 'SURFACE / WONDER',       zh: '地表實景地形與世界奇景',     desc: '約 400 公里島嶼尺度或世界奇景 3D 實景，支援 360° 環景檢視，並可繼續下潛至航太載具與量子微觀尺度。' },
+  { id: 11, key: 'spacecraft',   code: 'L11', exp: 2.0,   realismTier: 'hybrid',    en: 'SPACECRAFT SCALE',       zh: '太空載具 1:1 實體對比',      desc: '約 100 公尺尺度：1:1 同場檢視 ISS（109 m）、JWST 韋伯（21.2 m）、Hubble 哈伯（13.2 m）、Roman 羅曼（12.7 m）與 Parker 探測器（3.0 m）。' },
+  { id: 12, key: 'micro',        code: 'L12', exp: -10.0, realismTier: 'simulated', en: 'QUANTUM & NUCLEAR',      zh: '量子原子與核物理微觀尺度',   desc: '10⁻¹⁰ m（氫原子 1.06 Å / 21 cm 譜線）直抵 10⁻¹⁵ m（質子半徑 0.84 fm 與太陽核心 p-p 核融合），以物理機率模型呈現。' }
 ];
 
 export const MIN_EXP = -15.3;

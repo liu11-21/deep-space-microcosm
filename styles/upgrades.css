@@ -287,11 +287,19 @@ body.micro-active #onboarding-banner,
   }
   #birthday-banner {
     top: auto;
-    bottom: 4.5rem;
+    bottom: 5.75rem;
     width: calc(100vw - 1.25rem);
   }
   #wonder-photo-card {
-    max-height: 44vh;
+    bottom: 5.75rem !important;
+    max-height: 40vh;
+  }
+  #bottom-hud .flex-wrap {
+    flex-wrap: nowrap;
+  }
+  #bottom-hud .realism-badge {
+    font-size: 8.5px;
+    padding: 1px 4px;
   }
 }
 
@@ -477,4 +485,35 @@ body.ground-active #toast {
   }
 }
 
+.realism-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  line-height: 1.1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: help;
+}
 
+.realism-badge-observed {
+  color: #86efac;
+  background: rgba(6, 78, 59, 0.45);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.realism-badge-hybrid {
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.42);
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.realism-badge-simulated {
+  color: #ddd6fe;
+  background: rgba(76, 29, 149, 0.45);
+  border-color: rgba(167, 139, 250, 0.48);
+}

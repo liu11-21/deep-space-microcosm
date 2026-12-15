@@ -32,7 +32,8 @@ import {
   SPACECRAFT_SCALE_DATA,
   MICRO_SCALE_DATA
 } from './data.js';
-import { computePlanetMeanAnomalyRad } from './ephemeris.js';
+import { computePlanetMeanAnomalyRad, getMoonPhaseInfoFromJ2k } from './ephemeris.js';
+import { computeLSTDeg } from './ground_sky_math.js';
 import {
   GLOW_TEX,
   WARM_GLOW_TEX,
@@ -194,7 +195,6 @@ export function buildL3BlackHole(state, camera) {
         lensMat.uniforms.uTilt.value = 0.18 + Math.abs(Math.sin(state.orbitPitch)) * 0.55;
       }
       const simYearsDelta = (dt * state.timeMultiplier) / 31558118.4;
-      state.simBhYears += simYearsDelta;
       for (const st of sStars) {
         st.meanAnomaly = (st.meanAnomaly + (simYearsDelta / st.spec.period) * Math.PI * 2) % (Math.PI * 2);
         keplerPosition3D(st.spec.a, st.spec.e, solveKeplerE(st.meanAnomaly, st.spec.e), st.spec.inc, st.spec.asc, st.spec.peri, tmpV);
@@ -668,7 +668,6 @@ export function buildL3StarSystem(seedStr, state, camera) {
       starMat.uniforms.uTime.value = elapsed;
       if (simSecDelta !== 0) {
         const simDaysDelta = simSecDelta / 86400;
-        state.simSolarDays += simDaysDelta;
         for (const p of planetObjs) {
           p.meanAnomaly = (p.meanAnomaly + simDaysDelta * p.radPerSimDay) % (Math.PI * 2);
           keplerPosition3D(p.aVis, p.e, solveKeplerE(p.meanAnomaly, p.e), p.incR, p.ascR, p.periR, tmpPos);
@@ -696,12 +695,15 @@ export function buildL4EventHorizon(state, camera) {
   const isM87 = bhType === 'm87', isComa = bhType === 'ngc4889';
   const bhName = isComa ? 'NGC 4889* 事件視界 (Rs ≈ 620 億 km)' : (isM87 ? 'M87* 事件視界 (Rs ≈ 190 億 km)' : '人馬座 A* 事件視界 (Rs ≈ 1,270 萬 km)');
   const bhMass = isComa ? '2.1 × 10¹⁰ M☉' : (isM87 ? '6.5 × 10⁹ M☉' : '4.3 × 10⁶ M☉');
+  const ehRadius = isComa ? 8.4 : (isM87 ? 6.6 : 4.2);
+  const lensSize = isComa ? 34 : (isM87 ? 28 : 19);
 
-  const ehGeo = new THREE.SphereGeometry(6.8, 64, 64);
-  const ehMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 1.0 });
+  const ehGeo = new THREE.SphereGeometry(ehRadius, 64, 64);
+  const ehMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: false, opacity: 1.0 });
+  ehMat.userData.opaqueAtRest = true;
   group.add(new THREE.Mesh(ehGeo, ehMat));
 
-  const lensGeo = new THREE.PlaneGeometry(28, 28);
+  const lensGeo = new THREE.PlaneGeometry(lensSize, lensSize);
   const lensMat = new THREE.ShaderMaterial({
     vertexShader: BH_LENS_VERTEX,
     fragmentShader: BH_LENS_FRAGMENT,
@@ -723,10 +725,10 @@ export function buildL4EventHorizon(state, camera) {
     index: 0,
     name: bhName,
     type: '廣義相對論極限 • 視界內無行星或固態地表',
-    desc: '已抵達史瓦西半徑（事件視界）邊界！此處逃逸速度達光速 c，任何行星、海洋或固態物質都會在進入前被極端潮汐力撕裂（麵條化），且視界內部無法向外傳遞任何光學訊號。',
-    localPos: new THREE.Vector3(0, 7.6, 0),
+    desc: '已抵達史瓦西半徑（事件視界）邊界！此處逃逸速度達光速 c，任何行星、海洋或固態物質都會在進入前被極端潮汐力撕裂（麵條化），且視界內部無法向外傳遞任何光學訊號。三座黑洞視界半徑實跨逾 1,500 倍，此處採對數視覺縮放呈現尺寸差異。',
+    localPos: new THREE.Vector3(0, ehRadius + 0.9, 0),
     isInfoOnly: true,
-    metrics: { '黑洞質量': bhMass, '邊界狀態': '事件視界 (逃逸速度 = c)', '潮汐效應': '極端潮汐力 (麵條化)', '內部狀態': '無行星 / 不可觀測' }
+    metrics: { '黑洞質量': bhMass, '邊界狀態': '事件視界 (逃逸速度 = c)', '潮汐效應': '極端潮汐力 (麵條化)', '尺度對比': '三黑洞實跨 1,500×（對數縮放）' }
   }];
 
   return {
@@ -753,12 +755,34 @@ export function buildL4Planet(seedStr, state, camera) {
   const rand = mulberry32(hashString(seedStr + ':L4'));
   const seedFloat = rand() * 10.0;
   const bInfoL4 = state.birthdayInfo;
-  const sunDir = (bInfoL4 && isRealEarthBranch(state))
-    ? new THREE.Vector3(Math.cos(bInfoL4.sunLonDeg * Math.PI / 180), Math.sin(bInfoL4.sunLonDeg * Math.PI / 180) * Math.sin(OBLIQUITY_J2000_RAD), -Math.sin(bInfoL4.sunLonDeg * Math.PI / 180)).normalize()
-    : new THREE.Vector3(1.0, 0.24, 0.65).normalize();
-  const localSunVec = sunDir.clone(), invQuat = new THREE.Quaternion();
+  const curJ2k = state.epochJ2000Days + state.simSolarDays;
   const sc = getActiveSupercluster(state), solarP = getActiveSolarPlanet(state), isRealEarth = isRealEarthBranch(state);
   if (isRealEarth) preloadEarthTextures();
+
+  // Compute accurate Sun ecliptic direction for real Earth even outside Birthday mode
+  let sunDir;
+  if (bInfoL4 && isRealEarth) {
+    sunDir = new THREE.Vector3(
+      Math.cos(bInfoL4.sunLonDeg * Math.PI / 180),
+      Math.sin(bInfoL4.sunLonDeg * Math.PI / 180) * Math.sin(OBLIQUITY_J2000_RAD),
+      -Math.sin(bInfoL4.sunLonDeg * Math.PI / 180)
+    ).normalize();
+  } else if (isRealEarth) {
+    const earthSpec = SOLAR_SYSTEM_DATA.find((p) => p.key === 'earth');
+    const deg2r = Math.PI / 180;
+    const eM = computePlanetMeanAnomalyRad(earthSpec, curJ2k);
+    const ePos = keplerPosition3D(earthSpec.aVis, earthSpec.e, solveKeplerE(eM, earthSpec.e), earthSpec.inc * deg2r, earthSpec.asc * deg2r, earthSpec.peri * deg2r, new THREE.Vector3());
+    const sunLonRad = Math.atan2(-ePos.z, ePos.x) + Math.PI;
+    sunDir = new THREE.Vector3(
+      Math.cos(sunLonRad),
+      Math.sin(sunLonRad) * Math.sin(OBLIQUITY_J2000_RAD),
+      -Math.sin(sunLonRad)
+    ).normalize();
+  } else {
+    sunDir = new THREE.Vector3(1.0, 0.24, 0.65).normalize();
+  }
+
+  const localSunVec = sunDir.clone(), invQuat = new THREE.Quaternion();
   const pal = (solarP && solarP.l4Palette) ? solarP.l4Palette : sc.exoPalette;
   const sunIntensity = solarP ? Math.min(1.55, Math.max(0.35, solarP.visBrightness)) : 1.0;
   const hasClouds = !solarP || isRealEarth;
@@ -785,17 +809,25 @@ export function buildL4Planet(seedStr, state, camera) {
       uTime: { value: 0 }, uSeed: { value: seedFloat }, uOpacity: { value: 1.0 }, uSunDir: { value: sunDir }, uLocalSun: { value: localSunVec },
       uUseRealNASA: { value: useRealPlanetMap ? 1.0 : 0.0 }, uHasCities: { value: isRealEarth ? 1.0 : 0.0 }, uHasClouds: { value: hasClouds ? 1.0 : 0.0 },
       uSunIntensity: { value: sunIntensity }, uRayTrace: { value: state.rayTraceEnabled ? 1.0 : 0.0 },
-      uMoonWorldPos: { value: new THREE.Vector3(11.8, 0, 0) }, uMoonRadius: { value: 1.45 },
+      uMoonWorldPos: { value: new THREE.Vector3(11.8, 0, 0) }, uMoonRadius: { value: 0.0 },
       uOceanDeep: { value: new THREE.Vector3(...pal.oceanDeep) }, uOceanMid: { value: new THREE.Vector3(...pal.oceanMid) },
       uShallow: { value: new THREE.Vector3(...pal.shallow) }, uLandA: { value: new THREE.Vector3(...pal.landA) },
       uLandB: { value: new THREE.Vector3(...pal.landB) }, uAtmoColor: { value: new THREE.Vector3(...pal.atmo) },
       uDayMap: { value: dayTexInit }, uNightMap: { value: nightTexInit }, uBumpMap: { value: bumpTexInit }, uWaterMap: { value: waterTexInit }
     },
-    transparent: true
+    transparent: false
   });
+  planetMat.userData.opaqueAtRest = true;
+
   const planetMesh = new THREE.Mesh(new THREE.SphereGeometry(7.2, 72, 72), planetMat);
-  planetMesh.rotation.y = -Math.PI * 1.18;
+  planetMesh.rotation.order = 'ZYX';
+  const curMs = Date.UTC(2000, 0, 1, 12, 0, 0) + curJ2k * 86400000;
+  const initGmstRad = (computeLSTDeg(curMs, 0) * Math.PI) / 180;
+  planetMesh.rotation.y = isRealEarth ? initGmstRad : -Math.PI * 1.18;
   planetMesh.rotation.z = ((solarP ? solarP.obliq : 23.44) * Math.PI) / 180;
+  planetMesh.updateMatrixWorld();
+  invQuat.copy(planetMesh.quaternion).invert();
+  localSunVec.copy(sunDir).applyQuaternion(invQuat).normalize();
   group.add(planetMesh);
 
   let cloudMesh = null, cloudMat = null;
@@ -811,6 +843,8 @@ export function buildL4Planet(seedStr, state, camera) {
       depthWrite: false
     });
     cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(7.35, 64, 64), cloudMat);
+    cloudMesh.rotation.order = 'ZYX';
+    cloudMesh.rotation.y = planetMesh.rotation.y;
     cloudMesh.rotation.z = planetMesh.rotation.z;
     group.add(cloudMesh);
     materials.push(cloudMat);
@@ -842,26 +876,43 @@ export function buildL4Planet(seedStr, state, camera) {
     extraMats.push(ringMat);
   }
 
-  const moonOrbitR = 11.8;
-  const moonInc = MOON_NASA_DATA.incDeg * (Math.PI / 180), moonPts = [];
-  for (let s = 0; s <= 96; s++) moonPts.push(keplerPosition3D(moonOrbitR, MOON_NASA_DATA.e, (s / 96) * Math.PI * 2, moonInc, 0.2, 0.4, new THREE.Vector3()));
-  const moonOrbitMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.34 });
-  extraMats.push(moonOrbitMat);
-  group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(moonPts), moonOrbitMat));
+  const primaryMoonSpec = (!isRealEarth && solarP && solarP.moonsCount > 0 && solarP.primaryMoon) ? solarP.primaryMoon : null;
+  const hasMoon = isRealEarth || !!primaryMoonSpec;
+  let moon = null, moonMat = null, moonPoi = null;
+  const moonOrbitR = isRealEarth ? 11.8 : (primaryMoonSpec ? (primaryMoonSpec.orbitVisR || 11.4) : 11.8);
+  const moonRadius = isRealEarth ? 1.45 : (primaryMoonSpec ? (primaryMoonSpec.visRadius || 0.72) : 1.0);
+  const moonEcc = isRealEarth ? MOON_NASA_DATA.e : (primaryMoonSpec ? (primaryMoonSpec.e || 0.01) : 0.0549);
+  const moonIncDeg = isRealEarth ? MOON_NASA_DATA.incDeg : (primaryMoonSpec ? (primaryMoonSpec.incDeg || 0.5) : 0.0);
+  const moonInc = moonIncDeg * (Math.PI / 180);
+  const moonAsc = isRealEarth ? 0.0 : 0.25;
+  const moonPeri = isRealEarth ? 0.0 : 0.35;
+  const moonPeriodDays = isRealEarth ? 27.3217 : (primaryMoonSpec ? (primaryMoonSpec.periodDays || 7.0) : 27.3217);
 
-  const moonMat = new THREE.ShaderMaterial({
-    vertexShader: EARTH_VERTEX_SHADER,
-    fragmentShader: MOON_FRAGMENT_SHADER,
-    uniforms: {
-      uOpacity: { value: 1.0 }, uSunDir: { value: sunDir }, uMoonMap: { value: getAssetTexture('planet_moon') },
-      uRayTrace: { value: state.rayTraceEnabled ? 1.0 : 0.0 }, uEarthWorldPos: { value: new THREE.Vector3(0, 0, 0) }, uEarthRadius: { value: 7.2 }
-    },
-    transparent: true
-  });
-  const moon = new THREE.Mesh(new THREE.SphereGeometry(1.45, 36, 36), moonMat);
-  group.add(moon);
-  materials.push(moonMat);
-  baseOpacities.push(1.0);
+  if (hasMoon) {
+    planetMat.uniforms.uMoonRadius.value = moonRadius;
+    const moonPts = [];
+    for (let s = 0; s <= 96; s++) moonPts.push(keplerPosition3D(moonOrbitR, moonEcc, (s / 96) * Math.PI * 2, moonInc, moonAsc, moonPeri, new THREE.Vector3()));
+    const moonOrbitMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.34 });
+    extraMats.push(moonOrbitMat);
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(moonPts), moonOrbitMat));
+
+    const moonTintColor = primaryMoonSpec ? new THREE.Color(primaryMoonSpec.color || 0xd1d5db) : new THREE.Color(0xffffff);
+    moonMat = new THREE.ShaderMaterial({
+      vertexShader: EARTH_VERTEX_SHADER,
+      fragmentShader: MOON_FRAGMENT_SHADER,
+      uniforms: {
+        uOpacity: { value: 1.0 }, uSunDir: { value: sunDir }, uMoonMap: { value: getAssetTexture('planet_moon') },
+        uTint: { value: moonTintColor },
+        uRayTrace: { value: state.rayTraceEnabled ? 1.0 : 0.0 }, uEarthWorldPos: { value: new THREE.Vector3(0, 0, 0) }, uEarthRadius: { value: 7.2 }
+      },
+      transparent: false
+    });
+    moonMat.userData.opaqueAtRest = true;
+    moon = new THREE.Mesh(new THREE.SphereGeometry(moonRadius, 36, 36), moonMat);
+    group.add(moon);
+    materials.push(moonMat);
+    baseOpacities.push(1.0);
+  }
 
   function latLonToVec3(latDeg, lonDeg, radius) {
     const phi = (90 - latDeg) * (Math.PI / 180), theta = (lonDeg + 180) * (Math.PI / 180);
@@ -872,34 +923,52 @@ export function buildL4Planet(seedStr, state, camera) {
   const realExoPl = realExoSys ? (realExoSys.planetsList[state.branch.planet] || realExoSys.planetsList[0]) : null;
   const pName = solarP ? solarP.shortName : (realExoPl ? realExoPl.name : sc.shortName);
   const exoSites = (solarP && solarP.key === 'mars') ? [
-    { name: '火星 • 奧林帕斯山 Olympus Mons (+21.9 km)', type: '太陽系最高盾狀火山 • MOLA 地形', lat: 18.65, lon: -133.8, desc: '太陽系已知最高火山與行星表面最大高差構造（高出火星基準面 21.9 km，底部直徑逾 600 km）。點擊降落觀測 3D 破火山口與斜坡地貌。', metrics: { '海拔高度': '+21,900 m (聖母峰 2.5×)', '火星座標': '18.65°N, 133.8°W', '重力': '0.38 g', '大氣壓': '6 mbar CO₂' } },
-    { name: '火星 • 水手號峽谷 Valles Marineris (-7 km)', type: '全長 4,000 km 太陽系最大裂谷', lat: -13.9, lon: -59.2, desc: '橫跨火星赤道逾 4,000 公里、深達 7 公里的巨型構造大峽谷。點擊降落觀測雙側斷層峭壁。', metrics: { '谷深 / 寬度': '7,000 m / 最寬 200 km', '火星座標': '13.9°S, 59.2°W', '長度': '>4,000 km', '日照強度': '0.43× (586 W/m²)' } }
+    { name: '火星 • 奧林帕斯山 Olympus Mons (+21.9 km)', type: '太陽系最高盾狀火山 • 模擬地形 (依 MOLA 校正)', lat: 18.65, lon: -133.8, desc: '太陽系已知最高火山與行星表面最大高差構造（高出火星基準面 21.9 km，底部直徑逾 600 km）。點擊降落進入依 NASA MOLA 尺度校正之程序化 3D 地貌模擬。', metrics: { '海拔高度': '+21,900 m (聖母峰 2.5×)', '火星座標': '18.65°N, 133.8°W', '重力': '0.38 g', '大氣壓': '6 mbar CO₂' } },
+    { name: '火星 • 水手號峽谷 Valles Marineris (-7 km)', type: '全長 4,000 km 裂谷 • 模擬地形', lat: -13.9, lon: -59.2, desc: '橫跨火星赤道逾 4,000 公里、深達 7 公里的巨型構造大峽谷。點擊降落觀測雙側斷層峭壁（程序模擬）。', metrics: { '谷深 / 寬度': '7,000 m / 最寬 200 km', '火星座標': '13.9°S, 59.2°W', '長度': '>4,000 km', '日照強度': '0.43× (586 W/m²)' } }
   ] : [
-    { name: `${pName} • 造山高原區 A`, type: realExoPl ? realExoPl.type : '高空探測著陸點', lat: 18.0, lon: 115.0, desc: realExoPl ? `${realExoPl.desc} 可下潛檢視地表地形模擬。` : `位於${pName}的劇烈構造隆起高原區，可下降檢視 400km 尺度地表地貌。`, metrics: realExoPl ? realExoPl.metrics : (solarP ? solarP.metrics : { '目標': pName }) },
+    { name: `${pName} • 造山高原區 A`, type: realExoPl ? `${realExoPl.type} • 無實證系外衛星` : '高空探測著陸點', lat: 18.0, lon: 115.0, desc: realExoPl ? `${realExoPl.desc} 可下潛檢視地表地形模擬。` : `位於${pName}的劇烈構造隆起高原區，可下降檢視地表模擬地貌。`, metrics: realExoPl ? realExoPl.metrics : (solarP ? solarP.metrics : { '目標': pName }) },
     { name: `${pName} • 赤道峽谷帶 B`, type: '構造斷層探測區', lat: -12.0, lon: 155.0, desc: `沿${pName}赤道延伸的大型裂谷與盆地構造。`, metrics: realExoPl ? realExoPl.metrics : { '相對亮度': solarP ? `${solarP.relFlux}×` : '系外照度', '緯度帶': '南緯 12°', '目標': pName } }
   ];
 
   const activeSites = isRealEarth ? EARTH_SITES : exoSites;
-  const pois = activeSites.map((site, i) => ({ index: i, name: site.name, type: site.type, desc: site.desc, photoKey: (solarP && solarP.photoKey) ? solarP.photoKey : null, localPos: latLonToVec3(site.lat, site.lon, 7.38), parentMesh: planetMesh, metrics: site.metrics }));
-  const moonPoi = {
-    index: -1,
-    name: isRealEarth ? MOON_NASA_DATA.name : `${pName} 主衛星`,
-    type: isRealEarth ? `${MOON_NASA_DATA.type} (→ 降落 L10 寧靜海)` : '潮汐鎖定天然衛星',
-    desc: isRealEarth ? `${MOON_NASA_DATA.desc} 點擊即可降落月球表面（寧靜海 Apollo 11 撞擊坑 3D 地形）。` : `繞行${pName}的潮汐鎖定岩質天然衛星。`,
-    photoKey: isRealEarth ? MOON_NASA_DATA.photoKey : null,
-    localPos: new THREE.Vector3(),
-    isInfoOnly: true,
-    focusBranch: isRealEarth ? 'moon_surface' : null,
-    isMoon: true,
-    metrics: isRealEarth ? MOON_NASA_DATA.metrics : { '衛星性質': '潮汐鎖定', '軌道傾角': '5.145°', '離心率': '0.0549', '宿主行星': pName }
-  };
-  pois.push(moonPoi);
+  const pois = activeSites.map((site, i) => ({ index: i, name: site.name, type: site.type, desc: site.desc, photoKey: (solarP && solarP.photoKey) ? solarP.photoKey : null, localPos: latLonToVec3(site.lat, site.lon, 7.38), parentMesh: planetMesh, metrics: { ...site.metrics } }));
+  if (solarP && solarP.moonsCount === 0 && pois[0]) {
+    pois[0].metrics['天然衛星'] = '0 顆（實測無天然衛星）';
+  }
+  if (hasMoon) {
+    moonPoi = isRealEarth ? {
+      index: -1,
+      name: MOON_NASA_DATA.name,
+      type: `${MOON_NASA_DATA.type} (→ 降落 L10 寧靜海)`,
+      desc: `${MOON_NASA_DATA.desc} 點擊即可降落月球表面（寧靜海 Apollo 11 模擬地形）。`,
+      photoKey: MOON_NASA_DATA.photoKey,
+      localPos: new THREE.Vector3(),
+      isInfoOnly: true,
+      focusBranch: 'moon_surface',
+      isMoon: true,
+      metrics: MOON_NASA_DATA.metrics
+    } : {
+      index: -1,
+      name: primaryMoonSpec.name,
+      type: `${primaryMoonSpec.type}（共 ${solarP.moonsCount} 顆衛星）`,
+      desc: primaryMoonSpec.desc,
+      photoKey: null,
+      localPos: new THREE.Vector3(),
+      isInfoOnly: true,
+      focusBranch: null,
+      isMoon: true,
+      metrics: primaryMoonSpec.metrics
+    };
+    pois.push(moonPoi);
+  }
 
   const satGroup = new THREE.Group();
   const satObjs = [];
   const _nadirTmp = new THREE.Vector3();
+  const _invPlanetQuat = new THREE.Quaternion();
   const computeNadirStr = (worldLocalVec) => {
-    _nadirTmp.copy(worldLocalVec).applyMatrix4(satGroup.matrix).applyQuaternion(planetMesh.quaternion.clone().invert()).normalize();
+    _invPlanetQuat.copy(planetMesh.quaternion).invert();
+    _nadirTmp.copy(worldLocalVec).applyMatrix4(satGroup.matrix).applyQuaternion(_invPlanetQuat).normalize();
     const latD = Math.asin(Math.max(-1, Math.min(1, _nadirTmp.y))) * (180 / Math.PI);
     const lonD = (((Math.atan2(_nadirTmp.z, -_nadirTmp.x) * (180 / Math.PI)) - 180 + 540) % 360) - 180;
     const nearTw = Math.abs(latD - 23.6) < 16 && Math.abs(lonD - 121.0) < 18;
@@ -927,13 +996,13 @@ export function buildL4Planet(seedStr, state, camera) {
       sGlow.scale.set(gScale, gScale, 1);
       sNode.add(sGlow);
 
-      const bodyMat = new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.95 });
+      const bodyMat = new THREE.MeshBasicMaterial({ color: colHex, transparent: false, opacity: 1.0 });
+      bodyMat.userData.opaqueAtRest = true;
       extraMats.push(bodyMat);
       sNode.add(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.06), bodyMat));
       satGroup.add(sNode);
 
       const epochMs = Date.parse(sat.epoch + 'Z') || Date.UTC(2026, 11, 5, 0, 0, 0);
-      const curMs = Date.UTC(2000, 0, 1, 12, 0, 0) + (state.epochJ2000Days + state.simSolarDays) * 86400000;
       const elapsedDays = (curMs - epochMs) / 86400000;
       const startM = (((sat.M0 * deg2rad) + elapsedDays * sat.mm * Math.PI * 2) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
       const initPos = keplerPosition3D(sat.rVis, sat.e, solveKeplerE(startM, sat.e), incR, raanR, argpR, new THREE.Vector3());
@@ -951,7 +1020,7 @@ export function buildL4Planet(seedStr, state, camera) {
         photoKey: sat.id === 'iss' ? 'iss' : sat.id === 'hubble' ? 'hubble' : null,
         metrics: {
           'NORAD 編號': `#${sat.catnr}`,
-          '即時星下點': computeNadirStr(initPos),
+          '推算星下點 (GMST)': computeNadirStr(initPos),
           '軌道 / 傾角': `${sat.altKm.toLocaleString()} km / ${sat.inc.toFixed(1)}°`,
           '週期 / 速度': `${sat.periodMin.toFixed(1)} 分 / ${sat.vKms} km/s`
         }
@@ -968,16 +1037,23 @@ export function buildL4Planet(seedStr, state, camera) {
 
   const moonPos = new THREE.Vector3();
   const _satTmp = new THREE.Vector3();
-  const initMoonPhaseRad = (bInfoL4 && isRealEarthBranch(state))
-    ? (Math.atan2(-sunDir.z, sunDir.x) - 0.6 + bInfoL4.phaseFrac * Math.PI * 2)
-    : 0.42;
-  let moonMeanAnomaly = ((initMoonPhaseRad % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-  keplerPosition3D(moonOrbitR, 0.0549, solveKeplerE(moonMeanAnomaly, 0.0549), moonInc, 0.2, 0.4, moonPos);
-  moon.position.copy(moonPos);
-  moon.lookAt(0, 0, 0);
-  moonPoi.localPos.set(moonPos.x, moonPos.y + 1.85, moonPos.z);
+  let moonMeanAnomaly = 0.42;
+  if (hasMoon) {
+    const mInfo = bInfoL4 || getMoonPhaseInfoFromJ2k(curJ2k);
+    const sunAz = Math.atan2(-sunDir.z, sunDir.x);
+    const initMoonPhaseRad = isRealEarth
+      ? (sunAz + mInfo.phaseFrac * Math.PI * 2)
+      : ((curJ2k / Math.abs(moonPeriodDays)) * Math.PI * 2 * Math.sign(moonPeriodDays));
+    moonMeanAnomaly = ((initMoonPhaseRad % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    keplerPosition3D(moonOrbitR, moonEcc, solveKeplerE(moonMeanAnomaly, moonEcc), moonInc, moonAsc, moonPeri, moonPos);
+    moon.position.copy(moonPos);
+    moon.lookAt(0, 0, 0);
+    planetMat.uniforms.uMoonWorldPos.value.copy(moonPos);
+    if (moonPoi) moonPoi.localPos.set(moonPos.x, moonPos.y + moonRadius + 0.45, moonPos.z);
+  }
 
-  const pinMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95 });
+  const pinMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: false, opacity: 1.0 });
+  pinMat.userData.opaqueAtRest = true;
   const customPin = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), pinMat);
   customPin.visible = false;
   planetMesh.add(customPin);
@@ -1028,21 +1104,23 @@ export function buildL4Planet(seedStr, state, camera) {
       localSunVec.copy(sunDir).applyQuaternion(invQuat).normalize();
       planetMat.uniforms.uLocalSun.value.copy(localSunVec);
 
-      const moonDaysDelta = simSecDelta / 86400;
-      state.simMoonDays += moonDaysDelta;
-      moonMeanAnomaly = (moonMeanAnomaly + (moonDaysDelta / 27.3217) * Math.PI * 2) % (Math.PI * 2);
-      keplerPosition3D(moonOrbitR, 0.0549, solveKeplerE(moonMeanAnomaly, 0.0549), moonInc, 0.2, 0.4, moonPos);
-      moon.position.copy(moonPos);
-      moon.lookAt(0, 0, 0);
-
       const rtVal = state.rayTraceEnabled ? 1.0 : 0.0;
       planetMat.uniforms.uRayTrace.value = rtVal;
-      moonMat.uniforms.uRayTrace.value = rtVal;
-      planetMat.uniforms.uMoonWorldPos.value.copy(moonPos).multiplyScalar(group.scale.x).add(group.position);
-      planetMat.uniforms.uMoonRadius.value = 1.45 * group.scale.x;
-      moonMat.uniforms.uEarthWorldPos.value.copy(group.position);
-      moonMat.uniforms.uEarthRadius.value = 7.2 * group.scale.x;
-      moonPoi.localPos.set(moonPos.x, moonPos.y + 1.85, moonPos.z);
+
+      if (hasMoon && moon && moonMat) {
+        const moonDaysDelta = simSecDelta / 86400;
+        moonMeanAnomaly = (((moonMeanAnomaly + (moonDaysDelta / moonPeriodDays) * Math.PI * 2) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        keplerPosition3D(moonOrbitR, moonEcc, solveKeplerE(moonMeanAnomaly, moonEcc), moonInc, moonAsc, moonPeri, moonPos);
+        moon.position.copy(moonPos);
+        moon.lookAt(0, 0, 0);
+
+        moonMat.uniforms.uRayTrace.value = rtVal;
+        planetMat.uniforms.uMoonWorldPos.value.copy(moonPos).multiplyScalar(group.scale.x).add(group.position);
+        planetMat.uniforms.uMoonRadius.value = moonRadius * group.scale.x;
+        moonMat.uniforms.uEarthWorldPos.value.copy(group.position);
+        moonMat.uniforms.uEarthRadius.value = 7.2 * group.scale.x;
+        if (moonPoi) moonPoi.localPos.set(moonPos.x, moonPos.y + moonRadius + 0.45, moonPos.z);
+      }
 
       if (isRealEarth) {
         satGroup.visible = state.showSatellites;
@@ -1053,7 +1131,7 @@ export function buildL4Planet(seedStr, state, camera) {
             s.node.position.copy(_satTmp);
             s.node.lookAt(0, 0, 0);
             s.poi.localPos.set(_satTmp.x, _satTmp.y + 0.35, _satTmp.z);
-            s.poi.metrics['即時星下點'] = computeNadirStr(_satTmp);
+            s.poi.metrics['推算星下點 (GMST)'] = computeNadirStr(_satTmp);
           }
         }
       }

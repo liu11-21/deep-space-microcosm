@@ -370,7 +370,61 @@ test('ground sky horizon astronomy accurately computes LST, Polaris, Moon, and T
   assert.ok(Math.abs(Math.hypot(pVec.x, pVec.y, pVec.z) - 140) < 1e-6);
 });
 
+test('cross-file scientific data consistency, 8 planets + Pluto ordering, moonless inner planets, realism tiers, and 2026-2030 eclipse catalog', async () => {
+  const { REALISM_TIERS } = await import('../src/data.js');
+  const { getMoonPhaseInfoFromJ2k } = await import('../src/ephemeris.js');
+  const { buildAstronomicalCalendar } = await import('../src/calendar.js');
 
+  // 1. All 8 Solar planets + Pluto ordered strictly by AU (Earth first for default branch, or verify 8 planets + Pluto present & AU ordering excluding Earth anchor)
+  const expectedKeys = ['earth', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+  assert.deepEqual(SOLAR_SYSTEM_DATA.map((p) => p.key), expectedKeys);
+  const byAu = SOLAR_SYSTEM_DATA.slice().sort((a, b) => a.au - b.au);
+  assert.deepEqual(byAu.map((p) => p.key), ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto']);
 
+  // 2. Mercury & Venus have 0 natural moons and no primaryMoon; Mars–Pluto have real primaryMoon specs
+  const mercury = SOLAR_SYSTEM_DATA.find((p) => p.key === 'mercury');
+  const venus = SOLAR_SYSTEM_DATA.find((p) => p.key === 'venus');
+  assert.equal(mercury.moonsCount, 0);
+  assert.equal(venus.moonsCount, 0);
+  assert.equal(mercury.primaryMoon, undefined);
+  assert.equal(venus.primaryMoon, undefined);
+  for (const k of ['mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto']) {
+    const p = SOLAR_SYSTEM_DATA.find((item) => item.key === k);
+    assert.ok(p.moonsCount > 0 && p.primaryMoon && typeof p.primaryMoon.periodDays === 'number', `${k} should have moonsCount > 0 and primaryMoon`);
+  }
 
+  // 3. Saturn ring width wording accuracy & Kepler-186 579.2 ly cross-file consistency
+  const saturn = SOLAR_SYSTEM_DATA.find((p) => p.key === 'saturn');
+  assert.ok(saturn.desc.includes('徑向寬約 6.2 萬公里') && !saturn.desc.includes('寬逾 28 萬'));
+  assert.equal(REAL_EXOPLANET_SYSTEMS['Kepler-186'].distLy, 579.2);
+  const cosmicSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/layers_cosmic.js'), 'utf8');
+  assert.ok(cosmicSrc.includes('579.2 光年') && !cosmicSrc.includes('6,400 光年'));
 
+  // 4. Every LAYERS entry has a valid 3-tier realismTier
+  assert.ok(REALISM_TIERS.observed && REALISM_TIERS.hybrid && REALISM_TIERS.simulated);
+  for (const l of LAYERS) {
+    assert.ok(Object.hasOwn(REALISM_TIERS, l.realismTier), `Layer ${l.code} missing valid realismTier`);
+  }
+
+  // 5. No overclaiming HUD labels remain in source or HTML
+  const mainSrc = fs.readFileSync(path.join(REPO_ROOT, 'src/main.js'), 'utf8');
+  const htmlSrc = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+  assert.ok(!mainSrc.includes('NASA 1:1 CAD SCALE'));
+  assert.ok(!mainSrc.includes('確定性宇宙'));
+  assert.ok(!htmlSrc.includes('宇宙種子碼'));
+  assert.ok(htmlSrc.includes('id="realism-badge"'));
+
+  // 6. getMoonPhaseInfoFromJ2k helper aligns with computeDateUniverse
+  const u = computeDateUniverse('2026-03-03');
+  const m = getMoonPhaseInfoFromJ2k(u.j2000Days);
+  assert.equal(m.illumPct, u.illumPct);
+  assert.ok(m.illumPct >= 98);
+
+  // 7. Complete NASA 2026–2030 eclipse coverage (24 solar + lunar eclipses)
+  const expectedCounts = { 2026: 4, 2027: 5, 2028: 5, 2029: 6, 2030: 4 };
+  for (const [yr, expected] of Object.entries(expectedCounts)) {
+    const cal = buildAstronomicalCalendar({ now: new Date(`${yr}-01-01T12:00:00Z`), year: Number(yr) });
+    const eclipses = cal.events.filter((e) => e.category === 'eclipse');
+    assert.equal(eclipses.length, expected, `Year ${yr} should list ${expected} NASA eclipses, got ${eclipses.length}`);
+  }
+});

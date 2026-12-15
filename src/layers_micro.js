@@ -58,12 +58,13 @@ export function buildSpacecraftScale(state) {
   group.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gridPts, 3)), gMat));
 
   const extraMats = [];
-  const metalMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.65, roughness: 0.28, transparent: true, opacity: 1.0 });
-  const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.32, transparent: true, opacity: 1.0 });
-  const solarMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x0f172a, metalness: 0.45, roughness: 0.30, transparent: true, opacity: 1.0 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x78350f, emissiveIntensity: 0.42, metalness: 0.90, roughness: 0.16, transparent: true, opacity: 1.0 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.65, roughness: 0.28, transparent: false, opacity: 1.0 });
+  const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.32, transparent: false, opacity: 1.0 });
+  const solarMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x0f172a, metalness: 0.45, roughness: 0.30, transparent: false, opacity: 1.0 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x78350f, emissiveIntensity: 0.42, metalness: 0.90, roughness: 0.16, transparent: false, opacity: 1.0 });
   const shieldMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.58, roughness: 0.22, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
-  const carbonMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.15, roughness: 0.55, transparent: true, opacity: 0.98 });
+  const carbonMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.15, roughness: 0.55, transparent: false, opacity: 1.0 });
+  [metalMat, darkMetalMat, solarMat, goldMat, carbonMat].forEach((m) => { m.userData.opaqueAtRest = true; });
   extraMats.push(metalMat, darkMetalMat, solarMat, goldMat, shieldMat, carbonMat);
 
   group.add(new THREE.DirectionalLight(0xffffff, 2.2));

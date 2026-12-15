@@ -56,6 +56,23 @@ export function computePlanetMeanAnomalyRad(sp, j2000Days) {
   return Mdeg * deg2rad;
 }
 
+export function getMoonPhaseInfoFromJ2k(j2000Days) {
+  const synodicMonth = 29.53058867;
+  const moonAge = (((j2000Days - 5.2597) % synodicMonth) + synodicMonth) % synodicMonth;
+  const phaseFrac = moonAge / synodicMonth;
+  const illumPct = Math.round(((1 - Math.cos(phaseFrac * Math.PI * 2)) * 0.5) * 100);
+  let moonPhaseName = '新月 🌑';
+  if (phaseFrac < 0.03 || phaseFrac >= 0.97) moonPhaseName = '新月（朔）🌑';
+  else if (phaseFrac < 0.22) moonPhaseName = '眉月 🌒';
+  else if (phaseFrac < 0.28) moonPhaseName = '上弦月 🌓';
+  else if (phaseFrac < 0.47) moonPhaseName = '盈凸月 🌔';
+  else if (phaseFrac < 0.53) moonPhaseName = '滿月（望）🌕';
+  else if (phaseFrac < 0.72) moonPhaseName = '虧凸月 🌖';
+  else if (phaseFrac < 0.78) moonPhaseName = '下弦月 🌗';
+  else moonPhaseName = '殘月 🌘';
+  return { moonAge, phaseFrac, illumPct, moonPhaseName };
+}
+
 export function computeDateUniverse(dateStr) {
   const j2000Days = dateStrToJ2000Days(dateStr);
   const deg2rad = Math.PI / 180;
@@ -79,20 +96,7 @@ export function computeDateUniverse(dateStr) {
   const sunZodiac = ZODIAC_CONSTELLATIONS[sunSignIdx];
   const midnightZodiac = ZODIAC_CONSTELLATIONS[midnightSignIdx];
   const iauSunConst = getIauSunConstellation(sunLonDeg);
-
-  const synodicMonth = 29.53058867;
-  const moonAge = (((j2000Days - 5.2597) % synodicMonth) + synodicMonth) % synodicMonth;
-  const phaseFrac = moonAge / synodicMonth;
-  const illumPct = Math.round(((1 - Math.cos(phaseFrac * Math.PI * 2)) * 0.5) * 100);
-  let moonPhaseName = '新月 🌑';
-  if (phaseFrac < 0.03 || phaseFrac >= 0.97) moonPhaseName = '新月（朔）🌑';
-  else if (phaseFrac < 0.22) moonPhaseName = '眉月 🌒';
-  else if (phaseFrac < 0.28) moonPhaseName = '上弦月 🌓';
-  else if (phaseFrac < 0.47) moonPhaseName = '盈凸月 🌔';
-  else if (phaseFrac < 0.53) moonPhaseName = '滿月（望）🌕';
-  else if (phaseFrac < 0.72) moonPhaseName = '虧凸月 🌖';
-  else if (phaseFrac < 0.78) moonPhaseName = '下弦月 🌗';
-  else moonPhaseName = '殘月 🌘';
+  const { moonAge, phaseFrac, illumPct, moonPhaseName } = getMoonPhaseInfoFromJ2k(j2000Days);
 
   const jd = (2451545.0 + j2000Days).toFixed(1);
   return {

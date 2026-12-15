@@ -95,8 +95,10 @@ export function buildL7WorldWonder(site) {
     fragmentShader: WONDER_SAT_GROUND_FS,
     uniforms: { uSatMap: { value: satTex }, uOpacity: { value: 1.0 }, uShadeStrength: { value: isMachu ? 0.42 : 0.10 } },
     side: THREE.DoubleSide,
-    transparent: true
+    transparent: false
   }));
+  groundMat.transparent = false;
+  groundMat.userData.opaqueAtRest = true;
   const groundMesh = new THREE.Mesh(groundGeo, groundMat);
   groundMesh.userData = {
     part: `${site.shortName} • 真實衛星正射影像`,
@@ -229,7 +231,7 @@ export function buildL7Surface(seedStr, state, onLiveStatusChange) {
   let maxPeakMeters = isTaiwan ? 3952 : (isMars ? (state.branch.site === 1 ? 7000 : 21900) : (isMoonLanding ? 4800 : Math.round(3100 + rand() * 2400)));
   const baseLat = isCustomEarth ? state.customEarthTarget.lat : (isTaiwan ? 23.62 : (isMoonLanding ? 0.674 : (isMars ? (state.branch.site === 1 ? -13.9 : 18.65) : ((rand() - 0.5) * 90))));
   const baseLon = isCustomEarth ? state.customEarthTarget.lon : (isTaiwan ? 120.95 : (isMoonLanding ? 23.473 : (isMars ? (state.branch.site === 1 ? -59.2 : -133.8) : ((rand() - 0.5) * 300))));
-  let satSourceLabel = isTaiwan ? 'Esri 衛星 + SRTM (離線)' : (isMoonLanding ? 'NASA LRO 月表撞擊坑模擬 (Apollo 11)' : (isMars ? 'NASA MOLA 火星高程模擬' : (isCustomEarth ? 'NASA Blue Marble (載入高清圖磚中)' : '系外地形模擬')));
+  let satSourceLabel = isTaiwan ? 'Esri 衛星 + SRTM (離線)' : (isMoonLanding ? '程序模擬 (依 LRO 尺度校正)' : (isMars ? '程序模擬 (依 MOLA 尺度校正)' : (isCustomEarth ? 'NASA Blue Marble (載入高清圖磚中)' : '系外地形模擬')));
 
   const dummyTex = new THREE.DataTexture(new Uint8Array([15, 45, 78, 255]), 1, 1, THREE.RGBAFormat);
   dummyTex.needsUpdate = true;
@@ -392,8 +394,9 @@ export function buildL7Surface(seedStr, state, onLiveStatusChange) {
       uAtmoColor: { value: new THREE.Vector3(...pal.atmo) }
     },
     side: THREE.DoubleSide,
-    transparent: true
+    transparent: false
   });
+  terrainMat.userData.opaqueAtRest = true;
   const terrainMesh = new THREE.Mesh(geo, terrainMat);
   group.add(terrainMesh);
   const l7Mats = [terrainMat];
@@ -431,7 +434,7 @@ export function buildL7Surface(seedStr, state, onLiveStatusChange) {
       const latVal = baseLat - (localPt.z / (planeSize * 0.5)) * latSpan;
       const lonVal = baseLon + (localPt.x / (planeSize * 0.5)) * lonSpan;
       const coordLabel = isMoonLanding ? '月球座標' : (isMars ? '火星座標' : (useRealSat ? '地理座標' : '系外座標'));
-      const altLabel = isMoonLanding ? 'LRO 高程' : (isMars ? 'MOLA 高程' : (useRealSat ? 'SRTM 海拔' : '模擬高程'));
+      const altLabel = isMoonLanding ? '模擬高程 (LRO 尺度)' : (isMars ? '模擬高程 (MOLA 尺度)' : (useRealSat ? 'SRTM 海拔' : '模擬高程'));
       let biome = '高海拔裸岩帶';
       if (isMoonLanding) {
         if (meters > 1800) biome = '環形山噴發緣壁';

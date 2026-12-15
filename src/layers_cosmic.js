@@ -946,7 +946,7 @@ export function buildL2Galaxy(seedStr, state) {
   if (isMilkyWayBranch(state)) {
     [
       { name: '獵戶次旋臂 (Orion Spur • 太陽與近鄰星)', type: '太陽系所在 • 距銀心 2.6 萬光年', desc: '太陽系位於英仙臂與人馬臂之間的獵戶次旋臂，周邊包含比鄰星、南門二雙星、天狼星、織女星、TRAPPIST-1 與獵戶座大星雲 M42。', r: 12.2, angOffset: barAngle + 0.55, metrics: { '距銀心距離': '2.6 萬光年', '銀河年週期': '約 2.25 億年', '軌道速度': '230 km/s', '分支路徑': '太陽與鄰近恆星' } },
-      { name: '英仙座主旋臂 (Kepler-186 宿主區)', type: '外旋臂真實系外行星區', desc: '銀河系外緣高密度主旋臂，孕育克卜勒太空望遠鏡確認的首顆宜居帶地球大小行星 Kepler-186 f 等系統。', r: 17.5, angOffset: barAngle + 1.75, metrics: { '結構地位': '主要恆星密度主臂', '距太陽系': '約 6,400 光年', '代表系統': 'Kepler-186 (b–f)', '資料來源': 'NASA Exoplanet Archive' } },
+      { name: '天鵝座方向 (Kepler-186 宿主區)', type: '本地星臂延伸系外行星區', desc: '距地球約 579.2 光年的天鵝座方向銀河星場，孕育克卜勒太空望遠鏡確認的首顆宜居帶地球大小行星 Kepler-186 f 等系統。', r: 14.5, angOffset: barAngle + 1.68, metrics: { '結構地位': '本地／獵戶臂外緣區', '距太陽系': '579.2 光年 (NASA EA)', '代表系統': 'Kepler-186 (b–f)', '資料來源': 'NASA Exoplanet Archive' } },
       { name: '盾牌-半人馬主旋臂 (55 Cancri / 星雲區)', type: '內旋臂高金屬豐度星區', desc: '伴隨暗黑分子塵埃帶的高金屬豐度旋臂區，呈現 NASA 已確認之 55 Cancri 五行星多體系統。', r: 15.2, angOffset: barAngle + 3.85, metrics: { '結構地位': '主要恆星密度主臂', '塵埃特徵': '內緣暗黑塵埃帶', '代表系統': '55 Cancri (b–f)', '資料來源': 'NASA Exoplanet Archive' } },
       { name: '銀河核心 • 人馬座 A* 黑洞', type: '中央棒狀核球 • 429.7 萬 M☉ (GRAVITY/EHT)', desc: '銀河系中心超大質量黑洞人馬座 A*，點擊進入廣義相對論重力透鏡與 S2/S38/S55/S14 恆星真實軌道模擬。', r: 1.5, angOffset: barAngle, metrics: { '黑洞質量': '4.297 × 10⁶ M☉', '史瓦西半徑': '1,270 萬 km', 'S2 公轉週期': '16.05 年 (e=0.885)', '模式': '廣義相對論黑洞模擬' } }
     ].forEach((gt, i) => {

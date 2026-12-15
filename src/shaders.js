@@ -154,28 +154,28 @@ const EARTH_NOISE_GLSL = `
       f.z
     );
   }
+  float fbm2(vec3 p) { return 0.65 * noise3(p) + 0.35 * noise3(p * 2.11 + vec3(9.7, 5.3, 3.9)); }
   float fbm3(vec3 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 3; i++) { v += a * noise3(p); p = p * 2.09 + vec3(11.3, 6.1, 4.7); a *= 0.5; } return v; }
-  float fbm5(vec3 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise3(p); p = p * 2.06 + vec3(13.1, 7.7, 5.3); a *= 0.5; } return v; }
+  float fbm4(vec3 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise3(p); p = p * 2.06 + vec3(13.1, 7.7, 5.3); a *= 0.5; } return v; }
   float earthElevation(vec3 nPos, float seed) {
     vec3 p = nPos * 2.2 + vec3(seed * 4.3, seed * 2.1, -seed * 3.7);
-    vec3 warp = vec3(fbm3(p + vec3(1.7, 9.2, 3.1)) - 0.5, fbm3(p + vec3(8.3, 2.8, 6.4)) - 0.5, fbm3(p + vec3(4.1, 6.5, 1.9)) - 0.5);
-    float cont = fbm5(p + warp * 1.12);
+    vec2 w = vec2(fbm2(p + vec3(1.7, 9.2, 3.1)) - 0.5, fbm2(p + vec3(8.3, 2.8, 6.4)) - 0.5);
+    vec3 warp = vec3(w.x, w.y, (w.x - w.y) * 0.7);
+    float cont = fbm4(p + warp * 1.12);
     float ridgeRaw = 1.0 - abs(noise3(nPos * 8.4 + warp * 2.1 + vec3(seed * 7.1)) * 2.0 - 1.0);
     return cont + pow(max(1e-4, ridgeRaw), 2.7) * smoothstep(0.49, 0.62, cont) * 0.25;
   }
-  float earthRelief(vec3 nPos, float seed) { return fbm3(nPos * 10.5 + vec3(seed * 7.1)); }
+  float earthRelief(vec3 nPos, float seed) { return fbm2(nPos * 10.5 + vec3(seed * 7.1)); }
   float earthClouds(vec3 nPos, float seed, float time) {
     float lat = nPos.y;
     float driftAng = time * 0.068 + cos(lat * 4.0) * time * 0.024;
     float cs = cos(driftAng), sn = sin(driftAng);
     vec3 drifted = vec3(nPos.x * cs - nPos.z * sn, nPos.y, nPos.x * sn + nPos.z * cs);
     vec3 p = drifted * 3.05 + vec3(time * 0.045, 0.0, -time * 0.035) + vec3(seed * 5.0);
-    vec3 swirl = vec3(
-      noise3(p * 1.15 + vec3(2.4, lat * 2.4, 1.1) + vec3(0.0, time * 0.03, 0.0)) - 0.5,
-      noise3(p * 1.15 + vec3(7.1, 3.3, 5.2)) - 0.5,
-      noise3(p * 1.15 + vec3(1.5, 8.2, 2.9) - vec3(time * 0.03, 0.0, 0.0)) - 0.5
-    );
-    return smoothstep(0.46 - 0.055 * cos(lat * 6.28318), 0.72, fbm5(p + swirl * 1.5));
+    float sw1 = noise3(p * 1.15 + vec3(2.4, lat * 2.4, 1.1) + vec3(0.0, time * 0.03, 0.0)) - 0.5;
+    float sw2 = noise3(p * 1.15 + vec3(7.1, 3.3, 5.2) - vec3(time * 0.03, 0.0, 0.0)) - 0.5;
+    vec3 swirl = vec3(sw1, sw2, (sw1 + sw2) * 0.65);
+    return smoothstep(0.46 - 0.055 * cos(lat * 6.28318), 0.72, fbm3(p + swirl * 1.5));
   }
 `;
 
@@ -236,7 +236,7 @@ export const EARTH_SURFACE_FRAGMENT_SHADER = `
       float shAng = uTime * 0.095;
       float scs = cos(shAng), ssn = sin(shAng);
       vec3 shPos = normalize(nPos + normalize(uLocalSun) * 0.018);
-      cloudShadow = smoothstep(0.47, 0.74, fbm3(vec3(shPos.x * scs - shPos.z * ssn, shPos.y, shPos.x * ssn + shPos.z * scs) * 3.1 + vec3(uTime * 0.04, 0.0, -uTime * 0.03) + vec3(uSeed * 5.0)));
+      cloudShadow = smoothstep(0.47, 0.74, fbm2(vec3(shPos.x * scs - shPos.z * ssn, shPos.y, shPos.x * ssn + shPos.z * scs) * 3.1 + vec3(uTime * 0.04, 0.0, -uTime * 0.03) + vec3(uSeed * 5.0)));
     }
     float shadowAtten = 1.0 - cloudShadow * 0.44 * dayFactor;
 
@@ -263,7 +263,7 @@ export const EARTH_SURFACE_FRAGMENT_SHADER = `
     float h = earthElevation(nPos, uSeed);
     float seaLevel = 0.505;
     float lat = abs(nPos.y);
-    float moisture = fbm5(nPos * 4.4 + vec3(uSeed * 2.7 + 11.0));
+    float moisture = fbm3(nPos * 4.4 + vec3(uSeed * 2.7 + 11.0));
     float isLand = smoothstep(seaLevel - 0.004, seaLevel + 0.008, h);
     vec3 surfNorm = wNorm;
     if (isLand > 0.05) {
@@ -290,7 +290,7 @@ export const EARTH_SURFACE_FRAGMENT_SHADER = `
     vec3 sunGlint = vec3(1.0, 0.95, 0.86) * (pow(ndh, 28.0) * 0.26 + pow(ndh, 140.0) * 0.72) * (1.0 - isLand) * (1.0 - iceMask) * dayFactor * shadowAtten;
     vec3 cityGlow = vec3(0.0);
     if (uHasCities > 0.5) {
-      float urban = fbm3(nPos * 24.0 + vec3(uSeed * 9.3));
+      float urban = fbm2(nPos * 24.0 + vec3(uSeed * 9.3));
       float ci = smoothstep(0.55, 0.74, urban) * smoothstep(0.44, 0.70, noise3(nPos * 60.0 + vec3(uSeed * 3.1)))
         * smoothstep(seaLevel + 0.002, seaLevel + 0.02, h) * smoothstep(seaLevel + 0.16, seaLevel + 0.05, h)
         * smoothstep(0.70, 0.48, lat) * (1.0 - iceMask) * (1.0 - aridity * 0.75) * smoothstep(0.06, -0.16, ndotlSmooth) * (1.0 - cloudShadow * 0.6);
@@ -350,6 +350,7 @@ export const MOON_FRAGMENT_SHADER = `
   uniform float uOpacity;
   uniform vec3 uSunDir;
   uniform sampler2D uMoonMap;
+  uniform vec3 uTint;
   uniform float uRayTrace;
   uniform vec3 uEarthWorldPos;
   uniform float uEarthRadius;
@@ -359,7 +360,7 @@ export const MOON_FRAGMENT_SHADER = `
   varying vec3 vWorldNormal;
 
   void main() {
-    vec3 col = texture2D(uMoonMap, vUv).rgb;
+    vec3 col = texture2D(uMoonMap, vUv).rgb * uTint;
     vec3 sunDir = normalize(uSunDir);
     float ndl = max(dot(normalize(vWorldNormal), sunDir), 0.0);
     float lunarEclipse = 1.0;
